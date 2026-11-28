@@ -264,6 +264,21 @@ def main() -> int:
                                "next_estimated": bool(nw.get("estimated")), "mom12_1": sm.get("mom12_1"), "ret_1m": sm.get("ret_1m"), "dd_52w_pct": sm.get("dd_52w_pct"),
                                "buy_pct": sm.get("buy_pct"), "upside_pct": sm.get("upside_to_mean_pct"), "fy_end": f.get("fy_end")},
                      "fund": f})
+    # Tested edge: today's standing on any rule that passed the pre-set history test in scripts/backtest_candidates.py
+    # (its top third is the long-term list with evidence behind it). Read from the last weekly run of that test.
+    edge_rule, edge_name = None, None
+    try:
+        cb = json.loads((DATA / "candidates_backtest.json").read_text())
+        cur = (cb["rows"][0].get("current") or {})
+        if cur:
+            edge_rule = max(cur, key=lambda k: cb["rows"][0]["rules"][k]["t_stat"] or 0)
+            edge_name = cb["rows"][0]["rules"][edge_rule]["name"]
+            st, n = cur[edge_rule]["stocks"], cur[edge_rule]["scored"]
+            for r in rows:
+                x = st.get(r["symbol"])
+                r["edge"] = {"rule": edge_rule, "third": x["third"], "rank": x["rank"], "of": n, "value": x["value"]} if x else None
+    except Exception:  # noqa: BLE001
+        pass
     # Live log: once a week, record each Strong list with prices; grade 1 and 3 months later against SPY.
     lp = DATA / "ratings_log.json"
     log = {"entries": []}
@@ -276,7 +291,8 @@ def main() -> int:
     if price_asof and (not ents or (dt.date.fromisoformat(price_asof) - dt.date.fromisoformat(ents[-1]["d"])).days >= 7):
         ents.append({"d": price_asof, "spy": summ.get("SPY", {}).get("price"),
                      "long": {r["symbol"]: r["price"] for r in rows if r["long"]["rating"] == "Strong"},
-                     "short": {r["symbol"]: r["price"] for r in rows if r["short"]["rating"] == "Strong"}})
+                     "short": {r["symbol"]: r["price"] for r in rows if r["short"]["rating"] == "Strong"},
+                     **({"edge": {r["symbol"]: r["price"] for r in rows if (r.get("edge") or {}).get("third") == 1}, "edge_rule": edge_rule} if edge_rule else {})})
     # Daily snapshots (last 15) of each Strong list and which stocks were rated, for "what changed this week".
     snaps = [x for x in log.get("daily", []) if x.get("d") != price_asof]
     if price_asof:
@@ -307,7 +323,7 @@ def main() -> int:
             if not d1 or not e.get("spy"):
                 continue
             g = {"date": d1, "spy": round((spyd[d1] / e["spy"] - 1) * 100, 2)}
-            for side in ("long", "short"):
+            for side in [x for x in ("long", "short", "edge") if x in e]:
                 rs = []
                 for s, p0 in e[side].items():
                     sd = daily(s)
@@ -319,13 +335,16 @@ def main() -> int:
     lp.write_text(json.dumps(log, separators=(",", ":")))
     graded = {k: [e[k] for e in ents if k in e] for k in ("g1", "g3")}
     summary = {k: {"n": len(v), "long_vs_spy": round(statistics.mean(x["long"] - x["spy"] for x in v if x["long"] is not None), 2) if any(x["long"] is not None for x in v) else None,
-                   "short_vs_spy": round(statistics.mean(x["short"] - x["spy"] for x in v if x["short"] is not None), 2) if any(x["short"] is not None for x in v) else None}
+                   "short_vs_spy": round(statistics.mean(x["short"] - x["spy"] for x in v if x["short"] is not None), 2) if any(x["short"] is not None for x in v) else None,
+                   "edge_n": sum(1 for x in v if x.get("edge") is not None),
+                   "edge_vs_spy": round(statistics.mean(x["edge"] - x["spy"] for x in v if x.get("edge") is not None), 2) if any(x.get("edge") is not None for x in v) else None}
                for k, v in graded.items()}
     payload = {"rows": rows, "meta": {"generated_at": NOW.replace(microsecond=0).isoformat().replace("+00:00", "Z"), "price_asof": price_asof,
                                        "generator": "scripts/build_ratings.py", "momentum_cut": cut, "gp_assets_cut": round(gcut * 100, 1) if gcut is not None else None, "spy_ret_1m": spy1m,
                                        "fundamentals": {"with_data": sum(1 for r in rows if r["fund"].get("revenue")), "refetched": got, "of": len(rows), "from_sec": sec_used,
                                                         "median_age_days": statistics.median([(TODAY - dt.date.fromisoformat(r["fund"]["fetched"])).days for r in rows if r["fund"].get("revenue")] or [0])},
                                        "log": {"started": ents[0]["d"] if ents else None, "entries": len(ents), "graded": summary}, "changes": changes,
+                                       "edge": {"rule": edge_rule, "name": edge_name} if edge_rule else None,
                                        "method": __doc__.split("\n", 2)[2].strip(),
                                        "sources": ["Nasdaq public company and analyst data (financials, earnings surprises, estimates, PEG)", "this dashboard's prices, trend and analyst data"]}}
     tmp = DATA / "ratings.json.tmp"
