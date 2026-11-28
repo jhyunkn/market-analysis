@@ -12,6 +12,10 @@ on:
         description: Rebuild insider, fund and short-interest data even if it is less than 20 hours old
         type: boolean
         default: false
+      force_tests:
+        description: Rerun the weekly history tests (ratings and the rating search) even if they ran this week
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -89,7 +93,7 @@ jobs:
         timeout-minutes: 15
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
-        run: python scripts/backtest_candidates.py
+        run: python scripts/backtest_candidates.py ${{ inputs.force_tests && '--force' || '' }}
       - name: Short-term rating history test from prices
         continue-on-error: true
         timeout-minutes: 3

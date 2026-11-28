@@ -182,19 +182,23 @@ def main() -> int:
                 hi = mid - 1
         return lo if (d - a[lo]).days <= 6 else None
 
-    gaps = {r: [] for r in rules}
-    spreads = {r: [] for r in rules}
-    counts = {r: [] for r in rules}
-    for d0, d1 in zip(ends, ends[1:]):
+    def score_at(d0: dt.date, d1: dt.date | None):
+        """Each rule's score per stock with what was known at d0; forward 1- and 12-month returns when d1 is given."""
         score: dict[str, dict[str, float]] = {r: {} for r in rules}
         fwd: dict[str, float] = {}
+        fwd12: dict[str, float] = {}
         vol: dict[str, float] = {}
+        q: dict[str, dict] = {}
         for s in px:
-            i0, i1 = idx(s, d0), idx(s, d1)
-            if i0 is None or i1 is None or i0 < 252:
+            i0 = idx(s, d0)
+            i1 = idx(s, d1) if d1 else None
+            if i0 is None or i0 < 252 or (d1 and i1 is None):
                 continue
             a = adj[s]
-            fwd[s] = a[i1] / a[i0] - 1
+            if d1:
+                fwd[s] = a[i1] / a[i0] - 1
+                if i0 + 252 < len(a):
+                    fwd12[s] = a[i0 + 252] / a[i0] - 1
             lr = [math.log(a[k] / a[k - 1]) for k in range(i0 - 251, i0 + 1)]
             vol[s] = statistics.pstdev(lr)
             score["momentum"][s] = a[i0 - 21] / a[i0 - 252] - 1
@@ -238,11 +242,8 @@ def main() -> int:
                     parts["cfoa"] = cfo[0][1] / at0
                 if s in score["gross_prof"]:
                     parts["gpa"] = score["gross_prof"][s]
-                score.setdefault("_q", {})[s] = parts
-        if len(fwd) < 50:
-            continue
+                q[s] = parts
         if "quality" in rules:
-            q = score.pop("_q", {})
             rk = {k: pct_ranks({s: p[k] for s, p in q.items() if k in p}) for k in ("roa", "lev", "cfoa", "gpa")}
             rv = pct_ranks({s: -vol[s] for s in q if s in vol})
             for s in q:
@@ -255,17 +256,46 @@ def main() -> int:
                 parts = [x[s] for x in (rm, re_, rg) if s in x]
                 if len(parts) >= 2 and s in re_:
                     score["combo"][s] = statistics.mean(parts)
+        return score, fwd, fwd12
+
+    def top_third(sc: dict[str, float]) -> tuple[list[str], list[str], list[str]]:
+        order = sorted(sc, key=lambda s: sc[s], reverse=True)
+        k = len(order) // 3
+        return order, order[:k], order[-k:]
+
+    gaps = {r: [] for r in rules}
+    spreads = {r: [] for r in rules}
+    counts = {r: [] for r in rules}
+    # robustness, reported (not used to pick): within-sector top third, without financials and property, a 12-month hold
+    rob = {r: {"sector": [], "ex_fin": [], "hold12": []} for r in rules}
+    for d0, d1 in zip(ends, ends[1:]):
+        score, fwd, fwd12 = score_at(d0, d1)
+        if len(fwd) < 50:
+            continue
         for r in rules:
             sc = {s: v for s, v in score[r].items() if s in fwd}
             if len(sc) < 40:
                 continue
-            order = sorted(sc, key=lambda s: sc[s], reverse=True)
-            k = len(order) // 3
-            top, bot = order[:k], order[-k:]
+            order, top, bot = top_third(sc)
             base = statistics.mean(fwd[s] for s in order)
             gaps[r].append((d1, statistics.mean(fwd[s] for s in top) - base))
             spreads[r].append(statistics.mean(fwd[s] for s in top) - statistics.mean(fwd[s] for s in bot))
             counts[r].append(len(order))
+            picks = []
+            for g in {group[s] for s in order}:
+                gs = {s: sc[s] for s in order if group[s] == g}
+                if len(gs) >= 6:
+                    picks += top_third(gs)[1]
+            if picks:
+                rob[r]["sector"].append((d1, statistics.mean(fwd[s] for s in picks) - base))
+            xf = {s: v for s, v in sc.items() if group[s] not in NO_GP}
+            if len(xf) >= 30:
+                o2, t2, _ = top_third(xf)
+                rob[r]["ex_fin"].append((d1, statistics.mean(fwd[s] for s in t2) - statistics.mean(fwd[s] for s in o2)))
+            o12 = [s for s in order if s in fwd12]
+            if len(o12) >= 40:
+                o3, t3, _ = top_third({s: sc[s] for s in o12})
+                rob[r]["hold12"].append((d1, statistics.mean(fwd12[s] for s in t3) - statistics.mean(fwd12[s] for s in o3)))
     out = {}
     for r in rules:
         rows = gaps[r]
@@ -280,7 +310,32 @@ def main() -> int:
                   "top_minus_bottom_pct": ann(spreads[r]), "top_minus_bottom_t": t_of(spreads[r]),
                   "ahead_months_pct": round(sum(x > 0 for x in g) / len(g) * 100),
                   "works": bool(h1 and h2 and statistics.mean(h1) > 0 and statistics.mean(h2) > 0 and t is not None and t >= T_BAR)}
-    payload = {"rows": [{"rules": out}], "meta": {
+        yrs: dict[int, list[float]] = {}
+        for d, x in rows:
+            yrs.setdefault(d.year, []).append(x)
+        out[r]["years"] = {str(y): round((math.prod(1 + v for v in xs) - 1) * 100, 1) for y, xs in sorted(yrs.items())}
+        rb = rob[r]
+        out[r]["robust"] = {
+            "within_sector_gap_pct": ann([x for _, x in rb["sector"]]), "within_sector_t": t_of([x for _, x in rb["sector"]]),
+            "ex_financials_gap_pct": ann([x for _, x in rb["ex_fin"]]), "ex_financials_t": t_of([x for _, x in rb["ex_fin"]]),
+            # 12-month holds start every month, so they overlap; the t-statistic is divided by sqrt(12) to allow for that
+            "hold_12m_gap_pct": round(statistics.mean([x for _, x in rb["hold12"]]) * 100, 2) if rb["hold12"] else None,
+            "hold_12m_t": round(t_of([x for _, x in rb["hold12"]]) / math.sqrt(12), 2) if len(rb["hold12"]) > 2 and t_of([x for _, x in rb["hold12"]]) is not None else None}
+    # today's standing on every rule that passed, for the page's rating
+    current = {}
+    today = sd[-1]
+    score, _, _ = score_at(today, None)
+    for r, v in out.items():
+        if not v["works"]:
+            continue
+        sc = score[r]
+        if len(sc) < 40:
+            continue
+        order, top, bot = top_third(sc)
+        n = len(order)
+        current[r] = {"asof": today.isoformat(), "scored": n,
+                      "stocks": {s: {"rank": i + 1, "third": 1 if i < n // 3 else 3 if i >= n - n // 3 else 2, "value": round(sc[s], 4)} for i, s in enumerate(order)}}
+    payload = {"rows": [{"rules": out, "current": current}], "meta": {
         "generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("Z", "").replace("+00:00", "Z"),
         "generator": "scripts/backtest_candidates.py", "stocks": len(px), "sec_stocks": len(fa), "sec_used": use_sec, "split": SPLIT.isoformat(),
         "rule": f"ahead of all scored stocks in both halves and t >= {T_BAR:g} over the whole period (nine rules tried at once)",
@@ -288,7 +343,7 @@ def main() -> int:
     tmp = OUT.with_suffix(".tmp")
     tmp.write_text(json.dumps(payload, separators=(",", ":"), allow_nan=False))
     tmp.replace(OUT)
-    print("candidates backtest:", "; ".join(f"{r} {v['gap_pct']:+} pts t {v['t_stat']} ({v['first_half_gap_pct']:+}/{v['second_half_gap_pct']:+}){' PASS' if v['works'] else ''}"
+    print("candidates backtest:", "; ".join(f"{r} {v['gap_pct']:+} pts t {v['t_stat']} ({v['first_half_gap_pct']:+}/{v['second_half_gap_pct']:+}){' PASS' if v['works'] else ''} robust {v['robust']}"
                                            for r, v in out.items()))
     return 0
 
