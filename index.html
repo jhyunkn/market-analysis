@@ -972,7 +972,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       .then((j) => { histStore[name] = { status: 'ok', raw: j }; SPAN_DRAWS.forEach((n) => dash.draw(n)); })
       .catch(() => { histStore[name] = { status: 'error' }; SPAN_DRAWS.forEach((n) => dash.draw(n)); });
     return histStore[name]; };
-  const MACRO5 = () => { const e = hist('_macro'); return e.status === 'ok' ? e.raw : null; };
+  const MACRO5 = () => { const e = hist('macro'); return e.status === 'ok' ? e.raw : null; };
   // Weekly rows for the chosen span, or null for the 6-month view (or while the file loads / if it failed).
   const longRows = (r) => { if (span === '6m' || !r) return null; const e = hist(r.symbol); if (e.status !== 'ok') return null;
     const c = e.raw.cols, rows = e.raw.weeks.map((w) => Object.fromEntries(c.map((k, i) => [k, w[i]])));

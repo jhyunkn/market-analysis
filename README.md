@@ -52,7 +52,7 @@ The "Data sources and freshness" panel at the top of the page shows the age of e
 - `scripts/refresh_analysts.py`: analyst consensus from Nasdaq; keeps the previous file if fewer than half the names return.
 - `scripts/build_data.py`: stock datasets (`outlook_summary`, `outlook_cone`, `outlook_history`), `market.json` and `news.json`. Standard library only.
 - `scripts/macro_regime.py`: `macro_regime.json`.
-- `scripts/build_stock_history.py`: five years of weekly candles per symbol in `data/history/<SYMBOL>.json` (loaded only when that stock is opened) and the shared macro backdrop in `data/history/_macro.json`.
+- `scripts/build_stock_history.py`: five years of weekly candles per symbol in `data/history/<SYMBOL>.json` (loaded only when that stock is opened) and the shared macro backdrop in `data/history/macro.json`.
 - `scripts/backtest_candidates.py`: a pre-registered search for a long-term rating with an edge: nine published rules, one pass bar (both halves ahead and t >= 3), point in time from SEC filings and prices since 2010, weekly; results in `data/candidates_backtest.json`.
 - `scripts/record_states.py`: one snapshot per close of the page's key states (market state, fear level, breadth, trend-rule holdings, Strong lists) in `data/states_log.json`; Today in brief's "Changed" line compares the last two. `--backfill` rebuilds past closes from git history.
 - `scripts/record_narrative.py`: appends each day's news-theme counts to `data/narrative.json` (not shown yet; builds a narrative timeline over time).

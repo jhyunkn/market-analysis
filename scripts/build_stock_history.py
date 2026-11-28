@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Five years of weekly candles for every symbol, with the macro backdrop. Writes data/history/<SYMBOL>.json and
-data/history/_macro.json; the page loads one stock's file only when that stock is opened.
+data/history/macro.json; the page loads one stock's file only when that stock is opened.
 
 Per symbol: weekly open/high/low/close/volume (adjusted for splits and dividends, from the same Yahoo daily bars as the
 6-month chart), the 50- and 200-day averages as they stood at each week's last close, how the stock did in each S&P 500
@@ -131,7 +131,7 @@ def main() -> int:
     episodes = [e for e in falls(spx_all) if (e["recovered"] or "9999") >= since.isoformat()]
     OUT.mkdir(parents=True, exist_ok=True)
     asof_s = last.isoformat()
-    (OUT / "_macro.json").write_text(json.dumps({"asof": asof_s, "cols": ["date", "spx", "fed_funds", "y10", "vix"], "weeks": macro_rows,
+    (OUT / "macro.json").write_text(json.dumps({"asof": asof_s, "cols": ["date", "spx", "fed_funds", "y10", "vix"], "weeks": macro_rows,
                                                  "falls": episodes, "meta": {"generator": "scripts/build_stock_history.py",
                                                  "sources": ["Yahoo ^GSPC, ^TNX, ^VIX", "FRED DFF (Fed funds)"],
                                                  "note": f"Weekly, last close of each week; S&P falls of {abs(FALL):.0f}%+ from a high, on daily closes."}},
@@ -148,7 +148,7 @@ def main() -> int:
     mkt, usd, wti = wk_ret(spx_d), wk_ret(dollar), wk_ret(oil)
 
     uni = json.loads((ROOT / "config/universe.json").read_text(encoding="utf-8"))["symbols"]
-    written, keep = 0, {"_macro.json"}
+    written, keep = 0, {"macro.json"}
     for u in uni:
         sym = u["symbol"]
         cname = sym.replace("^", "_").replace("=", "_").replace("/", "_")
