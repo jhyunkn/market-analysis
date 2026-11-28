@@ -68,6 +68,7 @@ FIN_SPREAD = 0.006  # borrowing cost above T-bills inside leveraged funds; makes
 LEV = {"SPY2x": ("SPY", 2, 0.0089), "SPY3x": ("SPY", 3, 0.0091), "QQQ2x": ("QQQ", 2, 0.0095), "QQQ3x": ("QQQ", 3, 0.0084)}
 LEV_CHECK = {"UPRO": ("SPY", 3, 0.0091), "TQQQ": ("QQQ", 3, 0.0084)}
 VOL_MIN_MONTHS = 24
+TQQQ_ERA = "2010-03"  # first full month of the real TQQQ (launched 2010-02-11)
 OLD_DIV_YIELD = 0.035  # flat dividend yield added to the 1951-1992 index, a little under its actual average
 
 
@@ -899,6 +900,15 @@ def main() -> int:
                                   "vol_pct": me_["vol_pct"], "spy_vol_pct": sp_["vol_pct"], "worst_year_pct": me_["worst_year_pct"], "worst_year": me_["worst_year"],
                                   "halves": [[m1["cagr_pct"], s1["cagr_pct"], ds_all[0][:4] + "–" + ds_all[h2 - 1][:4]], [m2["cagr_pct"], s2["cagr_pct"], ds_all[h2][:4] + "–" + ds_all[-1][:4]]],
                                   "beat_3y_pct": round(w3 / n3 * 100) if n3 and key != "hold_spy" else None, "growth_of_1": me_["growth_of_1"], "spy_growth_of_1": sp_["growth_of_1"]}
+        # Since the real TQQQ launched (first full month March 2010): every rule over the era the leveraged funds actually
+        # traded, so hold-TQQQ is judged on its real record as well as on the rebuilt one that includes 2000-2002.
+        te = [i for i, d in enumerate(sim["dates"]) if d >= TQQQ_ERA and d in spy_by]
+        if len(te) >= 24:
+            dd_ = [sim["dates"][i] for i in te]
+            me3, sp3 = st([sim["rets"][i] for i in te], dd_), st([spy_by[d] for d in dd_], dd_)
+            out_rows[-1]["tqqq_era"] = {"from": dd_[0], "to": dd_[-1], "years": me3["years"], "cagr_pct": me3["cagr_pct"], "max_dd_pct": me3["max_dd_pct"],
+                                        "sharpe": me3["sharpe"], "worst_year_pct": me3["worst_year_pct"], "worst_year": me3["worst_year"], "growth_of_1": me3["growth_of_1"],
+                                        "spy_cagr_pct": sp3["cagr_pct"], "spy_max_dd_pct": sp3["max_dd_pct"], "spy_growth_of_1": sp3["growth_of_1"]}
         curves[key] = [[d, round(v, 4)] for d, v in ccurve]
         va = vb = 1.0
         curves[key + "@full"], curves[key + "@spy"] = [], []

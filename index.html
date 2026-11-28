@@ -470,7 +470,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   <div class="topbar" id="searchbox">
     <div class="qrow" role="search"><label for="q" class="vh">Search a stock</label><input id="q" class="qinput" type="search" list="qlist" placeholder="Search a stock: NVDA, Apple, Coca-Cola…" aria-keyshortcuts="/" title="Press / to search" autocomplete="off" spellcheck="false"><button type="button" id="qgo" class="qgo">Show</button></div>
     <datalist id="qlist" data-draw="qlist" data-source="outlook_summary"></datalist>
-    <nav class="jump" aria-label="Sections"><a href="#summary"><b>Today</b></a><a href="#strategy"><b>Strategy lab</b></a><a href="#ratings"><b>Stock ratings</b></a><a href="#ahead">Looking ahead</a><a href="#century"><b>Century view</b></a><span class="navsep">Background:</span><a href="#drivers">Drivers</a><a href="#regime">Macro</a><a href="#history">History</a><a href="#market">Breadth &amp; bottoms</a><a href="#momentum">Momentum &amp; factors</a><a href="#flows">Insiders &amp; funds</a><a href="#setups">Setups</a><a href="#fan">Stock</a><a href="#olboardbox">All stocks</a></nav>
+    <nav class="jump" aria-label="Sections"><a href="#summary"><b>Today</b></a><a href="#strategy"><b>Strategy lab</b></a><a href="#tqqq"><b>TQQQ lab</b></a><a href="#ratings"><b>Stock ratings</b></a><a href="#ahead">Looking ahead</a><a href="#century"><b>Century view</b></a><span class="navsep">Background:</span><a href="#drivers">Drivers</a><a href="#regime">Macro</a><a href="#history">History</a><a href="#market">Breadth &amp; bottoms</a><a href="#momentum">Momentum &amp; factors</a><a href="#flows">Insiders &amp; funds</a><a href="#setups">Setups</a><a href="#fan">Stock</a><a href="#olboardbox">All stocks</a></nav>
     <p class="sub qmsg" id="qmsg" hidden></p>
   </div>
   <div class="tabpage" id="outlook" role="main">
@@ -503,6 +503,20 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <p class="sub" data-draw="nmnote" data-source="strategies"></p></details>
       <details class="info"><summary>What the sector rule is ranking now</summary><div class="tablewrap"><table data-draw="stsectors" data-source="strategies"></table></div></details>
       <p class="sub">Published rules shown with their full records, not recommendations: whether any fits depends on your goals, timeline, taxes and the losses you can sit through. Leveraged funds can lose most of their value in a crash. Past results, even from rules fixed in advance, do not guarantee future ones. Not investment advice.</p>
+    </section>
+    <section id="tqqq" class="card plancard">
+      <h2>TQQQ lab</h2>
+      <p class="h2sub">Ways to own TQQQ: hold it, rebalance to buy low and sell high, or step aside in bear markets</p>
+      <div class="mline" data-draw="tqread" data-source="tqqq_lab">—</div>
+      <div class="track" data-draw="tqnow" data-source="tqqq_lab"></div>
+      <div class="ctools" data-draw="tqwin" data-source="tqqq_lab"></div>
+      <div class="chart stchart" data-draw="tqchart" data-source="tqqq_lab"></div>
+      <details class="nums" open><summary>Every rule, both periods, and the four big falls</summary>
+        <div class="tablewrap"><table class="sttable" data-draw="tqtable" data-source="tqqq_lab"></table></div>
+        <p class="sub">Click a rule to chart it. "Since launch" uses the real TQQQ from February 2010; "since 1999" rebuilds TQQQ from QQQ day by day before 2010 (3x the daily move, minus financing and fees; the model matches the real fund within a fraction of a point a year), which adds the 2000–2002 bust and 2008.</p>
+      </details>
+      <details class="info"><summary>How the test works, and how far to trust it</summary><p data-draw="tqmethod" data-source="tqqq_lab"></p></details>
+      <p class="sub">Tested rules with their full records, not recommendations. A 3x fund can lose almost everything in a long bust; whether any of this fits depends on your goals, timeline, taxes and the falls you can sit through. Not investment advice.</p>
     </section>
     <section id="ratings" class="card plancard">
       <h2>Stock ratings</h2>
@@ -817,7 +831,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 /* Minimal stand-in for the dashboard runtime the outlook code was written against:
    dash.data(id) reads ../outputs/risk-lab/<id>.json, dash.draw(name, fn) fills every [data-draw=name]. */
 (function () {
-  const SRC = { outlook_summary: './data/outlook_summary.json', outlook_cone: './data/outlook_cone.json', outlook_history: './data/outlook_history.json', market: './data/market.json', news: './data/news.json', drivers: './data/drivers.json', macro_regime: './data/macro_regime.json', market_history: './data/market_history.json', flows: './data/flows.json', cross_asset: './data/cross_asset.json', live: './data/live.json', breadth: './data/breadth.json', forward: './data/forward.json', strategies: './data/strategies.json', valuation: './data/valuation.json', cycles: './data/cycles.json', ratings: './data/ratings.json', states_log: './data/states_log.json', shortterm_backtest: './data/shortterm_backtest.json', candidates_backtest: './data/candidates_backtest.json', ratings_backtest: './data/ratings_backtest.json', health: './data/health.json' };
+  const SRC = { outlook_summary: './data/outlook_summary.json', outlook_cone: './data/outlook_cone.json', outlook_history: './data/outlook_history.json', market: './data/market.json', news: './data/news.json', drivers: './data/drivers.json', macro_regime: './data/macro_regime.json', market_history: './data/market_history.json', flows: './data/flows.json', cross_asset: './data/cross_asset.json', live: './data/live.json', breadth: './data/breadth.json', forward: './data/forward.json', strategies: './data/strategies.json', valuation: './data/valuation.json', cycles: './data/cycles.json', ratings: './data/ratings.json', states_log: './data/states_log.json', shortterm_backtest: './data/shortterm_backtest.json', candidates_backtest: './data/candidates_backtest.json', tqqq_lab: './data/tqqq_lab.json', ratings_backtest: './data/ratings_backtest.json', health: './data/health.json' };
   const store = {}, draws = {}, listeners = [];
   Object.keys(SRC).forEach((k) => { store[k] = { status: 'loading', data: [] }; });
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -1277,6 +1291,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     { const late = full.filter((x) => x.before_etfs && x.before_etfs.late_exit);  // one shared caveat instead of repeating it per rule
       if (late.length) pts.push(`${late.length > 1 ? 'Both' : 'Its'} 1951–1992 result${late.length > 1 ? 's hang' : ' hangs'} on one day: exiting before the October 19, 1987 crash gives worst drops of ${late.map((x) => pct0(x.before_etfs.max_dd_pct)).join(' and ')}; exiting one day later gives ${late.map((x) => pct0(x.before_etfs.late_exit.max_dd_pct)).join(' and ')}.`); }
     if (!full.length) pts.push('None passed every test: no rule here beat SPY in every era.');
+    { const tq = t.strategies.find((x) => x.key === 'hold_tqqq'), te = tq && tq.tqqq_era;  // the record that judges TQQQ fairly, next to the stress test
+      if (te) pts.push(`Holding TQQQ: since the real fund launched (${te.from.slice(0, 4)}), ${P().pct(te.cagr_pct)} a year vs SPY's ${P().pct(te.spy_cagr_pct)}, the best of any rule here, with a ${pct0(te.max_dd_pct)} worst drop. It "trails SPY" only on the record rebuilt from 1999, which includes a ${pct0(tq.full.max_dd_pct)} dot-com bust. Rules for owning it are compared in the TQQQ lab below.`); }
     if (cs.length) { const top = cs[0], rest = cs.filter((x) => !x.beats_spy);
       const lev = rest.filter((x) => stocksShare(x.holdings) > 1.001 || /lev|qqq|vol_managed|200d/.test(x.key)).length;
       if (rest.length) pts.push(`${rest.length} more beat SPY over the whole record but lost to it in at least one era; ${lev} of them by using 2x/3x funds or a narrower growth index.`);
@@ -1358,7 +1374,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const t = ST(); tb.replaceChildren(); if (!t) return;
     if (!stPick || !t.strategies.find((x) => x.key === stPick)) stPick = ((contenders(t)[0]) || t.strategies[0]).key;
     const pv = t.provisional, th = mk('thead'), hr = mk('tr');
-    ['Rule', 'Tests vs SPY passed', 'Holds now (decided at the ' + monName(t.decided_at) + ' close)', pv ? 'If ' + monName(pv.month) + ' ended at the ' + dShort(pv.asof) + ' close' : '—', `Per year since ${t.common_start.slice(0, 4)}`, 'Worst drop', 'Worst year', 'Return per unit of risk', 'Earlier half · later half', 'Beat SPY over 3 years', 'Since it was published (out of sample): rule vs SPY', 'After tax (rates set above)'].forEach((h, i) => { const c = mk('th', i < 4 && i !== 1 ? 'l' : ''); c.textContent = h; hr.appendChild(c); });
+    ['Rule', 'Tests vs SPY passed', 'Holds now (decided at the ' + monName(t.decided_at) + ' close)', pv ? 'If ' + monName(pv.month) + ' ended at the ' + dShort(pv.asof) + ' close' : '—', `Per year since ${t.common_start.slice(0, 4)}`, 'Worst drop', 'Worst year', 'Return per unit of risk', 'Earlier half · later half', 'Beat SPY over 3 years', 'Since TQQQ launched (Mar 2010): rule vs SPY', 'Since it was published (out of sample): rule vs SPY', 'After tax (rates set above)'].forEach((h, i) => { const c = mk('th', i < 4 && i !== 1 ? 'l' : ''); c.textContent = h; hr.appendChild(c); });
     th.appendChild(hr); tb.appendChild(th); const body = mk('tbody');
     [t.strategies.find((x) => x.key === 'hold_spy')].concat(ranked(t)).filter(Boolean).forEach((x) => { const row = mk('tr', x.key === stPick ? 'sel' : ''); const c = x.common;
       const cell = (v, cls) => { const d = mk('td', cls || ''); d.textContent = v; row.appendChild(d); return d; };
@@ -1372,6 +1388,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       cell(c.sharpe != null ? d3.format('.2f')(c.sharpe) : '—');
       cell(P().pct(x.first_half.cagr_pct) + ' · ' + P().pct(x.second_half.cagr_pct));
       cell(x.beat_spy_3y_pct != null ? x.beat_spy_3y_pct + '% of windows' : 'benchmark');
+      { const te = x.tqqq_era; cell(te ? `${P().pct(te.cagr_pct)} · ${P().pct(te.max_dd_pct, 0)} vs ${P().pct(te.spy_cagr_pct)} · ${P().pct(te.spy_max_dd_pct, 0)}` : '—'); }
       { const sp = x.since_published; cell(sp ? `${P().pct(sp.cagr_pct)} · ${P().pct(sp.max_dd_pct, 0)} vs ${P().pct(sp.spy_cagr_pct)} · ${P().pct(sp.spy_max_dd_pct, 0)} (from ${sp.from.slice(0, 4)}, ${sp.source})` : x.key === 'hold_spy' ? 'benchmark' : 'no publication date'); }
       { const tx = taxOf(x); cell(plan.acct !== 'taxable' ? 'no tax (IRA/401(k))' : x.tax === null ? 'not modeled: trades daily, mostly short-term gains' : tx ? P().pct(tx.keep) + (['hold_spy', 'hold_qqq'].includes(x.key) ? ' (deferred; ' + P().pct(tx.sold) + ' if sold)' : ' · ' + (x.tax.short_term_share_pct ?? 0) + '% short-term') : '—'); }
       row.onclick = () => { stPick = x.key; ['stbeat', 'sttable', 'stchart', 'sttitle'].forEach((k) => dash.draw(k)); };
@@ -1405,6 +1422,65 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       .on('mouseleave', () => { cross.style('opacity', 0); tip.hide(); });
   });
 
+  // ---- TQQQ lab (data/tqqq_lab.json) ----
+  const TQ = () => { const d = dash.data('tqqq_lab'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
+  const TQ_ORDER = ['hold', 'ninesig_trend', 'fixed50_trend', 'd200', 'm10', 'ninesig', 'fixed50', 'volman', 'laoer', 'qqq', 'spy'];
+  let tqWin = 'real', tqPick = null;
+  const yr = (iso) => iso.slice(0, 4);
+  dash.draw('tqread', (el) => { const t = TQ(); el.replaceChildren(); if (!t) { el.textContent = dash.data('tqqq_lab').status === 'loading' ? 'Loading…' : 'The TQQQ lab is not available right now.'; return; }
+    const R = t.rules, h = R.hold, q = R.qqq, s = R.spy, b = t.best ? R[t.best] : null, pc = (v) => P().pct(v, 1), dd = (v) => P().pct(v, 0);
+    const p1 = mk('p', 'mline'), b1 = mk('b'); b1.textContent = 'Since TQQQ launched (Feb 2010): ';
+    p1.append(b1, `holding it grew ${pc(h.real.cagr_pct)} a year, against ${pc(q.real.cagr_pct)} for QQQ and ${pc(s.real.cagr_pct)} for SPY ($1 became $${d3.format(',.0f')(h.real.growth_of_1)}, $${d3.format('.1f')(q.real.growth_of_1)} and $${d3.format('.1f')(s.real.growth_of_1)}). Its price: a ${dd(h.real.max_dd_pct)} fall in ${yr(h.real.dd_from)}–${yr(h.real.dd_to)}. Over the real fund's life, nothing here beat simply holding it by much${R.ninesig.real.cagr_pct >= h.real.cagr_pct - 1 ? `; 9Sig rebalancing matched it (${pc(R.ninesig.real.cagr_pct)}) with a smaller worst fall (${dd(R.ninesig.real.max_dd_pct)})` : ''}.`);
+    const p2 = mk('p', 'mline'), b2 = mk('b'); b2.textContent = 'But that period had no long bust. ';
+    p2.append(b2, `Rebuilt from 1999, holding TQQQ fell ${dd(h.bears[0].pct)} in the dot-com bust and ${dd(h.bears[1].pct)} in 2008, and grew just ${pc(h.rebuilt.cagr_pct)} a year since 1999, less than plain QQQ (${pc(q.rebuilt.cagr_pct)}). A 3x fund that falls 99% needs to rise 100-fold to get back.`);
+    el.append(p1, p2);
+    if (b) { const p3 = mk('p', 'mline'), b3 = mk('b'); b3.textContent = 'Best by the rule set in advance: ';
+      p3.append(b3, `${b.name} (highest growth since 1999 among rules that beat holding QQQ in both halves): ${pc(b.rebuilt.cagr_pct)} a year since 1999 with a worst fall of ${dd(b.rebuilt.max_dd_pct)}, and ${pc(b.real.cagr_pct)} a year since launch (worst fall ${dd(b.real.max_dd_pct)}). It gives up much of TQQQ's gain in long rallies in exchange for surviving the busts (dot-com ${dd(b.bears[0].pct)}, 2008 ${dd(b.bears[1].pct)}).` +
+        (b.post_hoc ? ` Caution: none of the ${TQ_ORDER.filter((k) => R[k] && !R[k].post_hoc && !['qqq', 'spy'].includes(k)).length} rules written down first passed; this one was added afterwards, at your request (rebalance, but step aside in bear markets), so it was chosen knowing the first results.` : ''));
+      el.appendChild(p3); }
+  });
+  dash.draw('tqnow', (el) => { const t = TQ(); el.replaceChildren(); if (!t) return; const n = t.now, b = t.best ? t.rules[t.best] : null, bn = b && b.now;
+    const bb = mk('b'); bb.textContent = 'Where things stand: ';
+    el.append(bb, `QQQ closed ${P().pct(Math.abs(n.gap_pct), 1).replace('+', '')} ${n.gap_pct >= 0 ? 'above' : 'below'} its 200-day average ($${d3.format(',.2f')(n.qqq)} vs $${d3.format(',.2f')(n.qqq_200d)}) on ${dShort(n.asof)}, ${P().pct(n.qqq_off_high_pct, 1)} from its high. ` +
+      (bn ? `${b.name} is ${bn.in_market ? `in: ${d3.format('.0f')(bn.tqqq_pct)}% TQQQ, the rest T-bills` : 'out: all T-bills until QQQ closes back above its 200-day average'}. ` : '') +
+      `The daily 200-day rule is ${t.rules.d200.now && t.rules.d200.now.in_market ? 'in TQQQ' : 'in T-bills'}; holding TQQQ is, by definition, fully in.`); });
+  dash.draw('tqwin', (el) => { const t = TQ(); el.replaceChildren(); if (!t) return; const row = mk('div', 'ctrow'), lab = mk('span', 'sub'); lab.textContent = 'Period:'; row.appendChild(lab);
+    [['real', `Since launch (${yr(t.launch)}, real fund)`], ['rebuilt', `Since ${yr(t.start)} (rebuilt before ${yr(t.launch)})`]].forEach(([k, txt]) => { const b = mk('button', 'drvbtn'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-pressed', String(tqWin === k)); b.onclick = () => { tqWin = k; ['tqwin', 'tqchart'].forEach((x) => dash.draw(x)); }; row.appendChild(b); });
+    el.appendChild(row); });
+  dash.draw('tqchart', (el) => { const t = TQ(); el.replaceChildren(); if (!t || el.clientWidth < 120) return;
+    const pick = tqPick || t.best || 'd200', keys = [...new Set([pick, 'hold', 'qqq', 'spy'])], C = { hold: 'var(--chart-2)', qqq: 'var(--cds-chart-muted)', spy: 'var(--cds-chart-muted)' };
+    const ser = keys.map((k) => ({ k, col: k === pick ? 'var(--chart-1)' : C[k], dash: k === 'spy' ? '4 3' : null, pts: (t.curves[k] || {})[tqWin] || [] })).filter((x) => x.pts.length).map((x) => ({ ...x, pts: x.pts.map(([d, v]) => ({ d: new Date(d + 'T00:00:00Z'), v })) }));
+    const W = el.clientWidth, H = el.clientHeight || 300, compact = W < 560, mg = { t: 12, r: compact ? 12 : 150, b: 24, l: 48 }, all = ser.flatMap((x) => x.pts);
+    const xs = d3.scaleUtc(d3.extent(all, (p) => p.d), [mg.l, W - mg.r]), ys = d3.scaleLog([Math.max(1e-4, d3.min(all, (p) => p.v)) * 0.9, d3.max(all, (p) => p.v) * 1.1], [H - mg.b, mg.t]);
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `Growth of one dollar, ${tqWin === 'real' ? 'since TQQQ launched' : 'since 1999'}: ${ser.map((x) => t.rules[x.k].name).join(', ')}`);
+    svg.append('g').attr('transform', `translate(0,${H - mg.b})`).call(d3.axisBottom(xs).ticks(Math.max(3, Math.floor(W / 110))).tickSizeOuter(0));
+    const tv = []; for (let v = 1e-4; v <= 1e5; v *= 10) [1, 3].forEach((m) => tv.push(v * m));
+    svg.append('g').attr('class', 'gridline').attr('transform', `translate(${mg.l},0)`).call(d3.axisLeft(ys).tickValues(tv.filter((v) => v >= ys.domain()[0] && v <= ys.domain()[1])).tickFormat((v) => '$' + (v < 1 ? d3.format('.2~g')(v) : d3.format(',~g')(v))).tickSize(-(W - mg.l - mg.r)));
+    const line = d3.line().x((p) => xs(p.d)).y((p) => ys(p.v));
+    ser.slice().reverse().forEach((x) => svg.append('path').datum(x.pts).attr('d', line).attr('fill', 'none').attr('stroke', x.col).attr('stroke-width', x.k === pick ? 2.4 : 1.6).attr('stroke-dasharray', x.dash));
+    if (!compact) { let prev = -1e9; ser.map((x) => ({ x, y: ys(x.pts[x.pts.length - 1].v) })).sort((a, b) => a.y - b.y).forEach(({ x, y }) => { const yy = Math.max(y, prev + 13); prev = yy; const lp = x.pts[x.pts.length - 1];
+      svg.append('text').attr('x', W - mg.r + 6).attr('y', yy).attr('dy', '0.35em').attr('font-size', 11).attr('font-weight', x.k === pick ? 700 : 500).attr('fill', 'var(--color-fg)').text(`${{ hold: 'Hold TQQQ', qqq: 'QQQ', spy: 'SPY' }[x.k] || t.rules[x.k].name.replace(' quarterly rebalancing', '')} $${lp.v < 10 ? d3.format('.2f')(lp.v) : d3.format(',.0f')(lp.v)}`); }); }
+    else { const lg = mk('p', 'sub'); lg.textContent = ser.map((x) => `${x.k === pick ? '■ ' : x.k === 'hold' ? '■ ' : x.k === 'spy' ? '┄ ' : '— '}${t.rules[x.k].name}`).join(' · '); el.appendChild(lg); }
+    const tip = P().tip(el), cross = svg.append('line').attr('stroke', 'var(--color-fg-muted)').attr('stroke-dasharray', '3 3').attr('y1', mg.t).attr('y2', H - mg.b).style('opacity', 0), bis = d3.bisector((p) => p.d).center;
+    svg.append('rect').attr('x', mg.l).attr('y', mg.t).attr('width', Math.max(0, W - mg.l - mg.r)).attr('height', H - mg.t - mg.b).attr('fill', 'transparent')
+      .on('mousemove', (ev) => { const [mx, my] = d3.pointer(ev), at = xs.invert(mx), p0 = ser[0].pts[bis(ser[0].pts, at)]; if (!p0) return; cross.attr('x1', xs(p0.d)).attr('x2', xs(p0.d)).style('opacity', 1);
+        tip.show([[d3.utcFormat('%b %-d, %Y')(p0.d), '']].concat(ser.map((x) => { const p = x.pts[bis(x.pts, at)]; return [t.rules[x.k].name + ':', p ? '$' + (p.v < 10 ? d3.format('.3f')(p.v) : d3.format(',.0f')(p.v)) : '—']; })), mx * el.clientWidth / W, my * el.clientHeight / H); })
+      .on('mouseleave', () => { cross.style('opacity', 0); tip.hide(); });
+  });
+  dash.draw('tqtable', (tb) => { const t = TQ(); tb.replaceChildren(); if (!t) return; const R = t.rules, pick = tqPick || t.best || 'd200', pc = (v) => (v == null ? '—' : P().pct(v, 1)), dd = (v) => (v == null ? '—' : P().pct(v, 0));
+    const h0 = R.hold.rebuilt_halves, th = mk('thead'), hr = mk('tr');
+    ['Rule', 'Since launch: per year', 'Worst fall', `Since ${yr(t.start)}: per year`, 'Worst fall', `${yr(h0[0].from)}–${yr(h0[0].to)} · ${yr(h0[1].from)}–${yr(h0[1].to)}`, ...R.hold.bears.map((b) => b.name), 'Holds now'].forEach((x, i) => { const c = mk('th', i === 0 || i === 11 ? 'l' : ''); c.textContent = x; hr.appendChild(c); });
+    th.appendChild(hr); tb.appendChild(th); const body = mk('tbody');
+    TQ_ORDER.filter((k) => R[k]).forEach((k) => { const x = R[k], row = mk('tr', k === pick ? 'sel' : ''), cell = (v, cls) => { const d = mk('td', cls || ''); d.textContent = v; row.appendChild(d); return d; };
+      const n = mk('td', 'wrap'), nb = mk('b'); nb.textContent = x.name + (k === t.best ? ' · best by the set rule' : ''); const nm = mk('span', 'm'); nm.textContent = x.how + (x.post_hoc ? ' (Added after the first results.)' : ''); n.append(nb, nm); row.appendChild(n);
+      cell(pc(x.real.cagr_pct)); const d1 = cell(dd(x.real.max_dd_pct)); d1.style.color = x.real.max_dd_pct <= -60 ? 'var(--color-bad)' : '';
+      cell(pc(x.rebuilt.cagr_pct)); const d2 = cell(dd(x.rebuilt.max_dd_pct)); d2.style.color = x.rebuilt.max_dd_pct <= -80 ? 'var(--color-bad)' : '';
+      cell(pc(x.rebuilt_halves[0].cagr_pct) + ' · ' + pc(x.rebuilt_halves[1].cagr_pct));
+      x.bears.forEach((b) => { const c = cell(dd(b.pct)); c.style.color = b.pct <= -80 ? 'var(--color-bad)' : ''; });
+      cell(x.now ? (x.now.in_market === false ? 'T-bills' : x.now.tqqq_pct >= 99.9 ? 'all TQQQ' : `${d3.format('.0f')(x.now.tqqq_pct)}% TQQQ`) : ['qqq', 'spy'].includes(k) ? 'benchmark' : '—', 'l');
+      row.onclick = () => { tqPick = k; ['tqtable', 'tqchart'].forEach((z) => dash.draw(z)); }; body.appendChild(row); });
+    tb.appendChild(body); });
+  dash.draw('tqmethod', (el) => { const d = dash.data('tqqq_lab'); el.textContent = d.status === 'ok' && d.raw ? d.raw.meta.method.replace(/\s+/g, ' ') + ` Rebuilt-model check since launch: real TQQQ ${P().pct(d.raw.rows[0].model_check.real_cagr_pct)} a year, model ${P().pct(d.raw.rows[0].model_check.model_cagr_pct)}.` : '—'; });
   dash.draw('stlive', (el) => {
     const t = ST(); el.replaceChildren(); if (!t) return; const lv = (t.live || []).filter((x) => x.ret != null);
     const b = mk('b'); b.textContent = 'Live record (out of sample): ';
