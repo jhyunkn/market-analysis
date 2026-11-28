@@ -53,6 +53,7 @@ The "Data sources and freshness" panel at the top of the page shows the age of e
 - `scripts/refresh_analysts.py`: analyst consensus from Nasdaq; keeps the previous file if fewer than half the names return.
 - `scripts/build_data.py`: stock datasets (`outlook_summary`, `outlook_cone`, `outlook_history`), `market.json` and `news.json`. Standard library only.
 - `scripts/macro_regime.py`: `macro_regime.json`.
+- `scripts/backtest_rsi.py`: tests the RSI signals drawn on the candle chart (crossing 30 or 70, bullish and bearish divergences) on daily and weekly bars since 2017, against the average stock over the same days, with a pass bar fixed in advance; `data/rsi_backtest.json`.
 - `scripts/build_tqqq_lab.py`: the TQQQ lab: hold, 200-day and 10-month trend, 9Sig and 50/50 rebalancing, volatility-managed and Laoer's method, plus two hybrids (rebalancing with the 200-day exit) added afterwards at the reader's request; scored on the real fund since 2010 and on a rebuilt record since 1999, with the pick rule fixed in advance; `data/tqqq_lab.json`.
 - `scripts/build_stock_history.py`: five years of weekly candles per symbol in `data/history/<SYMBOL>.json` (loaded only when that stock is opened) and the shared macro backdrop in `data/history/macro.json`.
 - `scripts/backtest_candidates.py`: a pre-registered search for a long-term rating with an edge: nine published rules, one pass bar (both halves ahead and t >= 3), point in time from SEC filings and prices since 2010, weekly; results in `data/candidates_backtest.json`.

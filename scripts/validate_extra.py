@@ -166,6 +166,14 @@ def check_tqqq(d: dict) -> None:
     assert abs(mc["real_cagr_pct"] - mc["model_cagr_pct"]) < 3, "rebuilt TQQQ no longer matches the real fund"
 
 
+def check_rsi(d: dict) -> None:
+    r = d["rows"][0]
+    for sc in ("daily", "weekly"):
+        sg = r[sc]["signals"]
+        assert set(sg) == {"oversold", "overbought", "bull_div", "bear_div"}, "RSI signals missing"
+        assert all(v["signals"] >= 100 and abs(v["excess_pct"]) < 10 for v in sg.values()), "RSI test implausible"
+
+
 def check_states(d: dict) -> None:
     rows = d["rows"]
     assert rows and all(r.get("date") and r.get("market") for r in rows), "state log rows malformed"
@@ -199,9 +207,9 @@ def main() -> int:
     for problem in check_page():
         failed += 1
         print(f"::warning::page check: {problem}")
-    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates), ("tqqq_lab", check_tqqq)):
+    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates), ("tqqq_lab", check_tqqq), ("rsi_backtest", check_rsi)):
         path = ROOT / "data" / f"{name}.json"
-        if name in ("candidates_backtest", "tqqq_lab") and not path.exists():
+        if name in ("candidates_backtest", "tqqq_lab", "rsi_backtest") and not path.exists():
             continue
         try:
             fn(json.loads(path.read_text(encoding="utf-8")))
