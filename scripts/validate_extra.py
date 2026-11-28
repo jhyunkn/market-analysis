@@ -151,6 +151,12 @@ def check_shortterm(d: dict) -> None:
     assert all(v["months"] >= 60 and v["gap_pct"] is not None and -40 < v["gap_pct"] < 40 for v in c.values()), "short-term test implausible"
 
 
+def check_candidates(d: dict) -> None:
+    r = d["rows"][0]["rules"]
+    assert {"momentum", "low_vol", "near_high"} <= set(r), "price-based rules missing"
+    assert all(v["months"] >= 60 and v["gap_pct"] is not None and -40 < v["gap_pct"] < 40 for v in r.values()), "candidate test implausible"
+
+
 def check_states(d: dict) -> None:
     rows = d["rows"]
     assert rows and all(r.get("date") and r.get("market") for r in rows), "state log rows malformed"
@@ -184,8 +190,10 @@ def main() -> int:
     for problem in check_page():
         failed += 1
         print(f"::warning::page check: {problem}")
-    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states)):
+    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates)):
         path = ROOT / "data" / f"{name}.json"
+        if name == "candidates_backtest" and not path.exists():
+            continue
         try:
             fn(json.loads(path.read_text(encoding="utf-8")))
             print(f"{name}: ok")

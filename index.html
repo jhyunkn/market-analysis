@@ -337,7 +337,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 @media (max-width: 760px) { .pwr .brboard { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pwr .brboard .vbar { margin: 4px 0 2px; }
 .pwr .olconenote { font-size: 12.5px; margin: 4px 0 6px; padding: 6px 10px; border-left: 3px solid var(--chart-2); background: color-mix(in srgb, var(--chart-2) 7%, transparent); border-radius: 4px; }
-.pwr .ctools { margin: 6px 0 4px; } .pwr .ctrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .pwr .ctrow .sub { margin: 0 4px 0 0; }
+.pwr .ctools { margin: 6px 0 4px; } .pwr .ctools .ctrow + .ctrow { margin-top: 4px; } .pwr .ol5y { margin: 6px 0 2px; } .pwr .ol5y .mline { margin: 4px 0; line-height: 1.5; } .pwr .ol5y details { margin-top: 4px; } .pwr .ctrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .pwr .ctrow .sub { margin: 0 4px 0 0; }
 .pwr .kidhead { font-size: 22px; font-weight: 700; margin: 4px 0 8px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .pwr .kidhead .drvpill { font-size: 12px; }
 .pwr .kidlines { margin: 0 0 6px; padding-left: 18px; font-size: 14.5px; line-height: 1.6; max-width: 110ch; } .pwr .kidlines li { margin: 2px 0; }
@@ -710,10 +710,13 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         <span><i style="border-top: 2px dashed var(--color-ok); background: none; height: 0"></i>Confirms above</span>
         
         <span><i style="background: var(--color-ok); transform: rotate(45deg); width:9px; height:9px"></i>Analyst target (range)</span>
+        <span><i style="background: var(--color-bad); opacity: .2"></i>S&amp;P fall of 10%+ (1- and 5-year views)</span>
       </div>
       <p class="olconenote" data-draw="olcone" data-source="outlook_summary" hidden></p>
+      <div class="ctools" data-draw="olspan" data-source="outlook_summary"></div>
       <div class="chart olchart" data-draw="olchart" data-source="outlook_history outlook_cone outlook_summary live"></div>
-      <details class="info"><summary>How to read</summary><p>Left of "Today" is the last six months of closing prices with the 50- and 200-day averages. Right of it is the next twelve months: the dark band is where the price lands about 2 times in 3, the light band about 9 times in 10, from the stock's own volatility with no up or down drift assumed. The orange line is where it would go if the S&amp;P repeats its median path after comparable sell-offs, scaled by the stock's five-year beta where available. The green dashed line is the level that would confirm a turn: the nearer moving average above price, or the one-month high when price is already above both averages. For leveraged funds (TQQQ, UPRO, TECL, SOXL), the orange line compounds the underlying index fund's path day by day, including volatility decay and financing costs, and the confirmation level is the underlying's. On wider screens, analysts' 12-month target range and average appear at the right edge.</p></details>
+      <div class="ol5y" data-draw="ol5y" data-source="outlook_summary"></div>
+      <details class="info"><summary>How to read</summary><p>Left of "Today" is the price history for the chosen span (5 years by default, weekly closes; 6 months uses daily closes) with the 50- and 200-day averages; red shading marks S&amp;P 500 falls of 10% or more, from its high to its low. Right of it is the next twelve months: the dark band is where the price lands about 2 times in 3, the light band about 9 times in 10, from the stock's own volatility with no up or down drift assumed. The orange line is where it would go if the S&amp;P repeats its median path after comparable sell-offs, scaled by the stock's five-year beta where available. The green dashed line is the level that would confirm a turn: the nearer moving average above price, or the one-month high when price is already above both averages. For leveraged funds (TQQQ, UPRO, TECL, SOXL), the orange line compounds the underlying index fund's path day by day, including volatility decay and financing costs, and the confirmation level is the underlying's. On wider screens, analysts' 12-month target range and average appear at the right edge.</p></details>
       <div class="stockdrv" data-draw="stockdrivers" data-source="drivers"></div>
       <h3 class="subh">Insiders, big funds and short sellers</h3>
       <div data-draw="olflows" data-source="flows outlook_summary"></div>
@@ -730,10 +733,11 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         <span><i style="background: var(--cds-chart-muted); opacity: .35"></i>Other support</span>
         <span><i style="border-top: 2px dotted var(--color-warn); background: none; height: 0"></i>Macro base / stress</span>
         <span><i style="border-top: 2px dashed var(--color-ok); background: none; height: 0"></i>Confirm</span>
+        <span><i style="background: var(--color-bad); opacity: .2"></i>S&amp;P fall of 10%+</span>
       </div>
-      <div class="ctools" data-draw="ctools" data-source="market"></div>
+      <div class="ctools" data-draw="ctools" data-source="market outlook_summary"></div>
       <div class="chart bottomchart" data-draw="bottomchart" data-source="outlook_history outlook_summary flows cross_asset news live"></div>
-      <details class="info"><summary>How to read</summary><p>Daily candles for six months (green closed up, red closed down) with volume underneath and the 50- and 200-day averages. The gray bars on the left edge are the volume profile: how many shares traded at each price over the past year, where buyers and sellers were most active. Shaded bands are bottom zones: each is a cluster of candidate levels from separate methods (prior swing lows, heavy-volume prices, the 200-day and 52-week low, the stock's typical drop after past S&amp;P sell-offs, and the macro base and stress cases scaled by its beta). A zone's score counts the kinds of evidence that agree (chart structure, volume, trend, crash history, macro); the more kinds, the stronger the zone. Right of today, the amber window is how long S&amp;P lows usually took to arrive. Hover a zone to see which methods formed it.</p></details>
+      <details class="info"><summary>How to read</summary><p>Candles for the chosen span (green closed up, red closed down): weekly for 1 and 5 years, daily for 6 months, with volume underneath and the 50- and 200-day averages. In the weekly views, red shading marks S&amp;P 500 falls of 10% or more and the bottom panel shows the Fed funds rate and the 10-year Treasury yield, to see how the stock moved with rates and sell-offs. The gray bars on the left edge are the volume profile: how many shares traded at each price over the past year, where buyers and sellers were most active. Shaded bands are bottom zones: each is a cluster of candidate levels from separate methods (prior swing lows, heavy-volume prices, the 200-day and 52-week low, the stock's typical drop after past S&amp;P sell-offs, and the macro base and stress cases scaled by its beta). A zone's score counts the kinds of evidence that agree (chart structure, volume, trend, crash history, macro); the more kinds, the stronger the zone. Right of today, the amber window is how long S&amp;P lows usually took to arrive. Hover a zone to see which methods formed it.</p></details>
       <div class="tablewrap">
         <table class="ztable"><thead><tr><th class="l">Zone</th><th>Range</th><th>From the price now</th><th>Kinds of evidence</th><th class="l">Evidence</th></tr></thead><tbody data-draw="bottomtable" data-source="outlook_summary live"></tbody></table>
       </div>
@@ -887,7 +891,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   function cur() { const rows = S(); if (!rows.length) return null;
     if (!pick || !rows.find((r) => r.symbol === pick)) pick = (rows.find((r) => r.symbol === 'SPY') || rows[0]).symbol;
     return rows.find((r) => r.symbol === pick); }
-  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate'].forEach((n) => dash.draw(n));
+  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools'].forEach((n) => dash.draw(n));
     try { history.replaceState(null, '', '#' + sym); } catch (e) { /* ignore */ } }
   const fromHash = () => { const h = decodeURIComponent((location.hash || '').slice(1)).toUpperCase(); return h && S().some((r) => r.symbol === h) ? h : null; };
   let hashDone = false;
@@ -954,6 +958,32 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   // Latest quote after the last official close (pre-market, delayed regular session, after-hours, or 24/7 coins), or null.
   const liveQ = (sym) => { const d = dash.data('live'); const q = d.status === 'ok' && d.raw ? (d.raw.rows[0].stocks || []).find((x) => x.symbol === sym) : null; return q && q.ext_price != null && q.close ? { price: q.ext_price, chg: q.ext_chg_pct, ratio: q.ext_price / q.close, time: q.ext_time, session: q.session } : null; };
   const adj = (pct, lq) => (pct == null || !lq ? pct : ((1 + pct / 100) * lq.ratio - 1) * 100);
+  // Chart span for the two stock charts: 6 months of daily data, or 1 or 5 years of weekly candles from
+  // data/history/<symbol>.json (one small file per stock, fetched when that stock is drawn). Kept in this browser.
+  const SPAN_KEY = 'ma-chart-span', SPANS = [['6m', '6 months'], ['1y', '1 year'], ['5y', '5 years']];
+  let span = (() => { try { const v = localStorage.getItem(SPAN_KEY); return SPANS.some((s) => s[0] === v) ? v : '5y'; } catch (e) { return '5y'; } })();
+  const SPAN_DRAWS = ['olspan', 'olchart', 'ctools', 'bottomchart', 'ol5y'];
+  const histStore = {};
+  const hist = (name) => { const e = histStore[name]; if (e) return e; histStore[name] = { status: 'loading' };
+    fetch('./data/history/' + name.replace(/[^A-Za-z0-9-]/g, '_') + '.json', { cache: 'no-cache' }).then((x) => { if (!x.ok) throw new Error(x.status); return x.json(); })
+      .then((j) => { histStore[name] = { status: 'ok', raw: j }; SPAN_DRAWS.forEach((n) => dash.draw(n)); })
+      .catch(() => { histStore[name] = { status: 'error' }; SPAN_DRAWS.forEach((n) => dash.draw(n)); });
+    return histStore[name]; };
+  const MACRO5 = () => { const e = hist('_macro'); return e.status === 'ok' ? e.raw : null; };
+  // Weekly rows for the chosen span, or null for the 6-month view (or while the file loads / if it failed).
+  const longRows = (r) => { if (span === '6m' || !r) return null; const e = hist(r.symbol); if (e.status !== 'ok') return null;
+    const c = e.raw.cols, rows = e.raw.weeks.map((w) => Object.fromEntries(c.map((k, i) => [k, w[i]])));
+    return span === '1y' ? rows.slice(-53) : rows; };
+  const spanName = () => (SPANS.find((s) => s[0] === span) || SPANS[2])[1];
+  const spanButtons = () => { const row = mk('div', 'ctrow'); const lab = mk('span', 'sub'); lab.textContent = 'Chart span:'; row.appendChild(lab);
+    SPANS.forEach(([k, t]) => { const b = mk('button', 'drvbtn'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(span === k));
+      b.onclick = () => { span = k; try { localStorage.setItem(SPAN_KEY, k); } catch (e) { /* private mode */ } SPAN_DRAWS.forEach((n) => dash.draw(n)); }; row.appendChild(b); });
+    const r = cur(), e = r && span !== '6m' ? histStore[r.symbol] : null;
+    if (e && e.status === 'loading') { const s = mk('span', 'sub'); s.textContent = 'loading weekly history…'; row.appendChild(s); }
+    if (e && e.status === 'error') { const s = mk('span', 'sub'); s.textContent = 'weekly history unavailable; showing 6 months'; row.appendChild(s); }
+    return row; };
+  // S&P 500 falls of 10%+ inside [from, to] (ISO dates), clipped to the window.
+  const fallsIn = (from, to) => ((MACRO5() || {}).falls || []).filter((f) => f.low >= from && f.peak <= to).map((f) => ({ ...f, a: f.peak < from ? from : f.peak, b: f.low > to ? to : f.low }));
 
   dash.draw('olsel', (sel) => {
     const rows = S(); sel.replaceChildren();
@@ -1527,31 +1557,37 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     d.append(sm, p); el.appendChild(d);
   });
   const CT_KEY = 'ma-chart-tools';
-  const ctool = (() => { try { return Object.assign({ events: true, trend: true, fib: false, rsi: false }, JSON.parse(localStorage.getItem(CT_KEY) || '{}')); } catch (e) { return { events: true, trend: true, fib: false, rsi: false }; } })();
+  const ctool = (() => { try { return Object.assign({ events: true, trend: true, fib: false, rsi: false, macro: true }, JSON.parse(localStorage.getItem(CT_KEY) || '{}')); } catch (e) { return { events: true, trend: true, fib: false, rsi: false, macro: true }; } })();
   dash.draw('ctools', (el) => {
-    el.replaceChildren(); const m = MK(), ft = m && m.fib_track;
+    el.replaceChildren(); const m = MK(), ft = m && m.fib_track, c0 = cur(), wk = span !== '6m' && !!c0 && (histStore[c0.symbol] || {}).status === 'ok';
+    el.appendChild(spanButtons());
     const row = mk('div', 'ctrow'); const lab = mk('span', 'sub'); lab.textContent = 'Chart tools:'; row.appendChild(lab);
-    [['events', 'Events'], ['trend', 'Trendlines'], ['fib', 'Fibonacci'], ['rsi', 'RSI (14)']].forEach(([k, t]) => {
+    [['events', 'Events'], ['trend', 'Trendlines'], ['fib', 'Fibonacci'], ['rsi', 'RSI (14)']].concat(wk ? [['macro', 'Fed & 10-year']] : []).forEach(([k, t]) => {
       const b = mk('button', 'drvbtn'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(!!ctool[k]));
       b.onclick = () => { ctool[k] = !ctool[k]; try { localStorage.setItem(CT_KEY, JSON.stringify(ctool)); } catch (e) { /* private mode */ } dash.draw('ctools'); dash.draw('bottomchart'); };
       row.appendChild(b); });
     el.appendChild(row);
     const n = mk('p', 'sub'); n.style.margin = '2px 0 0';
-    n.textContent = 'Events: E earnings, F Fed rate decision, I insider buying, G a gap of 3% or more at the open (hover a marker for details; upcoming earnings and Fed dates appear in the shaded future area). Lines many traders watch are drawn automatically from the last 6 months: trendlines through swing lows (support) and swing highs (resistance) at least 15 trading days apart, with no price breaking through in between, marked broken once price is through them, Fibonacci retracements of the 6-month swing, and RSI. They never feed the action labels.' + (ft && ft.reached ? ` Tested: price held the nearest Fibonacci level ${ft.held_pct}% of the ${d3.format(',')(ft.reached)} times it got there, the same as a random level (${ft.base_held_pct}%). Trendlines are the same idea as the support zones, which also tested no better than random.` : '');
+    const sp = wk ? 'last ' + spanName() : 'last 6 months';
+    n.textContent = (wk ? `Weekly candles. Red shading: S&P 500 falls of 10% or more, from its high to its low. Fed & 10-year: the Fed funds rate (solid) and the 10-year Treasury yield (dashed) underneath. Events: E earnings, I insider buying (Fed decisions and opening gaps show in the 6-month daily view). `
+      : 'Events: E earnings, F Fed rate decision, I insider buying, G a gap of 3% or more at the open (hover a marker for details; upcoming earnings and Fed dates appear in the shaded future area). ') +
+      `Lines many traders watch are drawn automatically from the ${sp}: trendlines through swing lows (support) and swing highs (resistance) at least 15 ${wk ? 'weeks' : 'trading days'} apart, with no price breaking through in between, marked broken once price is through them, Fibonacci retracements of the ${wk ? spanName() : '6-month'} swing, and RSI. They never feed the action labels.` + (ft && ft.reached ? ` Tested: price held the nearest Fibonacci level ${ft.held_pct}% of the ${d3.format(',')(ft.reached)} times it got there, the same as a random level (${ft.base_held_pct}%). Trendlines are the same idea as the support zones, which also tested no better than random.` : '');
     el.appendChild(n);
   });
   dash.draw('bottomchart', (el) => {
     el.replaceChildren(); const r = cur(), hd = dash.data('outlook_history');
     if (!r || hd.status !== 'ok') { el.textContent = hd.status === 'error' ? 'Price data failed to load.' : '—'; return; }
     const dt = (s) => new Date(s + 'T00:00:00Z');
-    const h = hd.data.filter((x) => x.symbol === r.symbol && x.high != null);
+    const LR = longRows(r), wk = !!LR, h = LR ? LR.filter((x) => x.high != null) : hd.data.filter((x) => x.symbol === r.symbol && x.high != null);
     if (h.length < 20) { el.textContent = 'No daily candle data for this symbol yet.'; return; }
-    const m = macroMeta(), FUT = 44, W = el.clientWidth, compact = W < 640; if (W < 200) return;  // hidden (folded section): drawn when it opens
+    // Weekly candles in the 1- and 5-year views: the future area is 9 weeks (about the 44 sessions of the daily view).
+    const m = macroMeta(), FUT = wk ? 9 : 44, W = el.clientWidth, compact = W < 640; if (W < 200) return;  // hidden (folded section): drawn when it opens
+    const M5 = wk ? MACRO5() : null, macH = M5 && ctool.macro ? 64 : 0;
     const rsiH = ctool.rsi ? 58 : 0, evH = ctool.events ? 18 : 0;
-    const H = (compact ? 420 : 500) + (rsiH ? rsiH + 14 : 0) + evH, mg = { t: 14, r: compact ? 8 : 168, b: 26, l: 48 }, volH = 56;
-    const priceBottom = H - mg.b - volH - 8 - (rsiH ? rsiH + 14 : 0) - evH;
+    const H = (compact ? 420 : 500) + (rsiH ? rsiH + 14 : 0) + evH + (macH ? macH + 14 : 0), mg = { t: 14, r: compact ? 8 : 168, b: 26, l: 48 }, volH = 56;
+    const priceBottom = H - mg.b - volH - 8 - (rsiH ? rsiH + 14 : 0) - evH - (macH ? macH + 14 : 0);
     const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
-      .attr('aria-label', `${r.symbol} daily candles with volume, bottom zones, macro levels and the trend-confirmation level`);
+      .attr('aria-label', `${r.symbol} ${wk ? 'weekly candles for the last ' + spanName() : 'daily candles for six months'} with volume, bottom zones, macro levels and the trend-confirmation level`);
     const slots = h.map((x) => x.date).concat(d3.range(1, FUT + 1).map((k) => 'f' + k));
     const xs = d3.scaleBand(slots, [mg.l, W - mg.r]).padding(0.25);
     const zones = (r.bottom_zones || []);
@@ -1562,16 +1598,22 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const ys = d3.scaleLinear([lowView, highView], [priceBottom, mg.t]).nice();
     const inView = (v) => v != null && v >= ys.domain()[0] && v <= ys.domain()[1];
     svg.append('g').attr('class', 'gridline').attr('transform', `translate(${mg.l},0)`).call(d3.axisLeft(ys).ticks(7).tickSize(-(W - mg.l - mg.r)).tickFormat((v) => '$' + tk(v)));
-    const monthTicks = h.filter((x, i) => i > 0 && x.date.slice(5, 7) !== h[i - 1].date.slice(5, 7)).map((x) => x.date);
-    svg.append('g').attr('transform', `translate(0,${H - mg.b})`).call(d3.axisBottom(xs).tickValues(monthTicks).tickFormat((d) => d3.utcFormat('%b')(dt(d))));
+    const yearly = wk && span === '5y', cut = yearly ? 4 : 7;
+    const monthTicks = h.filter((x, i) => i > 0 && x.date.slice(0, cut) !== h[i - 1].date.slice(0, cut)).map((x) => x.date).filter((d, i) => !(wk && !yearly && compact) || i % 2 === 0);
+    svg.append('g').attr('transform', `translate(0,${H - mg.b})`).call(d3.axisBottom(xs).tickValues(monthTicks).tickFormat((d) => d3.utcFormat(yearly ? '%Y' : '%b')(dt(d))));
     const x0 = xs(h[h.length - 1].date) + xs.bandwidth() / 2, xEnd = W - mg.r, futX = xs('f1');
     // future area and the typical time-to-low window
     svg.append('rect').attr('x', futX - xs.step() * 0.2).attr('width', xEnd - futX + xs.step() * 0.2).attr('y', mg.t).attr('height', priceBottom - mg.t).style('fill', 'var(--cds-chart-grid)').style('opacity', 0.35);
     if (m.days_to_low_median) {
-      const k = Math.min(FUT, Math.max(1, m.days_to_low_median)), xw = xs('f' + k) + xs.bandwidth();
+      const k = Math.min(FUT, Math.max(1, wk ? Math.ceil(m.days_to_low_median / 5) : m.days_to_low_median)), xw = xs('f' + k) + xs.bandwidth();
       svg.append('rect').attr('x', futX).attr('width', xw - futX).attr('y', mg.t).attr('height', priceBottom - mg.t).style('fill', 'var(--color-warn)').style('opacity', 0.10);
-      svg.append('text').attr('x', futX + 3).attr('y', mg.t + 12).style('font-size', '10.5px').style('fill', 'var(--color-warn)').text(compact ? 'S&P lows' : `S&P lows: typically within ${m.days_to_low_median} trading days`);
+      svg.append('text').attr('x', futX + 3).attr('y', mg.t + 12).style('font-size', '10.5px').style('fill', 'var(--color-warn)').text(xw - futX < 50 ? '' : compact || xw - futX < 150 ? 'S&P lows' : `S&P lows: typically within ${m.days_to_low_median} trading days`);
     }
+    // S&P 500 falls of 10%+ (weekly views): shaded from the S&P's high to its low
+    if (wk) fallsIn(h[0].date, h[h.length - 1].date).forEach((f) => { const i1 = h.findIndex((x) => x.date >= f.a), i2 = h.findIndex((x) => x.date >= f.b); if (i1 < 0) return;
+      const x1 = xs(h[i1].date), x2 = xs(h[i2 < 0 ? h.length - 1 : i2].date) + xs.bandwidth();
+      svg.append('rect').attr('x', x1).attr('width', Math.max(2, x2 - x1)).attr('y', mg.t).attr('height', priceBottom - mg.t).style('fill', 'var(--color-bad)').style('opacity', 0.07);
+      if (x2 - x1 > 34) svg.append('text').attr('x', x1 + 3).attr('y', priceBottom - 4).style('font-size', '10px').style('fill', 'var(--color-fg-muted)').text('S&P ' + P().pct(f.depth_pct, 0)); });
     // volume profile on the left edge
     const prof = r.volume_profile || [], maxShare = d3.max(prof, (p) => p.share) || 1, pw = (W - mg.l - mg.r) * 0.16;
     prof.filter((p) => inView(p.lo) || inView(p.hi)).forEach((p) => {
@@ -1588,7 +1630,9 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         .on('pointerleave', () => tip.hide());
     });
     // moving averages
-    const ln = (k, dash_) => svg.append('path').datum(h.filter((x) => x[k] != null)).attr('d', d3.line().x((x) => xs(x.date) + xs.bandwidth() / 2).y((x) => ys(x[k])))
+    const cid = 'bcclip' + Math.random().toString(36).slice(2, 8);
+    svg.append('defs').append('clipPath').attr('id', cid).append('rect').attr('x', mg.l).attr('y', mg.t).attr('width', Math.max(0, W - mg.l - mg.r)).attr('height', Math.max(0, priceBottom - mg.t));
+    const ln = (k, dash_) => svg.append('path').datum(h.filter((x) => x[k] != null)).attr('clip-path', `url(#${cid})`).attr('d', d3.line().x((x) => xs(x.date) + xs.bandwidth() / 2).y((x) => ys(x[k])))
       .style('fill', 'none').style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 1.4).style('stroke-dasharray', dash_);
     ln('ma50', null); ln('ma200', '2 3');
     // candles
@@ -1655,7 +1699,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       const pts = rsi.map((v, i) => [i, v]).filter((p) => p[1] != null);
       svg.append('path').datum(pts).attr('d', d3.line().x((p) => sx(p[0])).y((p) => ry(p[1]))).style('fill', 'none').style('stroke', 'var(--chart-1)').style('stroke-width', 1.4);
       const lr = pts[pts.length - 1][1];
-      svg.append('text').attr('x', mg.l + 2).attr('y', top + 9).style('font-size', '10px').text(`RSI (14) ${Math.round(lr)}${lr <= 30 ? ' · oversold zone' : lr >= 70 ? ' · overbought zone' : ''}  (70 = stretched up, 30 = stretched down)`);
+      svg.append('text').attr('x', mg.l + 2).attr('y', top + 9).style('font-size', '10px').text(`RSI (14 ${wk ? 'weeks' : 'days'}) ${Math.round(lr)}${lr <= 30 ? ' · oversold zone' : lr >= 70 ? ' · overbought zone' : ''}  (70 = stretched up, 30 = stretched down)`);
     }
     if (ctool.events) {
       const ey = priceBottom + (rsiH ? rsiH + 14 : 0) + 12, fl = (dash.data('flows').raw || { rows: [] }).rows.find((x) => x.symbol === r.symbol), cx_ = CX(), nw = NEWS(r.symbol);
@@ -1663,10 +1707,10 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       const first = h[0].date, evs = [];
       ((fl && fl.earnings_hist) || []).filter((e) => e.date >= first).forEach((e) => evs.push({ i: slotOf(e.date), k: 'E', c: 'var(--chart-1)', t: [[`Earnings ${d3.utcFormat('%b %-d')(dt(e.date))} (${e.quarter})`, ''], ['EPS vs forecast:', `${e.eps} vs ${e.forecast}` + (e.surprise_pct != null ? ` (${e.surprise_pct > 0 ? '+' : ''}${e.surprise_pct}% surprise)` : '')]] }));
       if (nw && nw.earnings && nw.earnings.date > h[h.length - 1].date) evs.push({ i: slotOf(nw.earnings.date), k: 'E', c: 'var(--chart-1)', t: [[`Next earnings ${d3.utcFormat('%b %-d')(dt(nw.earnings.date))}${nw.earnings.estimated ? ' (estimated)' : ''}`, ''], ['Timing:', nw.earnings.timing || '—']] });
-      (((cx_ && cx_.fomc_past) || []).concat((cx_ && cx_.fomc) || [])).filter((f) => f.date >= first).forEach((f) => evs.push({ i: slotOf(f.date), k: 'F', c: 'var(--color-fg-muted)', t: [[`Fed rate decision ${d3.utcFormat('%b %-d')(dt(f.date))}`, ''], ['', f.projections ? 'with new projections' : '']] }));
+      (wk ? [] : ((cx_ && cx_.fomc_past) || []).concat((cx_ && cx_.fomc) || [])).filter((f) => f.date >= first).forEach((f) => evs.push({ i: slotOf(f.date), k: 'F', c: 'var(--color-fg-muted)', t: [[`Fed rate decision ${d3.utcFormat('%b %-d')(dt(f.date))}`, ''], ['', f.projections ? 'with new projections' : '']] }));
       const buys = {}; ((fl && fl.insiders && fl.insiders.recent) || []).filter((x) => x.type === 'Open-market buy' && x.date >= first).forEach((x) => { (buys[x.date] = buys[x.date] || []).push(x); });
       Object.entries(buys).forEach(([d, xs_]) => evs.push({ i: slotOf(d), k: 'I', c: 'var(--chart-3)', t: [[`Insider buying ${d3.utcFormat('%b %-d')(dt(d))}`, '']].concat(xs_.map((x) => [x.who + ':', `${d3.format(',')(x.shares)} sh${x.price ? ' at $' + x.price : ''}`])) }));
-      const gaps = h.map((x, i) => (i ? { i, g: x.open / h[i - 1].close - 1 } : null)).filter(Boolean).filter((x) => Math.abs(x.g) >= 0.03).sort((a, b) => Math.abs(b.g) - Math.abs(a.g)).slice(0, 4);
+      const gaps = wk ? [] : h.map((x, i) => (i ? { i, g: x.open / h[i - 1].close - 1 } : null)).filter(Boolean).filter((x) => Math.abs(x.g) >= 0.03).sort((a, b) => Math.abs(b.g) - Math.abs(a.g)).slice(0, 4);
       gaps.forEach((x) => evs.push({ i: x.i, k: 'G', c: 'var(--chart-2)', t: [[`Gap ${x.g > 0 ? 'up' : 'down'} ${d3.utcFormat('%b %-d')(dt(h[x.i].date))}`, ''], ['Open vs prior close:', sgn(x.g * 100)]] }));
       svg.append('text').attr('x', mg.l - 6).attr('y', ey).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '10px').text('Events');
       evs.filter((e) => e.i != null).forEach((e) => { const gx = svg.append('g').style('cursor', 'default');
@@ -1674,6 +1718,17 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         gx.append('text').attr('x', sx(e.i)).attr('y', ey).attr('dy', '0.35em').attr('text-anchor', 'middle').style('font-size', '9px').style('font-weight', 700).style('fill', 'var(--color-panel)').text(e.k);
         gx.append('line').attr('x1', sx(e.i)).attr('x2', sx(e.i)).attr('y1', mg.t).attr('y2', ey - 7).style('stroke', e.c).style('stroke-width', 1).style('stroke-dasharray', '1 3').style('opacity', 0.5);
         gx.on('pointermove', (ev) => { const [px, py] = d3.pointer(ev, el); tip.show(e.t, px, py); }).on('pointerleave', () => tip.hide()); });
+    }
+    // macro panel (weekly views): the Fed funds rate and the 10-year Treasury yield, same percent scale
+    if (macH) {
+      const top = priceBottom + (rsiH ? rsiH + 14 : 0) + evH + 12, wkM = M5.weeks.filter((w) => w[0] >= h[0].date), idx = (iso) => { const i = h.findIndex((x) => x.date >= iso); return i < 0 ? h.length - 1 : i; };
+      const vals = wkM.flatMap((w) => [w[2], w[3]]).filter((v) => v != null), my = d3.scaleLinear([0, Math.max(1, d3.max(vals) || 1)], [top + macH, top + 6]).nice();
+      svg.append('g').attr('class', 'gridline').attr('transform', `translate(${mg.l},0)`).call(d3.axisLeft(my).ticks(3).tickSize(-(x0 - mg.l)).tickFormat((v) => v + '%'));
+      const mline = (k, col, dashA) => svg.append('path').datum(wkM.filter((w) => w[k] != null)).attr('d', d3.line().curve(k === 2 ? d3.curveStepAfter : d3.curveLinear).x((w) => sx(idx(w[0]))).y((w) => my(w[k])))
+        .style('fill', 'none').style('stroke', col).style('stroke-width', 1.6).style('stroke-dasharray', dashA);
+      mline(2, 'var(--chart-3)', null); mline(3, 'var(--chart-4)', '4 2');
+      const lw = wkM[wkM.length - 1] || [];
+      svg.append('text').attr('x', mg.l + 2).attr('y', top + 4).style('font-size', '10px').text(compact ? `Fed funds ${lw[2] != null ? lw[2].toFixed(2) + '%' : '—'} · 10-yr ${lw[3] != null ? lw[3].toFixed(2) + '%' : '—'} (dashed)` : `Fed funds rate ${lw[2] != null ? lw[2].toFixed(2) + '%' : '—'} (solid) · 10-year yield ${lw[3] != null ? lw[3].toFixed(2) + '%' : '—'} (dashed)`);
     }
     // right-edge labels
     if (!compact) {
@@ -1692,7 +1747,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     svg.append('rect').attr('x', mg.l + pw).attr('y', mg.t).attr('width', Math.max(0, x0 - mg.l - pw)).attr('height', H - mg.t - mg.b).style('fill', 'transparent')
       .on('pointermove', (ev) => { const [px] = d3.pointer(ev); const i = Math.max(0, Math.min(h.length - 1, Math.round((px - mg.l - xs.step() * 0.25) / xs.step()))); const x = h[i];
         guide.attr('x1', xs(x.date) + bw / 2).attr('x2', xs(x.date) + bw / 2).style('opacity', 1);
-        tip.show([[d3.utcFormat('%a %b %-d, %Y')(dt(x.date)), ''], ['Open:', fmtp(x.open)], ['High:', fmtp(x.high)], ['Low:', fmtp(x.low)], ['Close:', fmtp(x.close)], ['Volume:', d3.format('.3~s')(x.volume)]], xs(x.date), mg.t); })
+        const mw = M5 ? M5.weeks.find((w) => w[0] === x.date) : null;
+        tip.show([[wk ? 'Week ending ' + d3.utcFormat('%b %-d, %Y')(dt(x.date)) : d3.utcFormat('%a %b %-d, %Y')(dt(x.date)), ''], ['Open:', fmtp(x.open)], ['High:', fmtp(x.high)], ['Low:', fmtp(x.low)], ['Close:', fmtp(x.close)], ['Volume:', d3.format('.3~s')(x.volume)]].concat(mw ? [['S&P 500:', d3.format(',.0f')(mw[1])], ['Fed funds / 10-year:', `${mw[2] ?? '—'}% / ${mw[3] ?? '—'}%`], ['VIX:', String(mw[4] ?? '—')]] : []), xs(x.date), mg.t); })
       .on('pointerleave', () => { tip.hide(); guide.style('opacity', 0); });
   });
 
@@ -2664,23 +2720,63 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     });
   });
 
+  dash.draw('olspan', (el) => { el.replaceChildren(); if (!cur()) return; el.appendChild(spanButtons()); });
+  // Five years against the macro backdrop: total and yearly return vs the S&P, the worst fall, the weekly link to the
+  // market, rates, the dollar and oil, and each S&P fall of 10%+. Descriptive; none of it was tested as a forecast.
+  dash.draw('ol5y', (el) => {
+    el.replaceChildren(); const r = cur(); if (!r) return; const e = hist(r.symbol), M = MACRO5(); if (e.status !== 'ok') return;
+    const j = e.raw, w = j.weeks, L = j.link, n = r.symbol, sp = M ? M.weeks : null;
+    if (!w || w.length < 100) return;
+    const yrs = (new Date(w[w.length - 1][0]) - new Date(w[0][0])) / (365.25 * 864e5), tot = w[w.length - 1][4] / w[0][4] - 1, cagr = Math.pow(1 + tot, 1 / yrs) - 1;
+    const s0 = sp && sp.find((x) => x[0] >= w[0][0]), s1 = sp && sp[sp.length - 1], spx = s0 && s1 ? s1[1] / s0[1] - 1 : null;
+    let pk = w[0][4], pkd = w[0][0], dd = 0, ddA = null, ddB = null; w.forEach((x) => { if (x[4] > pk) { pk = x[4]; pkd = x[0]; } const v = x[4] / pk - 1; if (v < dd) { dd = v; ddA = pkd; ddB = x[0]; } });
+    const mon = (iso) => d3.utcFormat('%b %Y')(new Date(iso + 'T00:00:00Z'));
+    const p1 = mk('p', 'mline'), b1 = mk('b'); b1.textContent = `${n} over ${Math.round(yrs)} years: `;
+    p1.append(b1, `${P().pct(tot * 100, 0)} (${P().pct(cagr * 100)} a year)` + (spx != null && n !== 'SPY' ? ` vs the S&P 500's ${P().pct(spx * 100, 0)}` : '') +
+      (ddA ? `; its worst fall on weekly closes was ${P().pct(dd * 100, 0)} (${mon(ddA)} to ${mon(ddB)}).` : '.'));
+    el.appendChild(p1);
+    if (L && n !== 'SPY') {
+      const clear = (t) => Math.abs(t) >= 2;
+      const part = (name, t, up, dn) => (clear(t) ? (t > 0 ? up : dn) + ` (t ${d3.format('.1f')(t)})` : `${name}: no clear link`);
+      const p2 = mk('p', 'mline'), b2 = mk('b'); b2.textContent = 'How it moves with the macro (weekly, 5 years): ';
+      p2.append(b2, `about ${d3.format('.2f')(L.market.beta)}× the S&P's weekly moves (the market explains ${Math.round(L.r2 * 100)}% of its swings). Beyond the market: ` +
+        [part('the 10-year yield', L.rates.t, `rises when the 10-year yield rises, about ${P().pct(L.rates.per_10bp_pct, 2)} per 0.10-point weekly rise`, `falls when the 10-year yield rises, about ${P().pct(L.rates.per_10bp_pct, 2)} per 0.10-point weekly rise`),
+         part('the dollar', L.dollar.t, 'tends to rise with the dollar', 'tends to fall when the dollar rises'),
+         part('oil', L.oil.t, 'tends to rise with oil', 'tends to fall when oil rises')].join('; ') + '. A link is called clear only when its t-statistic is 2 or more; it describes the past five years, not a forecast.');
+      el.appendChild(p2);
+    }
+    const F = (j.falls || []).filter((f) => f.stock_pct != null);
+    if (F.length) {
+      const d = mk('details'), sm = mk('summary'); sm.textContent = `In the S&P 500's ${F.length} fall${F.length > 1 ? 's' : ''} of 10%+ in these years`;
+      const tw = mk('div', 'tablewrap'), t = mk('table', 'ztable'), th = mk('thead'), tr = mk('tr'), tb = mk('tbody');
+      ['S&P fall (high to low)', 'S&P', n, '6 months after the low: S&P', n].forEach((x, i) => { const c = mk('th', i ? '' : 'l'); c.textContent = x; tr.appendChild(c); }); th.appendChild(tr);
+      F.forEach((f) => { const row = mk('tr'); const td = (v, c) => { const x = mk('td', c || ''); x.textContent = v; row.appendChild(x); };
+        td(`${d3.utcFormat('%b %-d, %Y')(new Date(f.peak + 'T00:00:00Z'))} – ${d3.utcFormat('%b %-d, %Y')(new Date(f.low + 'T00:00:00Z'))}`, 'l');
+        td(P().pct(f.spx_pct)); td(P().pct(f.stock_pct)); td(f.spx_after_pct == null ? 'not 6 months yet' : P().pct(f.spx_after_pct)); td(f.stock_after_pct == null ? '—' : P().pct(f.stock_after_pct)); tb.appendChild(row); });
+      t.append(th, tb); tw.appendChild(t); d.append(sm, tw); el.appendChild(d);
+    }
+  });
   dash.draw('olchart', (el) => {
     el.replaceChildren(); const r = cur(), hd = dash.data('outlook_history'), cd = dash.data('outlook_cone');
     if (!r || hd.status !== 'ok' || cd.status !== 'ok') { el.textContent = hd.status === 'error' || cd.status === 'error' ? 'Price data failed to load.' : '—'; return; }
     const dt = (s) => new Date(s + 'T00:00:00Z');
-    const h = hd.data.filter((x) => x.symbol === r.symbol), cone = cd.data.filter((x) => x.symbol === r.symbol).sort((a, b) => a.step - b.step);
+    const LR = longRows(r), h = LR || hd.data.filter((x) => x.symbol === r.symbol), cone = cd.data.filter((x) => x.symbol === r.symbol).sort((a, b) => a.step - b.step);
     if (!h.length || !cone.length) return;
     const W = el.clientWidth, H = 380, compact = W < 560, m = { t: 22, r: compact ? 14 : Math.max(96, Math.min(150, W * 0.24)), b: 26, l: compact ? 42 : 50 };
+    if (W < 200) return;  // folded away; opening the section redraws it
     const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
-      .attr('aria-label', `${r.symbol}: last six months of prices and the likely range over the next twelve months, with the confirmation level`);
+      .attr('aria-label', `${r.symbol}: ${LR ? 'weekly closes for the last ' + spanName() : 'last six months of prices'} and the likely range over the next twelve months, with the confirmation level`);
     const t0 = dt(h[h.length - 1].date), tEnd = dt(cone[cone.length - 1].date);
     const xs = d3.scaleUtc([dt(h[0].date), tEnd], [m.l, W - m.r]);
     const lqc = liveQ(r.symbol);
     const vals = h.flatMap((x) => [x.close, x.ma50, x.ma200]).concat(cone.flatMap((x) => [x.p05, x.p95, x.history_path]), [r.promote_level, lqc ? lqc.price : null], compact ? [] : [r.target_low, r.target_high]).filter((v) => v != null);
     const ys = d3.scaleLinear(d3.extent(vals), [H - m.b, m.t]).nice();
     svg.append('g').attr('class', 'gridline').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(ys).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat((v) => '$' + tk(v)));
-    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(xs).ticks(Math.max(3, Math.floor(W / 110))).tickFormat(d3.utcFormat('%b %y')));
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(span === '5y' && LR ? d3.axisBottom(xs).ticks(d3.utcYear.every(W < 420 ? 2 : 1)).tickFormat(d3.utcFormat('%Y')) : d3.axisBottom(xs).ticks(Math.max(3, Math.floor(W / 110))).tickFormat(d3.utcFormat('%b %y')));
     svg.append('rect').attr('x', xs(t0)).attr('width', xs(tEnd) - xs(t0)).attr('y', m.t).attr('height', H - m.t - m.b).style('fill', 'var(--cds-chart-grid)').style('opacity', 0.25);
+    if (LR) fallsIn(h[0].date, h[h.length - 1].date).forEach((f) => { const x1 = xs(dt(f.a)), x2 = xs(dt(f.b));
+      svg.append('rect').attr('x', x1).attr('width', Math.max(2, x2 - x1)).attr('y', m.t).attr('height', H - m.t - m.b).style('fill', 'var(--color-bad)').style('opacity', 0.08);
+      if (x2 - x1 > 30) svg.append('text').attr('x', x1 + 3).attr('y', m.t + 11).style('font-size', '10px').style('fill', 'var(--color-fg-muted)').text('S&P ' + P().pct(f.depth_pct, 0)); });
     const area = (lo, hi) => d3.area().x((x) => xs(dt(x.date))).y0((x) => ys(x[lo])).y1((x) => ys(x[hi]));
     svg.append('path').datum(cone).attr('d', area('p05', 'p95')).style('fill', dash.colors[0]).style('opacity', 0.14);
     svg.append('path').datum(cone).attr('d', area('p16', 'p84')).style('fill', dash.colors[0]).style('opacity', 0.32);
@@ -2721,7 +2817,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         const [px] = d3.pointer(ev); const at = xs.invert(px);
         if (at <= t0) { const x = h[Math.min(h.length - 1, d3.bisector((q) => dt(q.date)).left(h, at))];
           guide.attr('x1', xs(dt(x.date))).attr('x2', xs(dt(x.date))).style('opacity', 1);
-          tip.show([[d3.utcFormat('%b %-d, %Y')(dt(x.date)), ''], ['Close:', fmtp(x.close)], ['50-day:', fmtp(x.ma50)], ['200-day:', x.ma200 == null ? '—' : fmtp(x.ma200)]], xs(dt(x.date)), m.t);
+          tip.show([[(LR ? 'Week ending ' : '') + d3.utcFormat('%b %-d, %Y')(dt(x.date)), ''], ['Close:', fmtp(x.close)], ['50-day:', fmtp(x.ma50)], ['200-day:', x.ma200 == null ? '—' : fmtp(x.ma200)]], xs(dt(x.date)), m.t);
         } else { const x = cone[Math.min(cone.length - 1, d3.bisector((q) => dt(q.date)).left(cone, at))];
           guide.attr('x1', xs(dt(x.date))).attr('x2', xs(dt(x.date))).style('opacity', 1);
           tip.show([[d3.utcFormat('%b %-d, %Y')(dt(x.date)) + ' · ' + x.step + ' trading days', ''], ['Likely (2 in 3):', fmtp(x.p16) + ' – ' + fmtp(x.p84)], ['Possible (9 in 10):', fmtp(x.p05) + ' – ' + fmtp(x.p95)], ['If S&P repeats history:', fmtp(x.history_path)]], xs(dt(x.date)), m.t);
