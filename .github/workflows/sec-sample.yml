@@ -36,8 +36,9 @@ jobs:
           json.dump(t, open("facts/company_tickers.json", "w"))
           cik = sec_facts.ciks()
           for s in os.environ["TICKERS"].split():
-              j = sec_facts._get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik[s]:010d}.json")
-              json.dump(j, open(f"facts/CIK{cik[s]:010d}.json", "w"))
+              c = int(s) if s.isdigit() else cik[s]  # a number is taken as a CIK
+              j = sec_facts._get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{c:010d}.json")
+              json.dump(j, open(f"facts/CIK{c:010d}.json", "w"))
               print(s, "ok" if j else "missing")
           EOF
       - uses: actions/upload-artifact@v5

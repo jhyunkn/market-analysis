@@ -7,7 +7,8 @@ Needs SEC_CONTACT (see sec_facts.py); without it, or when the last run is under 
 it skips and leaves the files as they are. --force reruns.
 
 Quarterly figures: revenue (the largest of the revenue lines a company tags, so a sub-total is not taken for the
-total), gross profit, operating income (revenue minus total costs and expenses where no operating income is tagged), net income, operating cash flow, capital spending,
+total), gross profit, operating income (where none is tagged: revenue minus total costs and expenses, or else pre-tax income plus
+interest expense), net income, operating cash flow, capital spending,
 depreciation & amortization (10-Q and 10-K XBRL; second, third and fourth quarters are worked out from year-to-date
 totals where a company reports only those), debt, cash, equity and shares. Trend charts use each quarter's latest
 filed value (restatements included).
@@ -54,6 +55,10 @@ START_VAL = dt.date(2012, 1, 1)
 START_TEST = dt.date(2015, 1, 1)
 SPLIT = dt.date(2021, 1, 1)
 FAR = dt.date(2100, 1, 1)
+PREDECESSOR = {"XOM": 34088}  # Exxon Mobil Corp, before the 2026 holding-company reorganisation
+CLASS_A_EQUIV = {"BRK-B": 1500}  # one Berkshire class A share = 1,500 class B
+PRETAX = ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+          "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"]
 T_BAR = 3.0
 
 FLOW = {"revenue": sec_facts.FLOW["revenue"] + ["RevenuesNetOfInterestExpense", "InterestAndDividendIncomeOperating"],
@@ -78,11 +83,11 @@ def safe(sym: str) -> str:
 class Facts:
     """Every USD fact for the tags of one item: {(start or None, end): [(filed, value), ...]} (all filings kept)."""
 
-    def __init__(self, gaap: dict, tags: list[str], flow: bool, largest: bool = False):
+    def __init__(self, gaap: dict, tags: list[str], flow: bool, largest: bool = False, unit: str = "USD"):
         self.m: dict[tuple, list[tuple[dt.date, float]]] = {}
         for tag in tags:  # earlier tags win for a period already seen (or, with largest, the biggest total wins)
             seen = set()
-            for x in ((gaap.get(tag) or {}).get("units") or {}).get("USD", []):
+            for x in ((gaap.get(tag) or {}).get("units") or {}).get(unit, []):
                 if "end" not in x or "filed" not in x or not str(x.get("form", "")).startswith(("10-K", "10-Q")):
                     continue
                 if flow and "start" not in x:
@@ -161,6 +166,14 @@ def pctile(hist: list[float], v: float) -> float:
 def one(s: str, grp: str, u: dict, cik: dict):
     """Build one stock's files; returns (summary, (group, monthly valuations), monthly returns) or None."""
     j = sec_facts._get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik[s]:010d}.json")
+    if j and s in PREDECESSOR:  # a new holding company: add the old company's filings (its history)
+        old = sec_facts._get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{PREDECESSOR[s]:010d}.json")
+        if old:
+            for ns in ("us-gaap", "dei"):
+                a, b = j.setdefault("facts", {}).setdefault(ns, {}), (old.get("facts") or {}).get(ns) or {}
+                for t, v in b.items():
+                    for un, rows in (v.get("units") or {}).items():
+                        a.setdefault(t, {}).setdefault("units", {}).setdefault(un, []).extend(rows)
     px = prices(s)
     if not j or not px or len(px["rows"]) < 500:
         return None
@@ -179,8 +192,20 @@ def one(s: str, grp: str, u: dict, cik: dict):
             k = (_d(x["end"]), _d(x["filed"]), x.get("accn"))
             cov[k] = cov.get(k, 0.0) + float(x["val"])
     shares = sorted((e, v, fl) for (e, fl, _), v in cov.items())
-    dil = quarters(Facts({"W": {"units": {"USD": [dict(x, val=x["val"]) for x in ((gaap.get("WeightedAverageNumberOfDilutedSharesOutstanding") or {}).get("units") or {}).get("shares", [])]}}}, ["W"], True), direct_only=True)
-    dil = {e: tuple(x * 1e6 if i < 2 and x < 1e5 else x for i, x in enumerate(v)) for e, v in dil.items()}  # tagged in millions by mistake
+    dil = quarters(Facts(gaap, ["WeightedAverageNumberOfDilutedSharesOutstanding"], True, unit="shares"), direct_only=True)
+    if not dil:  # no share count tagged (several share classes): net income / diluted earnings per share
+        eps = quarters(Facts(gaap, ["EarningsPerShareDiluted"], True, unit="USD/shares"), direct_only=True)
+        dil = {e: (n[0] / eps[e][0], n[1] / eps[e][1], max(n[2], eps[e][2])) for e, n in Q["net_income"].items()
+               if e in eps and abs(eps[e][0]) > 0.05 and abs(eps[e][1]) > 0.05 and n[0] / eps[e][0] > 0 and n[1] / eps[e][1] > 0}
+    if not dil:  # still none (earnings per share tagged only by class): dividends paid / dividend per share
+        dps = quarters(Facts(gaap, ["CommonStockDividendsPerShareCashPaid", "CommonStockDividendsPerShareDeclared"], True, unit="USD/shares"))
+        paid = quarters(Facts(gaap, ["PaymentsOfDividendsCommonStock", "PaymentsOfDividends"], True))
+        dil = {e: (p[0] / dps[e][0], p[1] / dps[e][1], max(p[2], dps[e][2])) for e, p in paid.items()
+               if e in dps and dps[e][0] > 0.01 and dps[e][1] > 0.01 and p[0] > 0 and p[1] > 0}
+    dil = {e: tuple(x * 1e6 if i < 2 and x < 1e5 and s not in CLASS_A_EQUIV else x for i, x in enumerate(v)) for e, v in dil.items()}  # tagged in millions by mistake
+    if s in CLASS_A_EQUIV:  # counts reported in class A equivalents; the ticker is a class B share
+        shares = []
+        dil = {e: (v[0] * CLASS_A_EQUIV[s], v[1] * CLASS_A_EQUIV[s], v[2]) for e, v in dil.items()}
     splits = sorted((_d(d), r) for d, r in px.get("splits", []))
     raw = {_d(r[0]): r[1] for r in px["rows"]}
     adj = {_d(r[0]): r[2] for r in px["rows"]}
@@ -215,6 +240,13 @@ def one(s: str, grp: str, u: dict, cik: dict):
         if e not in Q["op_income"] and e in Q["revenue"] and not bank:
             r_ = Q["revenue"][e]
             Q["op_income"][e] = (r_[0] - c[0], r_[1] - c[1], max(r_[2], c[2]))
+    if not bank:  # still missing: EBIT = pre-tax income + interest expense
+        pt = quarters(Facts(gaap, PRETAX, True, largest=True))
+        ie = quarters(Facts(gaap, ["InterestExpense", "InterestExpenseNonoperating", "InterestExpenseDebt"], True))
+        for e, x in pt.items():
+            if e not in Q["op_income"]:
+                i_ = ie.get(e, (0.0, 0.0, x[2]))
+                Q["op_income"][e] = (x[0] + i_[0], x[1] + i_[1], max(x[2], i_[2]))
     # month-end valuation history, point in time (first-filed values only)
     mends = [d for i, d in enumerate(days) if d >= START_VAL and (i + 1 == len(days) or days[i + 1].month != d.month)]
     vals = []

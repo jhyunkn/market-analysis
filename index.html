@@ -2978,7 +2978,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('olval', (el) => { el.replaceChildren(); const r = cur(), I = FI(); if (!r) return;
     if (!I) { el.textContent = dash.data('fund_index').status === 'loading' ? 'Loading…' : ''; return; }
     const sm = I.stocks[r.symbol];
-    if (!sm) { const p = mk('p', 'sub'); p.textContent = `No company filings for ${r.symbol}: funds, crypto and some foreign companies don't file the US forms these figures come from.`; el.appendChild(p); return; }
+    if (!sm) { const p = mk('p', 'sub'); p.textContent = `No business or valuation figures for ${r.symbol}. Funds and crypto have none, some foreign companies file different forms, a few companies don't tag a share count in their filings (Berkshire Hathaway), and newer listings need two years of history.`; el.appendChild(p); return; }
     const f = fund(r.symbol); if (f.status !== 'ok') { el.textContent = f.status === 'loading' ? 'Loading…' : 'Business figures failed to load.'; return; }
     if (!sm.rev_ttm_b && !Object.keys(sm.valuation || {}).length) { const p = mk('p', 'sub'); p.textContent = `SEC's data for ${r.symbol} is missing recent quarters, so its business and valuation figures can't be worked out right now.`; el.appendChild(p); return; }
     const j = f.raw, lq = liveQ(r.symbol), px = lq ? lq.price : r.price, col = (k) => j.vcols.indexOf(k), V = j.valuation, peers = Object.values(I.stocks).filter((x) => x.group === sm.group);
