@@ -470,7 +470,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   <div class="topbar" id="searchbox">
     <div class="qrow" role="search"><label for="q" class="vh">Search a stock</label><input id="q" class="qinput" type="search" list="qlist" placeholder="Search a stock: NVDA, Apple, Coca-Cola…" aria-keyshortcuts="/" title="Press / to search" autocomplete="off" spellcheck="false"><button type="button" id="qgo" class="qgo">Show</button></div>
     <datalist id="qlist" data-draw="qlist" data-source="outlook_summary"></datalist>
-    <nav class="jump" aria-label="Sections"><a href="#summary"><b>Today</b></a><a href="#strategy"><b>Strategy lab</b></a><a href="#tqqq"><b>TQQQ lab</b></a><a href="#ratings"><b>Stock ratings</b></a><a href="#ahead">Looking ahead</a><a href="#century"><b>Century view</b></a><span class="navsep">Background:</span><a href="#drivers">Drivers</a><a href="#regime">Macro</a><a href="#history">History</a><a href="#market">Breadth &amp; bottoms</a><a href="#momentum">Momentum &amp; factors</a><a href="#flows">Insiders &amp; funds</a><a href="#setups">Setups</a><a href="#fan">Stock</a><a href="#olboardbox">All stocks</a></nav>
+    <nav class="jump" aria-label="Sections"><a href="#summary"><b>Today</b></a><a href="#strategy"><b>Strategy lab</b></a><a href="#tqbuy"><b>TQQQ price</b></a><a href="#tqqq"><b>TQQQ lab</b></a><a href="#ratings"><b>Stock ratings</b></a><a href="#ahead">Looking ahead</a><a href="#century"><b>Century view</b></a><span class="navsep">Background:</span><a href="#drivers">Drivers</a><a href="#regime">Macro</a><a href="#history">History</a><a href="#market">Breadth &amp; bottoms</a><a href="#momentum">Momentum &amp; factors</a><a href="#flows">Insiders &amp; funds</a><a href="#setups">Setups</a><a href="#fan">Stock</a><a href="#olboardbox">All stocks</a></nav>
     <p class="sub qmsg" id="qmsg" hidden></p>
   </div>
   <div class="tabpage" id="outlook" role="main">
@@ -479,6 +479,14 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <h2>Today in brief</h2>
       <ul class="desk" data-draw="desksum" data-source="market macro_regime drivers live outlook_summary forward strategies valuation states_log ratings_backtest candidates_backtest"></ul>
       <p class="sub">Written from the data on this page each refresh; every line links to the section behind it. Analysis, not investment advice.</p>
+    </section>
+
+    <section id="tqbuy" class="card plancard">
+      <h2>TQQQ price check</h2>
+      <p class="h2sub">Is TQQQ cheap or expensive right now, against its own history since 2010?</p>
+      <div data-draw="enzone" data-source="tqqq_entry"></div>
+      <div class="track" data-draw="enprice" data-source="tqqq_entry"></div>
+      <p class="sub">What followed days like today, and whether waiting for a dip has paid: <a href="#tqqq">TQQQ lab</a>. A low price against its history is not a forecast: TQQQ can keep falling, and in a long bust like 2000–2002 a 3x fund can lose almost everything. Not investment advice.</p>
     </section>
 
     <section id="strategy" class="card plancard">
@@ -510,7 +518,6 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <div class="mline" data-draw="tqread" data-source="tqqq_lab">—</div>
       <div class="track" data-draw="tqnow" data-source="tqqq_lab"></div>
       <h3 class="subh">Is today's TQQQ price a low one?</h3>
-      <div class="track" data-draw="enprice" data-source="tqqq_entry"></div>
       <div class="mline" data-draw="enread" data-source="tqqq_entry">—</div>
       <details class="nums" open><summary>What TQQQ did next, from days like today</summary>
         <div class="tablewrap"><table class="sttable" data-draw="entable" data-source="tqqq_entry"></table></div>
@@ -1461,6 +1468,24 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   const EN = () => { const d = dash.data('tqqq_entry'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
   const enPct = (v, k = 0) => (v == null ? '—' : P().pct(v, k));
   const enAbs = (v, k = 0) => (v == null ? '—' : P().pct(Math.abs(v), k).replace('+', ''));
+  dash.draw('enzone', (el) => { const e = EN(); el.replaceChildren(); if (!e) { el.textContent = dash.data('tqqq_entry').status === 'loading' ? 'Loading…' : 'The price check is not available right now.'; return; }
+    const n = e.now, Z = n.zones; if (!Z || n.tqqq_price == null) return; const $ = (v) => '$' + d3.format(',.2f')(v);
+    const top = mk('div', 'tile'), lab = mk('span', 'sub'), big = mk('span', 'big'), why = mk('span');
+    lab.textContent = `TQQQ at the ${dShort(n.asof)} close`;
+    big.textContent = `${$(n.tqqq_price)} · ${n.zone} price zone`;
+    const z = Z.find((x) => x.name === n.zone);
+    why.textContent = n.zone === 'New high' ? 'At a new high.' : `TQQQ was this far or further below its high on ${n.real_days_deeper_pct}% of trading days since 2010.` + (z && z.name !== 'High' ? ` "${z.name}" means under ${$(z.below)} today.` : '');
+    top.append(lab, big, why); el.appendChild(top);
+    // zone bar: dollars from zero to the high, today's price marked
+    const W = Math.max(280, el.clientWidth || 600), H = 64, mg = { l: 8, r: 8 }, hi = Z[Z.length - 1].below, x = d3.scaleLinear([0, hi], [mg.l, W - mg.r]);
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `Price zones: very low under ${$(Z[0].below)}, low under ${$(Z[1].below)}, middle under ${$(Z[2].below)}, high up to ${$(hi)}; today ${$(n.tqqq_price)}`);
+    const shades = ['var(--chart-1)', 'color-mix(in srgb, var(--chart-1) 60%, var(--color-panel))', 'color-mix(in srgb, var(--chart-1) 30%, var(--color-panel))', 'color-mix(in srgb, var(--chart-1) 12%, var(--color-panel))'];
+    let prev = 0; Z.forEach((zz, i) => { svg.append('rect').attr('x', x(prev) + (i ? 1 : 0)).attr('y', 18).attr('width', Math.max(0, x(zz.below) - x(prev) - (i ? 1 : 0))).attr('height', 14).attr('rx', 2).attr('fill', shades[i]);
+      const mid = (x(prev) + x(zz.below)) / 2; if (x(zz.below) - x(prev) > 54) svg.append('text').attr('x', mid).attr('y', 46).attr('text-anchor', 'middle').attr('font-size', 11).attr('fill', 'var(--color-fg-muted)').text(`${zz.name}${i < 3 ? ' <' + $(zz.below) : ''}`); prev = zz.below; });
+    const tx = x(Math.min(n.tqqq_price, hi));
+    svg.append('path').attr('d', `M${tx - 6},4 L${tx + 6},4 L${tx},15 Z`).attr('fill', 'var(--color-fg)');
+    svg.append('text').attr('x', Math.min(Math.max(tx, 40), W - 40)).attr('y', 60).attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 700).attr('fill', 'var(--color-fg)').text(`today ${$(n.tqqq_price)}`);
+    const key = mk('p', 'sub'); key.textContent = `Zones come from how far TQQQ sat below its running high on each trading day since 2010, applied to today's high of ${$(hi)}: very low = deeper than on 90% of days, low = deeper than on 75%, middle = deeper than on half. They move whenever TQQQ sets a new high.`; el.appendChild(key); });
   dash.draw('enprice', (el) => { const e = EN(); el.replaceChildren(); if (!e || e.now.tqqq_price == null) return; const n = e.now, $ = (v) => '$' + d3.format(',.2f')(v);
     const bb = mk('b'); bb.textContent = `TQQQ price: ${$(n.tqqq_price)}`;
     el.append(bb, ` at the ${dShort(n.asof)} close. Its high was ${$(n.tqqq_high_price)} (${dShort(n.tqqq_high_date)}, ${new Date(n.tqqq_high_date + 'T00:00:00Z').getUTCFullYear()}); today is ${enAbs(n.tqqq_off_high_pct)} below it. Its lowest close in the past year was ${$(n.tqqq_52w_low_price)}. QQQ: ${$(n.qqq_price)}, against a 1-year high of ${$(n.qqq_52w_high)}.`);

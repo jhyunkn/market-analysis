@@ -173,6 +173,16 @@ def main() -> int:
     if rb.get("further_drop_median_pct") is not None:
         levels.append({"label": "Typical further dip after days like today (since 2010)", "tqqq": round(px * (1 + rb["further_drop_median_pct"] / 100), 2)})
         levels.append({"label": "Worst further dip after days like today (since 2010)", "tqqq": round(px * (1 + rb["further_drop_worst_pct"] / 100), 2)})
+    # price zones: how far below its running high TQQQ was on a given share of days since 2010, turned into today's dollars
+    dds = sorted(tdd.values())
+    qv = lambda f: dds[int(f * (len(dds) - 1))]  # noqa: E731
+    hp = tq[hi_d] / k
+    zones = [{"name": "Very low", "share": 10, "below": round(hp * (1 + qv(0.10)), 2)},
+             {"name": "Low", "share": 25, "below": round(hp * (1 + qv(0.25)), 2)},
+             {"name": "Middle", "share": 50, "below": round(hp * (1 + qv(0.50)), 2)},
+             {"name": "High", "share": 100, "below": round(hp, 2)}]
+    zone = next((z["name"] for z in zones if px <= z["below"]), "New high")
+    now.update({"zones": zones, "zone": zone})
     now.update({"tqqq_price": round(px, 2), "tqqq_high_price": round(tq[hi_d] / k, 2), "tqqq_high_date": hi_d.isoformat(),
                 "tqqq_52w_low_price": round(min(tl[i - 251:]) / k, 2), "qqq_price": round(qqq[t], 2), "qqq_52w_high": round(q52, 2), "levels": levels})
 
