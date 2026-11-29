@@ -228,11 +228,13 @@ def main() -> int:
                     score["low_invest"][s] = -(at0 / at1 - 1)
                 if cfo:
                     score["low_accruals"][s] = -((n_i - cfo[0][1]) / at0)
-            # market value: latest cover-page share count filed by d0, carried through any split since its date
+            # market value: latest cover-page share count filed by d0, carried through every split since its date,
+            # because Yahoo's close is already adjusted for all later splits (fixed 2026-11-29; before, shares were
+            # only carried to d0, which understated market value before a split and overstated earnings yield)
             sh = [(e, v) for e, v, fl in f.get("shares", []) if fl <= d0]
             if sh:
                 e, n = max(sh)
-                n *= math.prod(r for dd, r in splits[s] if e < dd <= d0)
+                n *= math.prod(r for dd, r in splits[s] if e < dd)
                 mv = raw[s][i0] * n
                 if mv > 0:
                     score["earn_yield"][s] = n_i / mv

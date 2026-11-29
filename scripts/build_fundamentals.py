@@ -12,14 +12,19 @@ totals where a company reports only those), debt, cash, equity and shares. Trend
 filed value (restatements included).
 
 Valuation history, month by month since 2012, point in time: only figures already filed by that month, the price that
-day (not adjusted for later splits) times the shares on the latest cover page (adjusted for any split since that date).
+day times the shares on the latest cover page; both are put on today's share basis (Yahoo's prices are already
+adjusted for later splits, so share counts are carried through every split since their date).
 Market value, EV = market value + debt - cash. P/E = market value / last-four-quarters net income (only when positive);
 P/S; EV/EBITDA (operating income + D&A, positive only); free-cash-flow yield = (operating cash flow - capital spending)
 / market value; P/B for banks and property firms, where EV is not meaningful.
 
 "Cheap against its own history" (test written down before running; a 10th rule after the 9 in the candidates test, so
-the same bar): each month, a stock's EV/sales and EV/EBITDA (P/B and P/E for Financials and Real Estate) are ranked
-against that stock's own previous 60 months (at least 36 needed); the score is the average of the two percentiles.
+the same bar): each month, a stock's EV/sales and EV/EBITDA (P/B and P/E for banks and insurers, which report no
+operating income) are ranked against that stock's own previous 60 months (at least 36 needed); the score is the
+average of the two percentiles. Two corrections after the first run, before its result could be trusted: share
+counts were not carried through later splits (which made pre-split stocks look far cheaper than they were), and
+card networks, exchanges and asset managers were valued like banks; that first run's result (-1.2% a year, t -0.7)
+is superseded.
 The cheapest third against their own history versus all scored stocks, next month's return (dividends included),
 from 2015. Counts only if ahead in both halves (split 2021-01-01) and t >= 3 on monthly differences. Also shown
 within sectors. Same caveats as the other tests: today's company list (survivorship), not investment advice.
@@ -45,6 +50,7 @@ BANKLIKE = {"Financials", "Real Estate"}
 START_VAL = dt.date(2012, 1, 1)
 START_TEST = dt.date(2015, 1, 1)
 SPLIT = dt.date(2021, 1, 1)
+FAR = dt.date(2100, 1, 1)
 T_BAR = 3.0
 
 FLOW = {"revenue": sec_facts.FLOW["revenue"] + ["RevenuesNetOfInterestExpense", "InterestAndDividendIncomeOperating"],
@@ -52,7 +58,7 @@ FLOW = {"revenue": sec_facts.FLOW["revenue"] + ["RevenuesNetOfInterestExpense", 
         "op_income": ["OperatingIncomeLoss"], "net_income": ["NetIncomeLoss", "ProfitLoss"],
         "cfo": ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
         "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsForCapitalImprovements"],
-        "da": ["DepreciationDepletionAndAmortization", "DepreciationAmortizationAndAccretionNet", "DepreciationAndAmortization", "Depreciation"]}
+        "da": ["DepreciationDepletionAndAmortization", "DepreciationAmortizationAndOther", "DepreciationAmortizationAndAccretionNet", "DepreciationAndAmortization", "Depreciation"]}
 INSTANT = {"cash": ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"],
            "debt_nc": ["LongTermDebtNoncurrent"], "debt_cur": ["LongTermDebtCurrent", "DebtCurrent"], "debt_all": ["LongTermDebt"],
            "st_borrow": ["ShortTermBorrowings", "CommercialPaper"], "equity": ["StockholdersEquity"]}
@@ -186,16 +192,18 @@ def one(s: str, grp: str, u: dict, cik: dict):
         v = None
         if c:
             e, v = max(c)
-            v *= split_factor(e, when)
+            v *= split_factor(e, FAR)
         d = [(e, x) for e, x in dil.items() if x[2] <= when]
         if d:
             e2, x2 = max(d)
-            w = x2[1] * split_factor(e2, when)
+            w = x2[1] * split_factor(x2[2], FAR)
             if w > 0 and (v is None or not 0.6 <= v / w <= 1.6):  # cover page missing or only one share class
                 v = w
         return v
 
-    bank = grp in BANKLIKE
+    # banks, insurers and similar: no operating income line, so EV and free cash flow mean little; card networks,
+    # exchanges and asset managers in Financials report operating income and are valued like other companies
+    bank = grp in BANKLIKE and len(Q["op_income"]) < 8
     # month-end valuation history, point in time (first-filed values only)
     mends = [d for i, d in enumerate(days) if d >= START_VAL and (i + 1 == len(days) or days[i + 1].month != d.month)]
     vals = []
@@ -237,7 +245,7 @@ def one(s: str, grp: str, u: dict, cik: dict):
             debt += at(I["st_borrow"], e, 0) or 0.0
         d = [x for x in dil if abs((x - e).days) < 20]
         qrows.append([e.isoformat(), g("revenue"), g("gross_profit"), g("op_income"), g("net_income"), g("cfo"), g("capex"),
-                      dil[d[0]][0] if d else None, debt, cash])
+                      dil[d[0]][1] * split_factor(dil[d[0]][2], FAR) if d else None, debt, cash])
     last = vals[-1]
     hist5 = vals[-61:-1]
     keys = ["pe", "ps", "ev_sales", "ev_ebitda", "fcf_yield", "pb"]
@@ -294,7 +302,7 @@ def main() -> int:
         print("fundamentals: SEC ticker list unavailable; skipping")
         return 0
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    index, monthly_val, monthly_ret = {}, {}, {}
+    index, monthly_val, monthly_ret, banks = {}, {}, {}, {}
     for u in uni:
         s, grp = u["symbol"], u["group"]
         if s not in cik:
@@ -306,6 +314,7 @@ def main() -> int:
             continue
         if built:
             index[s], monthly_val[s], monthly_ret[s] = built
+            banks[s] = built[0]["bank"]
 
     if len(index) < 80:
         print(f"fundamentals: only {len(index)} stocks built; keeping the previous files")
@@ -322,7 +331,7 @@ def main() -> int:
             past = [x for d, x in v.items() if d < m][-60:]
             if len(past) < 36:
                 continue
-            ks = ("pb", "pe") if grp in BANKLIKE else ("ev_sales", "ev_ebitda")
+            ks = ("pb", "pe") if banks.get(s) else ("ev_sales", "ev_ebitda")
             ps = [pctile([p[k] for p in past if p[k] is not None], v[m][k]) for k in ks
                   if v[m][k] is not None and sum(p[k] is not None for p in past) >= 36]
             if ps:
