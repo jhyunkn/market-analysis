@@ -405,8 +405,8 @@
       "mean": 1119.84,
       "low": 781.0,
       "high": 1315.0,
-      "analysts": 27,
-      "buy_pct": 67,
+      "analysts": 28,
+      "buy_pct": 68,
       "last_changed": null,
       "as_of": "2026-11-29",
       "source": "nasdaq"
@@ -1451,12 +1451,12 @@
       "source": "nasdaq"
     },
     "STX": {
-      "mean": 1000.19,
+      "mean": 993.53,
       "low": 520.0,
       "high": 1350.0,
       "analysts": 17,
       "buy_pct": 82,
-      "last_changed": null,
+      "last_changed": "2026-11-29",
       "as_of": "2026-11-29",
       "source": "nasdaq"
     },
@@ -1691,7 +1691,7 @@
       "source": "nasdaq"
     },
     "WDC": {
-      "mean": 563.22,
+      "mean": 561.06,
       "low": 300.0,
       "high": 900.0,
       "analysts": 17,
