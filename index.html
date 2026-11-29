@@ -509,6 +509,18 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <p class="h2sub">Ways to own TQQQ: hold it, rebalance to buy low and sell high, or step aside in bear markets</p>
       <div class="mline" data-draw="tqread" data-source="tqqq_lab">—</div>
       <div class="track" data-draw="tqnow" data-source="tqqq_lab"></div>
+      <h3 class="subh">Is today's TQQQ price a low one?</h3>
+      <div class="mline" data-draw="enread" data-source="tqqq_entry">—</div>
+      <details class="nums" open><summary>What TQQQ did next, from days like today</summary>
+        <div class="tablewrap"><table class="sttable" data-draw="entable" data-source="tqqq_entry"></table></div>
+        <p class="sub" data-draw="ennote" data-source="tqqq_entry"></p>
+      </details>
+      <details class="nums"><summary>Does waiting for a dip buy cheaper than buying every month?</summary>
+        <div class="tablewrap"><table class="sttable" data-draw="endip" data-source="tqqq_entry"></table></div>
+        <p class="sub" data-draw="endipnote" data-source="tqqq_entry"></p>
+      </details>
+      <details class="info"><summary>How the price check works</summary><p data-draw="enmethod" data-source="tqqq_entry"></p></details>
+      <h3 class="subh">Ways to own it</h3>
       <div class="ctools" data-draw="tqwin" data-source="tqqq_lab"></div>
       <div class="chart stchart" data-draw="tqchart" data-source="tqqq_lab"></div>
       <details class="nums" open><summary>Every rule, both periods, and the four big falls</summary>
@@ -831,7 +843,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 /* Minimal stand-in for the dashboard runtime the outlook code was written against:
    dash.data(id) reads ../outputs/risk-lab/<id>.json, dash.draw(name, fn) fills every [data-draw=name]. */
 (function () {
-  const SRC = { outlook_summary: './data/outlook_summary.json', outlook_cone: './data/outlook_cone.json', outlook_history: './data/outlook_history.json', market: './data/market.json', news: './data/news.json', drivers: './data/drivers.json', macro_regime: './data/macro_regime.json', market_history: './data/market_history.json', flows: './data/flows.json', cross_asset: './data/cross_asset.json', live: './data/live.json', breadth: './data/breadth.json', forward: './data/forward.json', strategies: './data/strategies.json', valuation: './data/valuation.json', cycles: './data/cycles.json', ratings: './data/ratings.json', states_log: './data/states_log.json', shortterm_backtest: './data/shortterm_backtest.json', candidates_backtest: './data/candidates_backtest.json', tqqq_lab: './data/tqqq_lab.json', rsi_backtest: './data/rsi_backtest.json', ratings_backtest: './data/ratings_backtest.json', health: './data/health.json' };
+  const SRC = { outlook_summary: './data/outlook_summary.json', outlook_cone: './data/outlook_cone.json', outlook_history: './data/outlook_history.json', market: './data/market.json', news: './data/news.json', drivers: './data/drivers.json', macro_regime: './data/macro_regime.json', market_history: './data/market_history.json', flows: './data/flows.json', cross_asset: './data/cross_asset.json', live: './data/live.json', breadth: './data/breadth.json', forward: './data/forward.json', strategies: './data/strategies.json', valuation: './data/valuation.json', cycles: './data/cycles.json', ratings: './data/ratings.json', states_log: './data/states_log.json', shortterm_backtest: './data/shortterm_backtest.json', candidates_backtest: './data/candidates_backtest.json', tqqq_lab: './data/tqqq_lab.json', tqqq_entry: './data/tqqq_entry.json', rsi_backtest: './data/rsi_backtest.json', ratings_backtest: './data/ratings_backtest.json', health: './data/health.json' };
   const store = {}, draws = {}, listeners = [];
   Object.keys(SRC).forEach((k) => { store[k] = { status: 'loading', data: [] }; });
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -1444,8 +1456,43 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     el.append(bb, `QQQ closed ${P().pct(Math.abs(n.gap_pct), 1).replace('+', '')} ${n.gap_pct >= 0 ? 'above' : 'below'} its 200-day average ($${d3.format(',.2f')(n.qqq)} vs $${d3.format(',.2f')(n.qqq_200d)}) on ${dShort(n.asof)}, ${P().pct(n.qqq_off_high_pct, 1)} from its high. ` +
       (bn ? `${b.name} is ${bn.in_market ? `in: ${d3.format('.0f')(bn.tqqq_pct)}% TQQQ, the rest T-bills` : 'out: all T-bills until QQQ closes back above its 200-day average'}. ` : '') +
       `The daily 200-day rule is ${t.rules.d200.now && t.rules.d200.now.in_market ? 'in TQQQ' : 'in T-bills'}; holding TQQQ is, by definition, fully in.`); });
+  // ---- TQQQ price check (data/tqqq_entry.json) ----
+  const EN = () => { const d = dash.data('tqqq_entry'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
+  const enPct = (v, k = 0) => (v == null ? '—' : P().pct(v, k));
+  const enAbs = (v, k = 0) => (v == null ? '—' : P().pct(Math.abs(v), k).replace('+', ''));
+  dash.draw('enread', (el) => { const e = EN(); el.replaceChildren(); if (!e) { el.textContent = dash.data('tqqq_entry').status === 'loading' ? 'Loading…' : 'The price check is not available right now.'; return; }
+    const n = e.now, rb = e.buckets.real.find((b) => b.is_now), dip = e.rules, beat = Object.keys(dip).filter((k) => dip[k].beats_monthly);
+    const p1 = mk('p', 'mline'), b1 = mk('b'); b1.textContent = `Today (${dShort(n.asof)}): `;
+    p1.append(b1, `TQQQ is ${enAbs(n.tqqq_off_high_pct)} below its highest close since launch. QQQ is ${enAbs(n.qqq_off_52w_pct, 1)} below its 1-year high and ${enAbs(n.qqq_vs_200d_pct, 1)} ${n.qqq_vs_200d_pct >= 0 ? 'above' : 'below'} its 200-day average. TQQQ's 14-day RSI is ${d3.format('.0f')(n.tqqq_rsi)}${n.tqqq_rsi < 30 ? ' (oversold)' : n.tqqq_rsi > 70 ? ' (overbought)' : ''}. TQQQ was further below its high than this on ${n.real_days_deeper_pct}% of trading days since 2010${n.real_days_deeper_pct <= 20 ? ', so by its own history this is a low price' : ''}.`);
+    const p2 = mk('p', 'mline'), b2 = mk('b'); b2.textContent = 'What that has meant: ';
+    p2.append(b2, rb && rb.y1 ? `since 2010, from days in the same band (QQQ ${rb.name.toLowerCase()}), TQQQ's median next year was ${enPct(rb.y1.median_pct)} and it rose ${rb.y1.gained_pct}% of the time, but it usually fell another ${enAbs(rb.further_drop_median_pct)} first (worst ${enAbs(rb.further_drop_worst_pct)}). Those days come from ${rb.falls} separate fall${rb.falls === 1 ? '' : 's'}, all in a decade that kept rising. Rebuilt back to 1999, the same band includes the dot-com and 2008 busts, where TQQQ lost almost everything.` : 'there are too few similar days since 2010 to say.');
+    const p3 = mk('p', 'mline'), b3 = mk('b'); b3.textContent = 'Buying at the exact low: ';
+    p3.append(b3, `nobody knows it at the time. Holding cash until a dip (QQQ 10%, 20% or 30% off its high, or TQQQ's RSI under 30) ${beat.length ? `beat buying every month only for ${beat.map((k) => dip[k].name.toLowerCase()).join(', ')}` : 'did not beat simply buying every month, by the test set in advance'}. Even perfect hindsight (buying at the single lowest close before each new high) was only ${enPct(dip.hindsight.rolling5.median_vs_monthly_pct, 1)} ahead over a typical 5 years. In rising markets, the waiting cash gets left behind.`);
+    el.append(p1, p2, p3); });
+  dash.draw('entable', (tb) => { const e = EN(); tb.replaceChildren(); if (!e) return; const rows = e.buckets[tqWin] || e.buckets.real, th = mk('thead'), hr = mk('tr');
+    ['QQQ below its 1-year high', 'Days (separate falls)', 'Next year: median', 'Rose', 'Worst', 'Next 3 years: median', 'Worst', 'Fell further first: median', 'Worst'].forEach((x, i) => { const c = mk('th', i === 0 ? 'l' : ''); c.textContent = x; hr.appendChild(c); });
+    th.appendChild(hr); tb.appendChild(th); const body = mk('tbody');
+    rows.forEach((b) => { const r = mk('tr', b.is_now ? 'sel' : ''), cell = (v, cls) => { const d = mk('td', cls || ''); d.textContent = v; r.appendChild(d); };
+      cell(b.name + (b.is_now ? ' · today' : ''), 'l'); cell(`${d3.format(',')(b.days)} (${b.falls})`);
+      cell(b.y1 ? enPct(b.y1.median_pct) : '—'); cell(b.y1 ? b.y1.gained_pct + '%' : '—'); cell(b.y1 ? enPct(b.y1.worst_pct) : '—');
+      cell(b.y3 ? enPct(b.y3.median_pct) : '—'); cell(b.y3 ? enPct(b.y3.worst_pct) : '—');
+      cell(b.further_drop_median_pct != null ? enPct(b.further_drop_median_pct) : '—'); cell(b.further_drop_worst_pct != null ? enPct(b.further_drop_worst_pct) : '—'); body.appendChild(r); });
+    tb.appendChild(body); });
+  dash.draw('ennote', (el) => { const e = EN(); if (!e) return; el.textContent = `${tqWin === 'real' ? `Since TQQQ launched (${yr(e.launch)}).` : `Since ${yr(e.start)}, with TQQQ rebuilt from QQQ before ${yr(e.launch)}.`} Switch the period with the buttons below. "Fell further first" is the lowest TQQQ went below the purchase price at any point in the next year. Days overlap heavily, so the number of separate falls is the real sample size. A band built from one or two falls describes those falls, not a rule. Each result needs a full year (or three) after the day, so the latest days aren't counted yet.`; });
+  dash.draw('endip', (tb) => { const e = EN(); tb.replaceChildren(); if (!e) return; const R = e.rules, th = mk('thead'), hr = mk('tr'), h1 = R.monthly.half1, h2 = R.monthly.half2;
+    ['How the monthly $1 is spent', 'Since launch, vs monthly', `${yr(h1.from)}–${yr(h1.to)}`, `${yr(h2.from)}–${yr(h2.to)}`, '5-year stretches ahead', 'Typical 5-year gap', 'Passed?'].forEach((x, i) => { const c = mk('th', i === 0 || i === 6 ? 'l' : ''); c.textContent = x; hr.appendChild(c); });
+    th.appendChild(hr); tb.appendChild(th); const body = mk('tbody');
+    Object.keys(R).forEach((k) => { const x = R[k], r = mk('tr', k === 'monthly' ? 'sel' : ''), cell = (v, cls) => { const d = mk('td', cls || ''); d.textContent = v; r.appendChild(d); };
+      cell(x.name, 'l');
+      if (k === 'monthly') { cell(`each $1 became $${d3.format(",.1f")(x.real.per_dollar)}`); cell(`$${d3.format(",.1f")(x.half1.per_dollar)}`); cell(`$${d3.format(",.1f")(x.half2.per_dollar)}`); cell('—'); cell('—'); cell('The yardstick', 'l'); }
+      else { cell(enPct(x.real.vs_monthly_pct, 1)); cell(enPct(x.half1.vs_monthly_pct, 1)); cell(enPct(x.half2.vs_monthly_pct, 1)); cell(`${x.rolling5.ahead_pct}% of ${x.rolling5.windows}`); cell(enPct(x.rolling5.median_vs_monthly_pct, 1));
+        cell(k === 'hindsight' ? 'Impossible in practice' : x.beats_monthly ? 'Yes' : 'No', 'l'); }
+      body.appendChild(r); });
+    tb.appendChild(body); });
+  dash.draw('endipnote', (el) => { const e = EN(); if (!e) return; el.textContent = `Each month $1 arrives, and the cash waits in T-bills until the rule spends all of it. Each rule's final value (shares plus unspent cash) is compared with buying every month. To pass (set before running), a rule had to be ahead since launch, in both halves of the record since ${yr(e.start)}, and in at least 60% of rolling 5-year stretches. Waiting can look smart in a crash and still lose overall, because in rising years the cash sits idle while prices climb.`; });
+  dash.draw('enmethod', (el) => { const e = EN(); if (!e) return; el.textContent = dash.data('tqqq_entry').raw.meta.method.replace(/\s+/g, ' '); });
   dash.draw('tqwin', (el) => { const t = TQ(); el.replaceChildren(); if (!t) return; const row = mk('div', 'ctrow'), lab = mk('span', 'sub'); lab.textContent = 'Period:'; row.appendChild(lab);
-    [['real', `Since launch (${yr(t.launch)}, real fund)`], ['rebuilt', `Since ${yr(t.start)} (rebuilt before ${yr(t.launch)})`]].forEach(([k, txt]) => { const b = mk('button', 'drvbtn'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-pressed', String(tqWin === k)); b.onclick = () => { tqWin = k; ['tqwin', 'tqchart'].forEach((x) => dash.draw(x)); }; row.appendChild(b); });
+    [['real', `Since launch (${yr(t.launch)}, real fund)`], ['rebuilt', `Since ${yr(t.start)} (rebuilt before ${yr(t.launch)})`]].forEach(([k, txt]) => { const b = mk('button', 'drvbtn'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-pressed', String(tqWin === k)); b.onclick = () => { tqWin = k; ['tqwin', 'tqchart', 'entable', 'ennote'].forEach((x) => dash.draw(x)); }; row.appendChild(b); });
     el.appendChild(row); });
   dash.draw('tqchart', (el) => { const t = TQ(); el.replaceChildren(); if (!t || el.clientWidth < 120) return;
     const pick = tqPick || t.best || 'd200', keys = [...new Set([pick, 'hold', 'qqq', 'spy'])], C = { hold: 'var(--chart-2)', qqq: 'var(--cds-chart-muted)', spy: 'var(--cds-chart-muted)' };
