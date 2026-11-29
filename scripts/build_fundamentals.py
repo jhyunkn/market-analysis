@@ -6,7 +6,8 @@ latest figures, for the peer table and the test result).
 Needs SEC_CONTACT (see sec_facts.py); without it, or when the last run is under 6 days old (filings change quarterly),
 it skips and leaves the files as they are. --force reruns.
 
-Quarterly figures: revenue, gross profit, operating income, net income, operating cash flow, capital spending,
+Quarterly figures: revenue (the largest of the revenue lines a company tags, so a sub-total is not taken for the
+total), gross profit, operating income (revenue minus total costs and expenses where no operating income is tagged), net income, operating cash flow, capital spending,
 depreciation & amortization (10-Q and 10-K XBRL; second, third and fourth quarters are worked out from year-to-date
 totals where a company reports only those), debt, cash, equity and shares. Trend charts use each quarter's latest
 filed value (restatements included).
@@ -15,16 +16,18 @@ Valuation history, month by month since 2012, point in time: only figures alread
 day times the shares on the latest cover page; both are put on today's share basis (Yahoo's prices are already
 adjusted for later splits, so share counts are carried through every split since their date).
 Market value, EV = market value + debt - cash. P/E = market value / last-four-quarters net income (only when positive);
-P/S; EV/EBITDA (operating income + D&A, positive only); free-cash-flow yield = (operating cash flow - capital spending)
+P/S; EV/EBIT (operating income, positive only; planned as EV/EBITDA, but depreciation is missing from many companies'
+quarterly filings, so operating income alone is used); free-cash-flow yield = (operating cash flow - capital spending)
 / market value; P/B for banks and property firms, where EV is not meaningful.
 
 "Cheap against its own history" (test written down before running; a 10th rule after the 9 in the candidates test, so
-the same bar): each month, a stock's EV/sales and EV/EBITDA (P/B and P/E for banks and insurers, which report no
+the same bar): each month, a stock's EV/sales and EV/EBIT (P/B and P/E for banks and insurers, which report no
 operating income) are ranked against that stock's own previous 60 months (at least 36 needed); the score is the
 average of the two percentiles. Two corrections after the first run, before its result could be trusted: share
 counts were not carried through later splits (which made pre-split stocks look far cheaper than they were), and
-card networks, exchanges and asset managers were valued like banks; that first run's result (-1.2% a year, t -0.7)
-is superseded.
+card networks, exchanges and asset managers were valued like banks; a third, after the second run (-1.5% a year,
+t -0.8): EV/EBIT replaced EV/EBITDA, and a few share-count and quarter-length errors were fixed. Earlier results are
+superseded; because the metric changed after results were seen, treat this test with extra suspicion.
 The cheapest third against their own history versus all scored stocks, next month's return (dividends included),
 from 2015. Counts only if ahead in both halves (split 2021-01-01) and t >= 3 on monthly differences. Also shown
 within sectors. Same caveats as the other tests: today's company list (survivorship), not investment advice.
@@ -55,7 +58,7 @@ T_BAR = 3.0
 
 FLOW = {"revenue": sec_facts.FLOW["revenue"] + ["RevenuesNetOfInterestExpense", "InterestAndDividendIncomeOperating"],
         "gross_profit": ["GrossProfit"], "cost_of_revenue": sec_facts.FLOW["cost_of_revenue"],
-        "op_income": ["OperatingIncomeLoss"], "net_income": ["NetIncomeLoss", "ProfitLoss"],
+        "op_income": ["OperatingIncomeLoss"], "net_income": ["NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic"],
         "cfo": ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
         "capex": ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsForCapitalImprovements"],
         "da": ["DepreciationDepletionAndAmortization", "DepreciationAmortizationAndOther", "DepreciationAmortizationAndAccretionNet", "DepreciationAndAmortization", "Depreciation"]}
@@ -75,9 +78,9 @@ def safe(sym: str) -> str:
 class Facts:
     """Every USD fact for the tags of one item: {(start or None, end): [(filed, value), ...]} (all filings kept)."""
 
-    def __init__(self, gaap: dict, tags: list[str], flow: bool):
+    def __init__(self, gaap: dict, tags: list[str], flow: bool, largest: bool = False):
         self.m: dict[tuple, list[tuple[dt.date, float]]] = {}
-        for tag in tags:  # earlier tags win for a period already seen
+        for tag in tags:  # earlier tags win for a period already seen (or, with largest, the biggest total wins)
             seen = set()
             for x in ((gaap.get(tag) or {}).get("units") or {}).get("USD", []):
                 if "end" not in x or "filed" not in x or not str(x.get("form", "")).startswith(("10-K", "10-Q")):
@@ -86,7 +89,9 @@ class Facts:
                     continue
                 k = (_d(x["start"]) if flow else None, _d(x["end"]))
                 if k in self.m and k not in seen:
-                    continue
+                    if not (largest and float(x["val"]) > self.m[k][-1][1]):
+                        continue
+                    del self.m[k]
                 seen.add(k)
                 self.m.setdefault(k, []).append((_d(x["filed"]), float(x["val"])))
         for k in self.m:
@@ -113,9 +118,9 @@ def quarters(f: Facts, direct_only: bool = False) -> dict[dt.date, tuple[float, 
     for s, ends in ([] if direct_only else by_start.items()):
         ends = sorted(ends)
         for e in ends:
-            if e in out or (e - s).days < 170:
+            if e in out or (e - s).days < 150:  # from six months (24-week halves included)
                 continue
-            prev = [e2 for e2 in ends if 80 <= (e - e2).days <= 100 and (e2 - s).days >= 80]
+            prev = [e2 for e2 in ends if 80 <= (e - e2).days <= 120 and (e2 - s).days >= 80]  # 16-week fourth quarters (Costco)
             if not prev:
                 continue
             e2 = prev[-1]
@@ -160,7 +165,7 @@ def one(s: str, grp: str, u: dict, cik: dict):
     if not j or not px or len(px["rows"]) < 500:
         return None
     gaap, dei = (j.get("facts") or {}).get("us-gaap") or {}, (j.get("facts") or {}).get("dei") or {}
-    Q = {k: quarters(Facts(gaap, t, True)) for k, t in FLOW.items()}
+    Q = {k: quarters(Facts(gaap, t, True, largest=(k == "revenue"))) for k, t in FLOW.items()}
     I = {k: instants(Facts(gaap, t, False)) for k, t in INSTANT.items()}
     if "gross_profit" in Q and not Q["gross_profit"] and Q["cost_of_revenue"]:
         Q["gross_profit"] = {e: (Q["revenue"][e][0] - c[0], Q["revenue"][e][1] - c[1], max(Q["revenue"][e][2], c[2]))
@@ -175,6 +180,7 @@ def one(s: str, grp: str, u: dict, cik: dict):
             cov[k] = cov.get(k, 0.0) + float(x["val"])
     shares = sorted((e, v, fl) for (e, fl, _), v in cov.items())
     dil = quarters(Facts({"W": {"units": {"USD": [dict(x, val=x["val"]) for x in ((gaap.get("WeightedAverageNumberOfDilutedSharesOutstanding") or {}).get("units") or {}).get("shares", [])]}}}, ["W"], True), direct_only=True)
+    dil = {e: tuple(x * 1e6 if i < 2 and x < 1e5 else x for i, x in enumerate(v)) for e, v in dil.items()}  # tagged in millions by mistake
     splits = sorted((_d(d), r) for d, r in px.get("splits", []))
     raw = {_d(r[0]): r[1] for r in px["rows"]}
     adj = {_d(r[0]): r[2] for r in px["rows"]}
@@ -188,22 +194,27 @@ def one(s: str, grp: str, u: dict, cik: dict):
         return f
 
     def shares_at(when: dt.date) -> float | None:
-        c = [(e, v) for e, v, fl in shares if fl <= when and e <= when]
+        c = [(e, v) for e, v, fl in shares if fl <= when and e <= when and (when - e).days < 550]
         v = None
         if c:
             e, v = max(c)
             v *= split_factor(e, FAR)
-        d = [(e, x) for e, x in dil.items() if x[2] <= when]
+        d = [(e, x) for e, x in dil.items() if x[2] <= when and (when - e).days < 550]
         if d:
             e2, x2 = max(d)
             w = x2[1] * split_factor(x2[2], FAR)
-            if w > 0 and (v is None or not 0.6 <= v / w <= 1.6):  # cover page missing or only one share class
+            if w > 1e6 and (v is None or v / w < 0.6):  # cover page missing or listing only one share class
                 v = w
         return v
 
     # banks, insurers and similar: no operating income line, so EV and free cash flow mean little; card networks,
     # exchanges and asset managers in Financials report operating income and are valued like other companies
     bank = grp in BANKLIKE and len(Q["op_income"]) < 8
+    ce = quarters(Facts(gaap, ["CostsAndExpenses"], True))
+    for e, c in ce.items():
+        if e not in Q["op_income"] and e in Q["revenue"] and not bank:
+            r_ = Q["revenue"][e]
+            Q["op_income"][e] = (r_[0] - c[0], r_[1] - c[1], max(r_[2], c[2]))
     # month-end valuation history, point in time (first-filed values only)
     mends = [d for i, d in enumerate(days) if d >= START_VAL and (i + 1 == len(days) or days[i + 1].month != d.month)]
     vals = []
@@ -224,11 +235,10 @@ def one(s: str, grp: str, u: dict, cik: dict):
         debt += at(I["st_borrow"], m, 1, m) or 0.0
         ev = mcap + debt - cash
         eq = at(I["equity"], m, 1, m)
-        ebitda = op + da if op is not None and da is not None else None
         row = {"m": m, "price": raw[m], "mcap": mcap, "ev": ev,
                "pe": mcap / ni if ni and ni > 0 else None, "ps": mcap / rev if rev and rev > 0 else None,
                "ev_sales": ev / rev if rev and rev > 0 and not bank else None,
-               "ev_ebitda": ev / ebitda if ebitda and ebitda > 0 and not bank else None,
+               "ev_ebit": ev / op if op and op > 0 and not bank else None,
                "fcf_yield": (cfo - (cap or 0.0)) / mcap * 100 if cfo is not None and not bank else None,
                "pb": mcap / eq if eq and eq > 0 else None}
         vals.append(row)
@@ -248,7 +258,7 @@ def one(s: str, grp: str, u: dict, cik: dict):
                       dil[d[0]][1] * split_factor(dil[d[0]][2], FAR) if d else None, debt, cash])
     last = vals[-1]
     hist5 = vals[-61:-1]
-    keys = ["pe", "ps", "ev_sales", "ev_ebitda", "fcf_yield", "pb"]
+    keys = ["pe", "ps", "ev_sales", "ev_ebit", "fcf_yield", "pb"]
     hist = {}
     for k in keys:
         h = [v[k] for v in vals if v[k] is not None]
@@ -273,7 +283,7 @@ def one(s: str, grp: str, u: dict, cik: dict):
                "valuation": {k: {"now": v["now"], "pctile": v["pctile"], "median": v["median"]} for k, v in hist.items()}, "bank": bank}
     doc = {"symbol": s, "summary": summary, "history": hist,
            "qcols": ["end", "revenue", "gross_profit", "op_income", "net_income", "cfo", "capex", "diluted_shares", "debt", "cash"], "quarters": qrows,
-           "vcols": ["month", "price", "pe", "ps", "ev_sales", "ev_ebitda", "fcf_yield", "pb"],
+           "vcols": ["month", "price", "pe", "ps", "ev_sales", "ev_ebit", "fcf_yield", "pb"],
            "valuation": [[v["m"].isoformat(), round(v["price"], 2)] + [round(v[k], 3) if v[k] is not None else None for k in keys] for v in vals]}
     (OUT_DIR / f"{safe(s)}.json").write_text(json.dumps(doc, separators=(",", ":"), allow_nan=False))
     # inputs for the test
@@ -331,7 +341,7 @@ def main() -> int:
             past = [x for d, x in v.items() if d < m][-60:]
             if len(past) < 36:
                 continue
-            ks = ("pb", "pe") if banks.get(s) else ("ev_sales", "ev_ebitda")
+            ks = ("pb", "pe") if banks.get(s) else ("ev_sales", "ev_ebit")
             ps = [pctile([p[k] for p in past if p[k] is not None], v[m][k]) for k in ks
                   if v[m][k] is not None and sum(p[k] is not None for p in past) >= 36]
             if ps:
