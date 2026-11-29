@@ -477,7 +477,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     <div class="livestrip" data-draw="livestrip" data-source="live"></div>
     <section id="summary" class="card">
       <h2>Today in brief</h2>
-      <ul class="desk" data-draw="desksum" data-source="market macro_regime drivers live outlook_summary forward strategies valuation states_log ratings_backtest candidates_backtest"></ul>
+      <ul class="desk" data-draw="desksum" data-source="market macro_regime drivers live outlook_summary forward strategies valuation states_log ratings_backtest candidates_backtest tqqq_entry"></ul>
       <p class="sub">Written from the data on this page each refresh; every line links to the section behind it. Analysis, not investment advice.</p>
     </section>
 
@@ -486,7 +486,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <p class="h2sub">Is TQQQ cheap or expensive right now, against its own history since 2010?</p>
       <div data-draw="enzone" data-source="tqqq_entry"></div>
       <div class="track" data-draw="enprice" data-source="tqqq_entry"></div>
-      <p class="sub">What followed days like today, and whether waiting for a dip has paid: <a href="#tqqq">TQQQ lab</a>. A low price against its history is not a forecast: TQQQ can keep falling, and in a long bust like 2000–2002 a 3x fund can lose almost everything. Not investment advice.</p>
+      <p class="sub planlinks">What followed days like today, and whether waiting for a dip has paid: <a href="#tqqq">TQQQ lab</a>. A low price against its history is not a forecast: TQQQ can keep falling, and in a long bust like 2000–2002 a 3x fund can lose almost everything. Not investment advice.</p>
     </section>
 
     <section id="strategy" class="card plancard">
@@ -2877,8 +2877,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       else if (cs.length) { const x = cs[0], pw = pv && pv.holdings[x.key], ch = pw && !sameHold(pw, x.holdings);
         line('Strategy', ch ? 'warn' : 'muted', `Closest to beating SPY: ${x.name}, ${P().pct(x.vs_spy.cagr_pct)} a year vs ${P().pct(x.vs_spy.spy_cagr_pct)} since ${x.vs_spy.from.slice(0, 4)}, passing ${nPassed(x)} of ${nTests(x)} tests. It holds ${stHold(x.holdings, stt.names)} for ${monthAfter(stt.decided_at)}` + (pw ? (ch ? `; at the ${dShort(pv.asof)} close it would switch to ${stHold(pw, stt.names)} at the ${dShort(stt.next_decision)} decision.` : '; no change expected at the month-end.') : '.'), '#strategy'); } }
     { // TQQQ at a glance: where it stands, and what the tested daily rule holds (description, not a signal to act on).
-      const os = dash.data('outlook_summary'), tq = ((os.raw && os.raw.rows) || []).find((r) => r.symbol === 'TQQQ'), stt2 = ST(), tr = stt2 && stt2.strategies.find((x) => x.key === 'tqqq_200d'), tc = tr && dailyNow(stt2, tr);
-      if (tq) line('TQQQ', tq.dd_52w_pct <= -30 ? 'down' : tq.vs_ma200_pct < 0 ? 'warn' : 'up', `$${d3.format('.2f')(tq.price)}: ${d3.format('.1f')(Math.abs(tq.dd_52w_pct))}% below its 52-week high and ${d3.format('.1f')(Math.abs(tq.vs_ma200_pct))}% ${tq.vs_ma200_pct < 0 ? 'below' : 'above'} its 200-day average; volatility ${tq.vol_now_pct}% a year vs ${tq.vol_1y_pct}% normal.` + (tc ? ` The tested daily 200-day rule holds ${dailyHold(stt2, tr)} (QQQ is ${d3.format('.1f')(Math.abs(tc.gap_pct))}% ${tc.gap_pct >= 0 ? 'above' : 'below'} its line at $${fx(tc.line)}).` : ''), '#strategy'); }
+      const os = dash.data('outlook_summary'), tq = ((os.raw && os.raw.rows) || []).find((r) => r.symbol === 'TQQQ'), stt2 = ST(), tr = stt2 && stt2.strategies.find((x) => x.key === 'tqqq_200d'), tc = tr && dailyNow(stt2, tr), en = EN(), enb = en && (en.buckets.real || []).find((x) => x.is_now && x.further_drop_median_pct != null);
+      if (tq) line('TQQQ', tq.dd_52w_pct <= -30 ? 'down' : tq.vs_ma200_pct < 0 ? 'warn' : 'up', `$${d3.format('.2f')(tq.price)}: ${d3.format('.1f')(Math.abs(tq.dd_52w_pct))}% below its 52-week high and ${d3.format('.1f')(Math.abs(tq.vs_ma200_pct))}% ${tq.vs_ma200_pct < 0 ? 'below' : 'above'} its 200-day average; volatility ${tq.vol_now_pct}% a year vs ${tq.vol_1y_pct}% normal.` + (tc ? ` The tested daily 200-day rule holds ${dailyHold(stt2, tr)} (QQQ is ${d3.format('.1f')(Math.abs(tc.gap_pct))}% ${tc.gap_pct >= 0 ? 'above' : 'below'} its line at $${fx(tc.line)}).` : '') + (en && en.now && en.now.zone ? ` Price zone against its own history: ${en.now.zone.toLowerCase()} (further below its high on only ${en.now.real_days_deeper_pct}% of days since 2010); after similar days it usually dipped another ${d3.format('.0f')(Math.abs(enb ? enb.further_drop_median_pct : 0))}% first, and waiting for deeper dips has not beaten steady buying.` : ''), en && en.now && en.now.zone ? '#tqbuy' : '#strategy'); }
     const rt = m.rule_test, zt = m.zone_track;
     const bt = dash.data('ratings_backtest'), bs = bt.status === 'ok' && bt.raw && bt.raw.rows.length ? bt.raw.rows[0].summary.strong : null;
     const cb = dash.data('candidates_backtest'), cbr = cb.status === 'ok' && cb.raw && cb.raw.rows ? cb.raw.rows[0] : null, pass = cbr ? Object.values(cbr.rules).filter((v) => v.works) : [];
