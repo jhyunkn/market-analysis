@@ -178,6 +178,17 @@ def check_entry(d: dict) -> None:
     assert r["rules"]["hindsight"]["rolling5"]["median_vs_monthly_pct"] >= 0, "perfect hindsight trailed monthly buying: simulation broken"
 
 
+def check_fund(d: dict) -> None:
+    r = d["rows"][0]
+    st = r["stocks"]
+    assert len(st) >= 140, "business figures built for too few stocks"
+    for s, lo, hi in (("AAPL", 500, 20000), ("MSFT", 500, 20000), ("JPM", 100, 5000)):
+        if s in st:
+            assert lo < st[s]["mcap_b"] < hi, f"{s} market value implausible ({st[s]['mcap_b']}B): share count or split error"
+    assert sum(1 for v in st.values() if v["mcap_b"] < 1) <= 3, "several market values under $1B: share counts broken"
+    assert "passed" in r["test"] and r["test"]["months"] >= 100, "cheap-vs-own-history test missing"
+
+
 def check_rsi(d: dict) -> None:
     r = d["rows"][0]
     for sc in ("daily", "weekly"):
@@ -219,9 +230,9 @@ def main() -> int:
     for problem in check_page():
         failed += 1
         print(f"::warning::page check: {problem}")
-    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates), ("tqqq_lab", check_tqqq), ("tqqq_entry", check_entry), ("rsi_backtest", check_rsi)):
+    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates), ("tqqq_lab", check_tqqq), ("tqqq_entry", check_entry), ("fund/index", check_fund), ("rsi_backtest", check_rsi)):
         path = ROOT / "data" / f"{name}.json"
-        if name in ("candidates_backtest", "tqqq_lab", "tqqq_entry", "rsi_backtest") and not path.exists():
+        if name in ("candidates_backtest", "tqqq_lab", "tqqq_entry", "fund/index", "rsi_backtest") and not path.exists():
             continue
         try:
             fn(json.loads(path.read_text(encoding="utf-8")))

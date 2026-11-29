@@ -3036,19 +3036,19 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 
   dash.draw('olpeers', (el) => { el.replaceChildren(); const r = cur(), I = FI(); if (!r || !I) return; const sm = I.stocks[r.symbol]; if (!sm) return;
     const rows = Object.entries(I.stocks).filter(([, x]) => x.group === sm.group).map(([s, x]) => ({ s, ...x })).sort((a, b) => b.mcap_b - a.mcap_b);
-    const vk = sm.bank ? ['pe', 'pb'] : ['pe', 'ev_ebit', 'fcf_yield'], pc = (v) => (v == null ? '—' : d3.format('.1f')(v) + '%');
+    const mixed = rows.some((x) => x.bank) && rows.some((x) => !x.bank), vk = mixed ? ['pe', 'ev_ebit', 'pb', 'fcf_yield'] : sm.bank ? ['pe', 'pb'] : ['pe', 'ev_ebit', 'fcf_yield'], pc = (v) => (v == null ? '—' : d3.format('.1f')(v) + '%');
     const tw = mk('div', 'tablewrap'), t = mk('table', 'sttable'), th = mk('thead'), hr = mk('tr');
-    ['Stock', 'Market value', 'Revenue growth', 'Operating margin', ...(sm.bank ? [] : ['FCF margin']), ...vk.map((k) => VKEYS[k][0]), 'Vs own history', 'Cash-backed rank'].forEach((x, i) => { const c = mk('th', i === 0 ? 'l' : ''); c.textContent = x; hr.appendChild(c); });
+    ['Stock', 'Market value', 'Revenue growth', 'Operating margin', ...(sm.bank && !mixed ? [] : ['FCF margin']), ...vk.map((k) => VKEYS[k][0]), 'Vs own history', 'Cash-backed rank'].forEach((x, i) => { const c = mk('th', i === 0 ? 'l' : ''); c.textContent = x; hr.appendChild(c); });
     th.appendChild(hr); const tb = mk('tbody');
     rows.forEach((x) => { const tr = mk('tr', x.s === r.symbol ? 'sel' : ''), td = (v, cls) => { const c = mk('td', cls || ''); c.textContent = v; tr.appendChild(c); return c; };
       const nm = td('', 'l'), bt = mk('button', 'linkbtn'); bt.type = 'button'; bt.textContent = x.s; bt.title = x.name || x.s; bt.onclick = () => { choose(x.s); document.getElementById('fan').scrollIntoView({ block: 'start' }); }; nm.appendChild(bt);
-      td(bigB(x.mcap_b)); td(x.rev_growth_pct == null ? '—' : P().pct(x.rev_growth_pct, 1)); td(pc(x.op_margin_pct)); if (!sm.bank) td(pc(x.fcf_margin_pct));
+      td(bigB(x.mcap_b)); td(x.rev_growth_pct == null ? '—' : P().pct(x.rev_growth_pct, 1)); td(pc(x.op_margin_pct)); if (!sm.bank || mixed) td(pc(x.fcf_margin_pct));
       vk.forEach((k) => td(vfmt(k, (x.valuation[k] || {}).now)));
       const ks = x.bank ? ['pb', 'pe'] : ['ev_sales', 'ev_ebit'], ps = ks.map((k) => (x.valuation[k] || {}).pctile).filter((v) => v != null), avg = ps.length ? 100 - d3.mean(ps) : null;
       td(avg == null ? '—' : avg >= 67 ? 'Cheap' : avg <= 33 ? 'Expensive' : 'Normal');
       const e = edgeOf(x.s); td(e ? `${THIRD[e.third]}` : '—'); tb.appendChild(tr); });
     t.append(th, tb); tw.appendChild(t);
-    const n = mk('p', 'sub'); n.textContent = `${sm.group} stocks on this page, largest first, at their last weekly update (${dShort(sm.price_at)}). "Vs own history": where EV/sales and EV/EBITDA (P/B and P/E for banks and property firms) sit against each stock's own past since 2012: cheap = cheaper than on two-thirds of months. Click a stock to open it.`;
+    const n = mk('p', 'sub'); n.textContent = `${sm.group} stocks on this page, largest first, at their last weekly update (${dShort(sm.price_at)}). "Vs own history": where EV/sales and EV/EBIT (P/B and P/E for banks and property firms) sit against each stock's own past since 2012: cheap = cheaper than on two-thirds of months. Click a stock to open it.`;
     el.append(tw, n); });
   dash.draw('olvalmethod', (el) => { const d = dash.data('fund_index'); el.textContent = d.status === 'ok' && d.raw ? d.raw.meta.method.replace(/\s+/g, ' ') : ''; });
   dash.draw('ol5y', (el) => {
