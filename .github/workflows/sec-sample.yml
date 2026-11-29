@@ -1,0 +1,47 @@
+name: Download sample SEC company facts (debugging)
+
+# On demand: saves the public SEC XBRL company-facts files for a few tickers as a run artifact, so the
+# fundamentals builder can be checked offline (FACTS_DIR=... python scripts/build_fundamentals.py).
+on:
+  workflow_dispatch:
+    inputs:
+      tickers:
+        description: Space-separated tickers
+        required: true
+        default: "AAPL MSFT NVDA JPM JNJ COST PEP CAH BKNG MCD BRK-B AMT CRWD GILD LLY CVX"
+
+permissions:
+  contents: read
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Fetch
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+          TICKERS: ${{ inputs.tickers }}
+        run: |
+          python - <<'EOF'
+          import json, os, sys
+          sys.path.insert(0, "scripts")
+          import sec_facts
+          os.makedirs("facts", exist_ok=True)
+          t = sec_facts._get("https://www.sec.gov/files/company_tickers.json")
+          json.dump(t, open("facts/company_tickers.json", "w"))
+          cik = sec_facts.ciks()
+          for s in os.environ["TICKERS"].split():
+              j = sec_facts._get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik[s]:010d}.json")
+              json.dump(j, open(f"facts/CIK{cik[s]:010d}.json", "w"))
+              print(s, "ok" if j else "missing")
+          EOF
+      - uses: actions/upload-artifact@v5
+        with:
+          name: sec-facts
+          path: facts
+          retention-days: 3

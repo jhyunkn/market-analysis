@@ -32,10 +32,21 @@ INSTANT = {"assets": ["Assets"], "lt_debt": ["LongTermDebtNoncurrent", "LongTerm
 
 
 def enabled() -> bool:
-    return bool(CONTACT)
+    return bool(CONTACT or FACTS_DIR)
+
+
+FACTS_DIR = os.environ.get("FACTS_DIR", "").strip()  # offline checks: read saved public SEC files instead of fetching
+
+
+def _offline(url: str):
+    name = url.rsplit("/", 1)[-1]
+    p = os.path.join(FACTS_DIR, name)
+    return json.load(open(p)) if os.path.exists(p) else None
 
 
 def _get(url: str):
+    if FACTS_DIR:
+        return _offline(url)
     if not CONTACT:
         return None
     for attempt in range(3):
