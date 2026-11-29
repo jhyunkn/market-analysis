@@ -510,6 +510,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <div class="mline" data-draw="tqread" data-source="tqqq_lab">—</div>
       <div class="track" data-draw="tqnow" data-source="tqqq_lab"></div>
       <h3 class="subh">Is today's TQQQ price a low one?</h3>
+      <div class="track" data-draw="enprice" data-source="tqqq_entry"></div>
       <div class="mline" data-draw="enread" data-source="tqqq_entry">—</div>
       <details class="nums" open><summary>What TQQQ did next, from days like today</summary>
         <div class="tablewrap"><table class="sttable" data-draw="entable" data-source="tqqq_entry"></table></div>
@@ -1460,6 +1461,17 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   const EN = () => { const d = dash.data('tqqq_entry'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
   const enPct = (v, k = 0) => (v == null ? '—' : P().pct(v, k));
   const enAbs = (v, k = 0) => (v == null ? '—' : P().pct(Math.abs(v), k).replace('+', ''));
+  dash.draw('enprice', (el) => { const e = EN(); el.replaceChildren(); if (!e || e.now.tqqq_price == null) return; const n = e.now, $ = (v) => '$' + d3.format(',.2f')(v);
+    const bb = mk('b'); bb.textContent = `TQQQ price: ${$(n.tqqq_price)}`;
+    el.append(bb, ` at the ${dShort(n.asof)} close. Its high was ${$(n.tqqq_high_price)} (${dShort(n.tqqq_high_date)}, ${new Date(n.tqqq_high_date + 'T00:00:00Z').getUTCFullYear()}); today is ${enAbs(n.tqqq_off_high_pct)} below it. Its lowest close in the past year was ${$(n.tqqq_52w_low_price)}. QQQ: ${$(n.qqq_price)}, against a 1-year high of ${$(n.qqq_52w_high)}.`);
+    if (!n.levels || !n.levels.length) return;
+    const wrap = mk('div', 'tablewrap'), tb = mk('table', 'sttable'), th = mk('thead'), hr = mk('tr');
+    ['Price levels below today', 'QQQ', 'TQQQ', 'From today'].forEach((x, i) => { const c = mk('th', i === 0 ? 'l' : ''); c.textContent = x; hr.appendChild(c); });
+    th.appendChild(hr); tb.appendChild(th); const body = mk('tbody');
+    n.levels.forEach((L) => { const r = mk('tr'), cell = (v, cls) => { const d = mk('td', cls || ''); d.textContent = v; r.appendChild(d); };
+      cell(L.label, 'l'); cell(L.qqq != null ? $(L.qqq) : '—'); cell((L.rough ? 'about ' : '') + $(L.tqqq)); cell(enPct((L.tqqq / n.tqqq_price - 1) * 100)); body.appendChild(r); });
+    tb.appendChild(body); wrap.appendChild(tb); el.appendChild(wrap);
+    const note = mk('p', 'sub'); note.textContent = 'These are levels to watch, not forecasts or targets. TQQQ levels tied to QQQ are rough (three times QQQ\'s remaining fall; daily resetting usually makes TQQQ\'s real fall a little deeper). The "further dip" levels apply the median and worst extra fall that followed days like today since 2010 to today\'s price. Prices are closes adjusted for dividends, so they can differ slightly from the quoted price.'; el.appendChild(note); });
   dash.draw('enread', (el) => { const e = EN(); el.replaceChildren(); if (!e) { el.textContent = dash.data('tqqq_entry').status === 'loading' ? 'Loading…' : 'The price check is not available right now.'; return; }
     const n = e.now, rb = e.buckets.real.find((b) => b.is_now), dip = e.rules, beat = Object.keys(dip).filter((k) => dip[k].beats_monthly);
     const p1 = mk('p', 'mline'), b1 = mk('b'); b1.textContent = `Today (${dShort(n.asof)}): `;

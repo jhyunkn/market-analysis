@@ -54,7 +54,7 @@ def build_series() -> tuple[list[dt.date], dict, dict, dict] | None:
     k = syn[first] / real[first]
     tq = {d: (v if d < first else real[d] * k) for d, v in syn.items() if d < first or d in real}
     ds = sorted(d for d in tq if d in qqq)
-    return ds, {d: tq[d] for d in ds}, {d: qqq[d] for d in ds}, tb
+    return ds, {d: tq[d] for d in ds}, {d: qqq[d] for d in ds}, tb, k
 
 
 def sim(rule: str, ds: list[dt.date], tq: dict, sig: dict, tb: dict) -> dict:
@@ -100,7 +100,7 @@ def main() -> int:
     if not got:
         print("tqqq entry: price or T-bill history missing; skipping")
         return 0
-    ds, tq, qqq, tb = got
+    ds, tq, qqq, tb, k = got
     # signals known at each close; "off its high" = below the highest close of the past year (252 trading days), so the
     # 2000 bubble peak does not make 2002-2015 all count as one long fall
     launch = min(d for d in ds if d >= dt.date(2010, 2, 11))
@@ -158,6 +158,23 @@ def main() -> int:
                 row["further_drop_worst_pct"] = bs_pct(min(lows))
             rows.append(row)
         buckets[win] = rows
+
+    # 4) the same in dollars: today's real TQQQ price, its high, and price levels to watch
+    px = tq[t] / k
+    hi_d = max(tdd, key=lambda d: tq[d])
+    q52 = max(ql[i - 251:])
+    rb = next(b for b in buckets["real"] if b["is_now"])
+    levels = []
+    for f in (0.20, 0.30):
+        qt = q52 * (1 - f)
+        if qt < qqq[t]:
+            # rough: 3x QQQ's remaining fall (daily resetting makes real falls somewhat deeper)
+            levels.append({"label": f"QQQ {int(f * 100)}% below its 1-year high", "qqq": round(qt, 2), "tqqq": round(px * max(0.01, 1 + 3 * (qt / qqq[t] - 1)), 2), "rough": True})
+    if rb.get("further_drop_median_pct") is not None:
+        levels.append({"label": "Typical further dip after days like today (since 2010)", "tqqq": round(px * (1 + rb["further_drop_median_pct"] / 100), 2)})
+        levels.append({"label": "Worst further dip after days like today (since 2010)", "tqqq": round(px * (1 + rb["further_drop_worst_pct"] / 100), 2)})
+    now.update({"tqqq_price": round(px, 2), "tqqq_high_price": round(tq[hi_d] / k, 2), "tqqq_high_date": hi_d.isoformat(),
+                "tqqq_52w_low_price": round(min(tl[i - 251:]) / k, 2), "qqq_price": round(qqq[t], 2), "qqq_52w_high": round(q52, 2), "levels": levels})
 
     # 3) saving for a dip vs monthly buying
     mid = ds[len(ds) // 2]
