@@ -71,6 +71,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 .pwr .disclaim { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); border-left: 2px solid var(--color-warn); padding-left: var(--cds-pad-sm); margin-top: var(--cds-gap-sm); max-width: 80ch; }
 .pwr .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--cds-gap-md); }
 .pwr .tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); display: grid; gap: 2px; }
+.pwr .tile.good { border-left: 4px solid var(--color-ok); } .pwr .tile.bad { border-left: 4px solid var(--color-bad); } .pwr .tile.mid { border-left: 4px solid var(--color-warn); } .pwr .pricecheck { margin-bottom: var(--cds-gap-md); }
 .pwr .tile .big { font-family: var(--font-anthropic-serif); font-size: 26px; line-height: 1.15; }
 .pwr .tile .meta { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 .pwr .up { color: var(--color-ok); } .pwr .down { color: var(--color-bad); } .pwr .warn { color: var(--color-warn); }
@@ -483,7 +484,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 
     <section id="tqbuy" class="card plancard">
       <h2>TQQQ price check</h2>
-      <p class="h2sub">Is TQQQ cheap or expensive right now, against its own history since 2010?</p>
+      <p class="h2sub">Is now a good price to buy TQQQ, judged against its own history since 2010?</p>
       <div data-draw="enzone" data-source="tqqq_entry"></div>
       <div class="track" data-draw="enprice" data-source="tqqq_entry"></div>
       <p class="sub planlinks">What followed days like today, and whether waiting for a dip has paid: <a href="#tqqq">TQQQ lab</a>. A low price against its history is not a forecast: TQQQ can keep falling, and in a long bust like 2000–2002 a 3x fund can lose almost everything. Not investment advice.</p>
@@ -725,6 +726,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         <h2 style="margin:0">Stock analysis</h2>
         <span><label for="olsel" class="sub" style="margin:0 6px 0 0">Stock:</label><select id="olsel" class="dash-select" data-draw="olsel" aria-label="Stock" data-source="outlook_summary"></select></span>
       </div>
+      <div data-draw="olprice" data-source="outlook_summary live fund_index tqqq_entry"></div>
       <div class="olhead">
         <span class="olact" data-draw="olaction" data-source="outlook_summary" data-field="action">—</span>
         <span class="oltrend" data-draw="oltrend" data-source="outlook_summary live" data-field="trend">—</span>
@@ -933,7 +935,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   function cur() { const rows = S(); if (!rows.length) return null;
     if (!pick || !rows.find((r) => r.symbol === pick)) pick = (rows.find((r) => r.symbol === 'SPY') || rows[0]).symbol;
     return rows.find((r) => r.symbol === pick); }
-  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers'].forEach((n) => dash.draw(n));
+  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers', 'olprice'].forEach((n) => dash.draw(n));
     try { history.replaceState(null, '', '#' + sym); } catch (e) { /* ignore */ } }
   const fromHash = () => { const h = decodeURIComponent((location.hash || '').slice(1)).toUpperCase(); return h && S().some((r) => r.symbol === h) ? h : null; };
   let hashDone = false;
@@ -1004,7 +1006,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   // data/history/<symbol>.json (one small file per stock, fetched when that stock is drawn). Kept in this browser.
   const SPAN_KEY = 'ma-chart-span', SPANS = [['6m', '6 months'], ['1y', '1 year'], ['5y', '5 years']];
   let span = (() => { try { const v = localStorage.getItem(SPAN_KEY); return SPANS.some((s) => s[0] === v) ? v : '5y'; } catch (e) { return '5y'; } })();
-  const SPAN_DRAWS = ['olspan', 'olchart', 'ctools', 'bottomchart', 'ol5y'];
+  const SPAN_DRAWS = ['olspan', 'olchart', 'ctools', 'bottomchart', 'ol5y', 'olprice'];
   const histStore = {};
   const hist = (name) => { const e = histStore[name]; if (e) return e; histStore[name] = { status: 'loading' };
     fetch('./data/history/' + name.replace(/[^A-Za-z0-9-]/g, '_') + '.json', { cache: 'no-cache' }).then((x) => { if (!x.ok) throw new Error(x.status); return x.json(); })
@@ -1476,10 +1478,14 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('enzone', (el) => { const e = EN(); el.replaceChildren(); if (!e) { el.textContent = dash.data('tqqq_entry').status === 'loading' ? 'Loading…' : 'The price check is not available right now.'; return; }
     const n = e.now, Z = n.zones; if (!Z || n.tqqq_price == null) return; const $ = (v) => '$' + d3.format(',.2f')(v);
     const top = mk('div', 'tile'), lab = mk('span', 'sub'), big = mk('span', 'big'), why = mk('span');
-    lab.textContent = `TQQQ at the ${dShort(n.asof)} close`;
-    big.textContent = `${$(n.tqqq_price)} · ${n.zone} price zone`;
+    const low = n.zone === 'Very low' || n.zone === 'Low', mid = n.zone === 'Middle', rb = (e.buckets.real || []).find((x) => x.is_now);
+    lab.textContent = `Is now a good price to buy TQQQ? (${$(n.tqqq_price)} at the ${dShort(n.asof)} close)`;
+    big.textContent = low ? `By its own history, yes: a ${n.zone.toLowerCase()} price` : mid ? 'About average for its history' : 'No: near its high';
     const z = Z.find((x) => x.name === n.zone);
-    why.textContent = n.zone === 'New high' ? 'At a new high.' : `TQQQ was this far or further below its high on ${n.real_days_deeper_pct}% of trading days since 2010.` + (z && z.name !== 'High' ? ` "${z.name}" means under ${$(z.below)} today.` : '');
+    why.textContent = (n.zone === 'New high' ? 'At a new high.' : `TQQQ was further below its high on only ${n.real_days_deeper_pct}% of trading days since 2010.` + (z && z.name !== 'High' ? ` "${z.name}" means under ${$(z.below)} today.` : '')) +
+      (rb && rb.y1 ? ` After days like this, TQQQ's median next year was ${P().pct(rb.y1.median_pct, 0)} (it rose ${rb.y1.gained_pct}% of the time), but it usually fell another ${d3.format('.0f')(Math.abs(rb.further_drop_median_pct))}% first.` : '') +
+      ' A low price is not a bottom, and waiting for a lower one has not beaten steady buying.';
+    top.classList.add(low ? 'good' : mid ? 'mid' : 'bad');
     top.append(lab, big, why); el.appendChild(top);
     // zone bar: dollars from zero to the high, today's price marked
     const W = Math.max(280, el.clientWidth || 600), H = 64, mg = { l: 8, r: 8 }, hi = Z[Z.length - 1].below, x = d3.scaleLinear([0, hi], [mg.l, W - mg.r]);
@@ -2958,7 +2964,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   // market, rates, the dollar and oil, and each S&P fall of 10%+. Descriptive; none of it was tested as a forecast.
   // ---- Business and valuation for the chosen stock (data/fund/index.json + data/fund/<symbol>.json) ----
   const FI = () => { const d = dash.data('fund_index'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
-  const fundStore = {}, FUND_DRAWS = ['olval', 'olbiz', 'olpeers'];
+  const fundStore = {}, FUND_DRAWS = ['olval', 'olbiz', 'olpeers', 'olprice'];
   const fund = (sym) => { const e = fundStore[sym]; if (e) return e; fundStore[sym] = { status: 'loading' };
     fetch('./data/fund/' + sym.replace(/[^A-Za-z0-9-]/g, '_') + '.json', { cache: 'no-cache' }).then((x) => { if (!x.ok) throw new Error(x.status); return x.json(); })
       .then((j) => { fundStore[sym] = { status: 'ok', raw: j }; FUND_DRAWS.forEach((n) => dash.draw(n)); })
@@ -3051,6 +3057,34 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const n = mk('p', 'sub'); n.textContent = `${sm.group} stocks on this page, largest first, at their last weekly update (${dShort(sm.price_at)}). "Vs own history": where EV/sales and EV/EBIT (P/B and P/E for banks and property firms) sit against each stock's own past since 2012: cheap = cheaper than on two-thirds of months. Click a stock to open it.`;
     el.append(tw, n); });
   dash.draw('olvalmethod', (el) => { const d = dash.data('fund_index'); el.textContent = d.status === 'ok' && d.raw ? d.raw.meta.method.replace(/\s+/g, ' ') : ''; });
+  // Plain answer for the chosen stock: is the price low against its own past 5 years, and is the business cheap against its own valuation history?
+  dash.draw('olprice', (el) => { el.replaceChildren(); const r = cur(); if (!r) return;
+    const tile = mk('div', 'tile pricecheck'), lab = mk('span', 'sub'), big = mk('span', 'big'), why = mk('span');
+    if (r.symbol === 'TQQQ') { const e = EN(); if (!e || !e.now || !e.now.zone) return; const n = e.now, low = n.zone === 'Very low' || n.zone === 'Low';
+      lab.textContent = 'Is now a good price to buy TQQQ?'; big.textContent = low ? `By its own history, yes: a ${n.zone.toLowerCase()} price` : n.zone === 'Middle' ? 'About average for its history' : 'No: near its high';
+      why.textContent = `Further below its high on only ${n.real_days_deeper_pct}% of days since 2010. `; const a = mk('a'); a.href = '#tqbuy'; a.textContent = 'Full TQQQ price check →'; why.appendChild(a);
+      tile.classList.add(low ? 'good' : n.zone === 'Middle' ? 'mid' : 'bad'); tile.append(lab, big, why); el.appendChild(tile); return; }
+    const h = hist(r.symbol); if (h.status !== 'ok') return; const W = h.raw.weeks, ci = h.raw.cols.indexOf('close'); if (!W || W.length < 104) return;
+    const lq = liveQ(r.symbol), px = lq ? lq.price : r.price, cl = W.map((w) => w[ci]);
+    // each week's fall from its trailing 52-week high, over the 5 years; today's against that spread
+    const dd = cl.map((c, i) => (i < 51 ? null : c / Math.max(...cl.slice(i - 51, i + 1)) - 1)).filter((v) => v != null);
+    const hiNow = Math.max(px, ...cl.slice(-52)), ddNow = px / hiNow - 1, deeper = Math.round(dd.filter((v) => v < ddNow - 1e-9).length / dd.length * 100);
+    const zone = deeper <= 10 ? 'Very low' : deeper <= 25 ? 'Low' : deeper <= 50 ? 'Middle' : 'High';
+    const I = FI(), sm = I && I.stocks[r.symbol], f = sm ? fund(r.symbol) : null;
+    let vword = null, vpct = null;
+    if (sm && f && f.status === 'ok') { const j = f.raw, col = (k) => j.vcols.indexOf(k), ps = [];
+      (sm.bank ? ['pb', 'pe'] : ['ev_sales', 'ev_ebit']).forEach((k) => { const hh = j.history[k]; if (!hh) return; const cp = cheapPct(k, j.valuation.map((row) => row[col(k)]), vNow(sm, k, hh.now, px)); if (cp != null) ps.push(cp); });
+      if (ps.length) { vpct = Math.round(d3.mean(ps)); vword = vpct >= 67 ? 'cheap' : vpct <= 33 ? 'expensive' : 'about normal'; } }
+    const ma200 = W[W.length - 1][h.raw.cols.indexOf('ma200')], up = ma200 ? px >= ma200 : null;
+    const low = zone === 'Very low' || zone === 'Low';
+    lab.textContent = `Is now a good price to buy ${r.symbol}? (${fmtp(px)})`;
+    big.textContent = low && vword !== 'expensive' ? `By its own history, the price is low` + (vword === 'cheap' ? ' and the business is cheap' : '') : zone === 'High' && vword !== 'cheap' ? 'No: near its high' + (vword === 'expensive' ? ', and expensive' : '') : low ? 'Mixed: the price is low, but the business is expensive' : zone === 'High' ? 'Mixed: near its high, but the business is cheap' : 'About average for its history';
+    why.textContent = `Price: ${d3.format('.0f')(Math.abs(ddNow * 100))}% below its 52-week high; it was further below on ${deeper}% of weeks in the past 5 years (${zone.toLowerCase()}).` +
+      (vword ? ` Valuation: ${vword} against its own history since 2012 (cheaper than on ${vpct}% of months).` : '') +
+      (up == null ? '' : ` Trend: ${up ? 'above' : 'below'} its 200-day average${up ? '' : ', so the fall may not be over'}.`) +
+      ' A low price is not a bottom; neither a price dip nor cheap valuation passed this page’s tests as a reliable edge on its own.';
+    tile.classList.add(low && vword !== 'expensive' ? 'good' : zone === 'High' && vword !== 'cheap' ? 'bad' : 'mid');
+    tile.append(lab, big, why); el.appendChild(tile); });
   dash.draw('ol5y', (el) => {
     el.replaceChildren(); const r = cur(); if (!r) return; const e = hist(r.symbol), M = MACRO5(); if (e.status !== 'ok') return;
     const j = e.raw, w = j.weeks, L = j.link, n = r.symbol, sp = M ? M.weeks : null;
