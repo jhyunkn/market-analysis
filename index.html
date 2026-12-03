@@ -544,7 +544,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <p class="h2sub">The long-term list rests on the one rule that passed a strict history test; the other checks are a screen</p>
       <p class="mline" data-draw="rtread" data-source="ratings ratings_backtest shortterm_backtest candidates_backtest">—</p>
       <div class="rtcols">
-        <div><h3 class="subh">Long-term (holding for years): earnings backed by cash, the one tested edge</h3><p class="sub">Stocks are ranked on accruals: how far reported profit runs ahead of the cash the business brings in (net income minus operating cash flow, as a share of assets; Sloan 1996). The top third, where cash backs profit best, is the list. The usual explanation: profit that cash does not back tends to fade, and investors notice late. Stock-based pay lowers profit but not cash flow, so firms paying heavily in stock (common in software) rank high. Updated weekly from SEC filings.</p><div class="rtlist" data-draw="rtlong" data-source="ratings candidates_backtest"></div>
+        <div><h3 class="subh">Long-term (holding for years): earnings backed by cash, the one tested edge</h3><p class="sub">Stocks are ranked on accruals: how far reported profit runs ahead of the cash the business brings in (net income minus operating cash flow, as a share of assets; Sloan 1996). The top third, where cash backs profit best, is the list. The usual explanation: profit that cash does not back tends to fade, and investors notice late. Stock-based pay lowers profit but not cash flow, so firms paying heavily in stock (common in software) rank high. It uses this one measure only: business checks, valuation and analyst targets are not mixed in, because none of them passed the same test. So a strong, cheap company can rank low when its profit runs ahead of its cash (for example while customers' unpaid bills and inventory grow fast), and its ratings card can still say Strong. Updated weekly from SEC filings.</p><div class="rtlist" data-draw="rtlong" data-source="ratings candidates_backtest"></div>
           <details class="rtmore"><summary>The 8 business checks (a screen with no tested edge)</summary><p class="sub">Sales growing 8%+ a year for 3 years (and up in at least 2 of them), profitable each year, margins holding, manageable debt, high gross profit for its assets (top 40%; not used for banks, insurers, payment networks and property trusts, which get 7 checks), a reasonable price for the growth expected (PEG 2 or less), estimates rising, and most analysts rate it Buy. Stocks passing all of them did no better than the rest on SEC history (below).</p><div class="rtlist" data-draw="rtchecks" data-source="ratings"></div></details></div>
         <div><h3 class="subh">Short-term (weeks to about 3 months): every one of 6 checks passes</h3><p class="sub">In an uptrend, strong 12-month momentum, beat the S&amp;P over the past month, earnings estimates rising, beat its last earnings report within about 10 weeks, and no report due in the next 10 days.</p><div class="rtlist" data-draw="rtshort" data-source="ratings"></div></div>
       </div>
@@ -1452,7 +1452,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   // ---- TQQQ lab (data/tqqq_lab.json) ----
   const TQ = () => { const d = dash.data('tqqq_lab'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
   const TQ_ORDER = ['hold', 'ninesig_trend', 'fixed50_trend', 'd200', 'm10', 'ninesig', 'fixed50', 'volman', 'laoer', 'qqq', 'spy'];
-  let tqWin = 'real', tqPick = null;
+  let tqWin = 'rebuilt', tqPick = null;
   const yr = (iso) => iso.slice(0, 4);
   dash.draw('tqread', (el) => { const t = TQ(); el.replaceChildren(); if (!t) { el.textContent = dash.data('tqqq_lab').status === 'loading' ? 'Loading…' : 'The TQQQ lab is not available right now.'; return; }
     const R = t.rules, h = R.hold, q = R.qqq, s = R.spy, b = t.best ? R[t.best] : null, pc = (v) => P().pct(v, 1), dd = (v) => P().pct(v, 0);
@@ -1540,7 +1540,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('endipnote', (el) => { const e = EN(); if (!e) return; el.textContent = `Each month $1 arrives, and the cash waits in T-bills until the rule spends all of it. Each rule's final value (shares plus unspent cash) is compared with buying every month. To pass (set before running), a rule had to be ahead since launch, in both halves of the record since ${yr(e.start)}, and in at least 60% of rolling 5-year stretches. Waiting can look smart in a crash and still lose overall, because in rising years the cash sits idle while prices climb.`; });
   dash.draw('enmethod', (el) => { const e = EN(); if (!e) return; el.textContent = dash.data('tqqq_entry').raw.meta.method.replace(/\s+/g, ' '); });
   dash.draw('tqwin', (el) => { const t = TQ(); el.replaceChildren(); if (!t) return; const row = mk('div', 'ctrow'), lab = mk('span', 'sub'); lab.textContent = 'Period:'; row.appendChild(lab);
-    [['real', `Since launch (${yr(t.launch)}, real fund)`], ['rebuilt', `Since ${yr(t.start)} (rebuilt before ${yr(t.launch)})`]].forEach(([k, txt]) => { const b = mk('button', 'drvbtn'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-pressed', String(tqWin === k)); b.onclick = () => { tqWin = k; ['tqwin', 'tqchart', 'entable', 'ennote'].forEach((x) => dash.draw(x)); }; row.appendChild(b); });
+    [['rebuilt', `Since ${yr(t.start)} (rebuilt before ${yr(t.launch)}; the best rule is judged here)`], ['real', `Since launch (${yr(t.launch)}, real fund)`]].forEach(([k, txt]) => { const b = mk('button', 'drvbtn'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-pressed', String(tqWin === k)); b.onclick = () => { tqWin = k; ['tqwin', 'tqchart', 'entable', 'ennote'].forEach((x) => dash.draw(x)); }; row.appendChild(b); });
     el.appendChild(row); });
   dash.draw('tqchart', (el) => { const t = TQ(); el.replaceChildren(); if (!t || el.clientWidth < 120) return;
     const pick = tqPick || t.best || 'd200', keys = [...new Set([pick, 'hold', 'qqq', 'spy'])], C = { hold: 'var(--chart-2)', qqq: 'var(--cds-chart-muted)', spy: 'var(--cds-chart-muted)' };
@@ -1564,7 +1564,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   });
   dash.draw('tqtable', (tb) => { const t = TQ(); tb.replaceChildren(); if (!t) return; const R = t.rules, pick = tqPick || t.best || 'd200', pc = (v) => (v == null ? '—' : P().pct(v, 1)), dd = (v) => (v == null ? '—' : P().pct(v, 0));
     const h0 = R.hold.rebuilt_halves, th = mk('thead'), hr = mk('tr');
-    ['Rule', 'Since launch: per year', 'Worst fall', `Since ${yr(t.start)}: per year`, 'Worst fall', `${yr(h0[0].from)}–${yr(h0[0].to)} · ${yr(h0[1].from)}–${yr(h0[1].to)}`, ...R.hold.bears.map((b) => b.name), 'Holds now'].forEach((x, i) => { const c = mk('th', i === 0 || i === 11 ? 'l' : ''); c.textContent = x; hr.appendChild(c); });
+    ['Rule', `Since launch (${dShort(R.hold.real.from)}, ${yr(R.hold.real.from)} to ${dShort(R.hold.real.to)}): per year`, 'Worst fall', `Since ${dShort(R.hold.rebuilt.from)}, ${yr(R.hold.rebuilt.from)}: per year`, 'Worst fall', `${yr(h0[0].from)}–${yr(h0[0].to)} · ${yr(h0[1].from)}–${yr(h0[1].to)}`, ...R.hold.bears.map((b) => b.name), 'Holds now'].forEach((x, i) => { const c = mk('th', i === 0 || i === 11 ? 'l' : ''); c.textContent = x; hr.appendChild(c); });
     th.appendChild(hr); tb.appendChild(th); const body = mk('tbody');
     TQ_ORDER.filter((k) => R[k]).forEach((k) => { const x = R[k], row = mk('tr', k === pick ? 'sel' : ''), cell = (v, cls) => { const d = mk('td', cls || ''); d.textContent = v; row.appendChild(d); return d; };
       const n = mk('td', 'wrap'), nb = mk('b'); nb.textContent = x.name + (k === t.best ? ' · best by the set rule' : ''); const nm = mk('span', 'm'); nm.textContent = x.how + (x.post_hoc ? ' (Added after the first results.)' : ''); n.append(nb, nm); row.appendChild(n);
@@ -1575,7 +1575,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       cell(x.now ? (x.now.in_market === false ? 'T-bills' : x.now.tqqq_pct >= 99.9 ? 'all TQQQ' : `${d3.format('.0f')(x.now.tqqq_pct)}% TQQQ`) : ['qqq', 'spy'].includes(k) ? 'benchmark' : '—', 'l');
       row.onclick = () => { tqPick = k; ['tqtable', 'tqchart'].forEach((z) => dash.draw(z)); }; body.appendChild(row); });
     tb.appendChild(body); });
-  dash.draw('tqmethod', (el) => { const d = dash.data('tqqq_lab'); el.textContent = d.status === 'ok' && d.raw ? d.raw.meta.method.replace(/\s+/g, ' ') + ` Rebuilt-model check since launch: real TQQQ ${P().pct(d.raw.rows[0].model_check.real_cagr_pct)} a year, model ${P().pct(d.raw.rows[0].model_check.model_cagr_pct)}.` : '—'; });
+  dash.draw('tqmethod', (el) => { const d = dash.data('tqqq_lab'); el.textContent = d.status === 'ok' && d.raw ? d.raw.meta.method.replace(/\s+/g, ' ') + ` Rebuilt-model check since launch: real TQQQ ${P().pct(d.raw.rows[0].model_check.real_cagr_pct)} a year, model ${P().pct(d.raw.rows[0].model_check.model_cagr_pct)}.` + ' This lab uses daily closes from the first day to the latest close; the Strategy lab uses month-end closes (from the end of March 1999 to the last month-end), so its Hold TQQQ figures differ slightly. For a fund this volatile, a few weeks at either end moves the growth of $1 noticeably.' : '—'; });
   dash.draw('stlive', (el) => {
     const t = ST(); el.replaceChildren(); if (!t) return; const lv = (t.live || []).filter((x) => x.ret != null);
     const b = mk('b'); b.textContent = 'Live record (out of sample): ';
@@ -2191,6 +2191,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     ser.forEach((s) => svg.append('path').datum(s.pts).attr('d', d3.line().x((p) => xs(p.d)).y((p) => ys(p.v))).style('fill', 'none').style('stroke', s.color).style('stroke-width', 1.8));
     let last = -1e9; ser.map((s) => ({ s, y: ys(s.pts[s.pts.length - 1].v) })).sort((a, b) => a.y - b.y).forEach((o) => { const y = Math.max(o.y, last + 13); last = y;
       svg.append('text').attr('x', W - mg.r + 6).attr('y', y).attr('dy', '0.35em').style('fill', o.s.color).style('font-weight', 600).style('font-size', '11px').text(d3.format('.2f')(o.s.pts[o.s.pts.length - 1].v) + '% ' + (W < 500 ? ({ 'Fed funds': 'Fed', 'Real 10-year': 'Real 10y', '10-year': '10y', '2-year': '2y', 'Headline CPI': 'CPI' }[o.s.name] || o.s.name) : o.s.name)); });
+    { const dl = ser.map((s) => [s.name, s.pts[s.pts.length - 1].d]), one = new Set(dl.map(([, d]) => +d)).size === 1, f = d3.utcFormat('%b %-d, %Y'); const n = mk('p', 'sub'); n.textContent = 'Latest values ' + (one ? 'as of ' + f(dl[0][1]) : dl.map(([nm, d]) => `${nm} ${f(d)}`).join(' · ')) + ' (monthly FRED data; the latest month may be partial, so it can differ from the live quotes elsewhere on this page).'; el.appendChild(n); }
   };
   dash.draw('mrrates', (el) => mrLines(el, ['fedfunds', 'y2', 'y10', 'real10'], ['Fed funds', '2-year', '10-year', 'Real 10-year']));
   dash.draw('mrinfl', (el) => mrLines(el, ['core_pce', 'core_cpi', 'cpi'], ['Core PCE', 'Core CPI', 'Headline CPI'], 2));
@@ -2443,7 +2444,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         const sp = (d.spark || []).map((x) => x[1]), crypto = d.id === 'btc', steps = crypto ? [1, 7, 30] : [1, 5, 21];
         const daily = sp.slice(1).map((v, i) => (d.unit === 'pct' ? (v / sp[i] - 1) * 100 : d.unit === 'bp' ? (v - sp[i]) * 100 : v - sp[i]));
         const sd = daily.length > 10 ? Math.sqrt(d3.variance(daily)) : null;
-        const tr = body.insertRow(); const nm = tr.insertCell(); nm.className = 'l'; nm.textContent = d.name; tr.insertCell().textContent = fmtLvl(d);
+        const tr = body.insertRow(); const nm = tr.insertCell(); nm.className = 'l'; nm.textContent = d.name; tr.insertCell().textContent = fmtLvl(d) + (d.date ? ' · ' + dShort(d.date) : '');
         [d.chg_1d, d.chg_1w, d.chg_1m].forEach((v, i) => { const c = tr.insertCell(); c.textContent = fmtChg(v, d.unit);
           const z = sd ? v / (sd * Math.sqrt(steps[i])) : 0, a = Math.min(1, Math.abs(z) / 3), col = v >= 0 ? 'var(--chart-1)' : 'var(--chart-2)';
           c.style.background = `color-mix(in srgb, ${col} ${Math.round(8 + a * 60)}%, transparent)`; if (a > 0.6) c.style.fontWeight = 600;
@@ -2621,7 +2622,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     tiles.forEach(([id, t, sub]) => { const d = by[id]; if (!d) return; const s = moveStats(d)[1];
       const box = mk('div', 'ktile'); const h = mk('small'); h.textContent = t; const big = mk('b'); const up = d.chg_1w >= 0;
       big.className = up ? 'kup' : 'kdown'; big.textContent = (up ? '▲ ' : '▼ ') + (d.unit === 'bp' ? d3.format('.2f')(Math.abs(d.chg_1w) / 100) + ' pts' : d3.format('.1f')(Math.abs(d.chg_1w)) + '%');
-      const lvl = mk('span', 'klvl'); lvl.textContent = (d.unit === 'bp' ? d3.format('.2f')(d.last) + '%' : (['wti', 'gold', 'btc'].includes(id) ? '$' : '') + (d.last >= 1000 ? d3.format(',.0f')(d.last) : d3.format(',.2f')(d.last))) + ' · ' + sub;
+      const lvl = mk('span', 'klvl'); lvl.textContent = (d.unit === 'bp' ? d3.format('.2f')(d.last) + '%' : (['wti', 'gold', 'btc'].includes(id) ? '$' : '') + (d.last >= 1000 ? d3.format(',.0f')(d.last) : d3.format(',.2f')(d.last))) + ' · ' + sub + (d.date ? ' · ' + dShort(d.date) : '');
       const w = mk('span', 'kword ' + (Math.abs(s.z) >= 2 ? 'hot' : Math.abs(s.z) >= 1 ? 'warm' : '')); w.textContent = s.word === 'normal' ? 'a normal-size move' : s.word === 'bigger than usual' ? 'bigger than usual' : 'very unusual move';
       box.append(h, big, w, lvl); if (id === 'y10') { const n = mk('span', 'klvl'); n.textContent = up ? 'Rates up = borrowing costs more' : 'Rates down = bond prices up (people buying safety)'; box.appendChild(n); }
       el.appendChild(box); });
@@ -2859,7 +2860,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         const tin = [], tout = []; Object.entries(cur.trend || {}).forEach(([k, v]) => { const p = (prev.trend || {})[k]; if (p && p !== v) (v === 'in' ? tin : tout).push(k); });
         if (tin.length) ch.push(`month-end trend rule now in for ${list(tin)}`); if (tout.length) ch.push(`month-end trend rule now out for ${list(tout)}`);
         [['strong_long', 'long-term'], ['strong_short', 'short-term']].forEach(([k, n]) => { if (!prev[k] || !cur[k]) return; const a = cur[k].filter((x) => !prev[k].includes(x)), d = prev[k].filter((x) => !cur[k].includes(x));
-          if (a.length || d.length) ch.push(`Strong ${n} list` + (a.length ? `: joined ${list(a)}` : '') + (d.length ? `${a.length ? ';' : ':'} left ${list(d)}` : '')); });
+          if (a.length || d.length) ch.push(`${n} rating` + (a.length ? `: now Strong for ${list(a)}` : '') + (d.length ? `${a.length ? ';' : ':'} no longer Strong for ${list(d)}${n === 'long-term' ? ' (a rating change; they can still be on the long-term ranked list)' : ''}` : '')); });
         const pd = d3.utcFormat('%a %b %-d')(new Date(prev.date + 'T00:00:00Z'));
         line('Changed', ch.length ? 'warn' : 'muted', ch.length ? `Since ${pd}'s close: ` + ch.join('; ') + '.' : `Nothing changed since ${pd}'s close in the market's state, fear level, breadth, trend-rule holdings or Strong lists.`, '#ratings'); } }
     const td = todayRead(); if (td) line(td.old ? 'Latest' : 'Today', td.chg >= 0 ? 'up' : 'down', td.head + ': ' + td.text + ` The lines below are as of ${td.closeDay}'s close.`, '#fan');
