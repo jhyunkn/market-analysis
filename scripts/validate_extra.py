@@ -225,11 +225,69 @@ def check_page() -> list[str]:
     return problems
 
 
+def check_consistency() -> list[str]:
+    """Numbers the page shows in more than one place must agree, and every dataset must describe the same day.
+
+    Each check here was added after a reader caught the page contradicting itself; a failure blocks the refresh
+    (exit 1) so the contradiction is fixed instead of published.
+    """
+    def load(name):
+        p = ROOT / "data" / f"{name}.json"
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+    def day(s):
+        return dt.date.fromisoformat(s[:10])
+
+    out = []
+    mk, lab, st, en, dr, cx = (load(n) for n in ("market", "tqqq_lab", "strategies", "tqqq_entry", "drivers", "cross_asset"))
+    mrow = (mk["rows"][0] if "rows" in mk else mk) if mk else None
+    ref = day(mrow["asof"]) if mrow and mrow.get("asof") else None
+
+    # 1. stale pieces: a dataset that ends well before the market data shows an old price next to a new one
+    if ref:
+        for label, d in (("TQQQ price check", en and en["rows"][0]["now"].get("asof")), ("TQQQ lab", lab and lab["rows"][0]["now"].get("asof")),
+                         ("drivers", dr and (dr["rows"][0] if "rows" in dr else dr).get("asof"))):
+            if d and (ref - day(d)).days > 4:
+                out.append(f"{label} ends {d[:10]} but the market data is from {ref}: an old price would sit next to new ones")
+
+    # 2. the same figure from two builders
+    if lab and st:
+        h, s0 = lab["rows"][0]["rules"]["hold"], st["rows"][0]
+        lc = next((c for c in s0.get("leverage_check", []) if c["fund"] == "TQQQ"), None)
+        if lc and abs(lc["real_cagr_pct"] - h["real"]["cagr_pct"]) > 1.5:
+            out.append(f"Hold TQQQ since launch: TQQQ lab {h['real']['cagr_pct']}%/yr vs Strategy lab {lc['real_cagr_pct']}%/yr")
+        hs = next((x for x in s0["strategies"] if x["key"] == "hold_tqqq"), None)
+        if hs and abs(hs["full"]["cagr_pct"] - h["rebuilt"]["cagr_pct"]) > 1.0:
+            out.append(f"Hold TQQQ since 1999: TQQQ lab {h['rebuilt']['cagr_pct']}%/yr vs Strategy lab {hs['full']['cagr_pct']}%/yr (beyond the month-end vs daily difference)")
+    if dr and mrow and mrow.get("spx"):
+        by = {x["id"]: x for x in (dr["rows"][0] if "rows" in dr else dr)["drivers"]}
+        if "spx" in by and abs(by["spx"]["last"] / mrow["spx"] - 1) > 0.03:
+            out.append(f"S&P 500 level: drivers {by['spx']['last']} vs market {mrow['spx']}")
+        y = next((p["now"] for p in ((cx or {}).get("rows", [{}])[0].get("yield_curve") or {}).get("points", []) if p["maturity"] == "10Y"), None)
+        if y is not None and "y10" in by and abs(by["y10"]["last"] - y) > 0.25:
+            out.append(f"10-year yield: drivers {by['y10']['last']}% vs yield curve {y}%")
+
+    # 3. claims the page makes about its own results
+    if en:
+        r = en["rows"][0]["rules"]
+        for w in ("real", "rebuilt", "half1", "half2"):
+            top = max(r, key=lambda k: r[k][w]["per_dollar"])
+            if top != "hindsight" and r[top][w]["per_dollar"] > r["hindsight"][w]["per_dollar"] + 1e-9:
+                out.append(f"'Perfect hindsight' is beaten by {top} ({w}): it is labelled as the ceiling")
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    if lab and "since 1999" in lab["meta"].get("pick_rule", "") and "let tqWin = 'rebuilt'" not in html:
+        out.append("TQQQ lab opens on a different period from the one its best rule is judged on")
+    return out
+
+
 def main() -> int:
     failed = 0
     for problem in check_page():
         failed += 1
         print(f"::warning::page check: {problem}")
+    for problem in check_consistency():
+        failed += 1
+        print(f"::error::consistency: {problem}")
     for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates), ("tqqq_lab", check_tqqq), ("tqqq_entry", check_entry), ("fund/index", check_fund), ("rsi_backtest", check_rsi)):
         path = ROOT / "data" / f"{name}.json"
         if name in ("candidates_backtest", "tqqq_lab", "tqqq_entry", "fund/index", "rsi_backtest") and not path.exists():

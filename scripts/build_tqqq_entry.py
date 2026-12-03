@@ -17,8 +17,9 @@ its 2010 launch, rebuilt from QQQ day by day before that (3x the daily return mi
      dip10 / dip20 / dip30   keep the cash until QQQ closes 10% / 20% / 30% below its 1-year high, then buy with all of it.
      rsi30     keep the cash until TQQQ's 14-day RSI is under 30, then buy with all of it.
      trend     buy only while QQQ is above its 200-day average; otherwise wait.
-     hindsight the ceiling nobody can reach: buy with all saved cash at the single lowest close before each new TQQQ
-               high (Maggiulli 2019, "Even God couldn't beat dollar-cost averaging").
+     hindsight the ceiling nobody can reach: each dollar is spent on the cheapest day from its arrival to the end of the
+               period (counting T-bill interest earned while waiting), so no buy-and-hold timing can end with more.
+               (Maggiulli 2019 used the lowest close before each new high; that version can be beaten, so it is not used.)
    Costs 0.10% of each purchase. Measured as the final value (shares plus unspent cash) compared with monthly buying.
    A rule "beats monthly buying" only if it ends ahead in the real fund's life (2010 on), in both halves of the rebuilt
    record, and in at least 60% of rolling 5-year windows. Past results do not guarantee future ones; not investment advice.
@@ -63,17 +64,19 @@ def sim(rule: str, ds: list[dt.date], tq: dict, sig: dict, tb: dict) -> dict:
     cash = sh = put = spent = 0.0
     god_days: set[dt.date] = set()
     if rule == "hindsight":
-        # lowest close between consecutive new highs (the last stretch: lowest close so far)
-        seg, hi = [], 0.0
-        for d in ds:
-            if tq[d] >= hi:
-                if seg:
-                    god_days.add(min(seg, key=lambda x: tq[x]))
-                hi, seg = tq[d], [d]
-            else:
-                seg.append(d)
-        if seg:
-            god_days.add(min(seg, key=lambda x: tq[x]))
+        # a dollar waiting from day a to day d grows by B(d)/B(a) in T-bills and buys B(d)/B(a)/tq[d] shares, so the best day
+        # is the one with the lowest tq/B from a onward. Spending all cash on each day whose tq/B is below every later day's
+        # gives every dollar exactly that day.
+        b, grow = 1.0, {}
+        for i, d in enumerate(ds):
+            if i:
+                b *= 1 + tb.get(bs._ym(d), last_bill) / 100 / 252
+            grow[d] = b
+        low = float("inf")
+        for d in reversed(ds):
+            v = tq[d] / grow[d]
+            if v <= low:
+                god_days.add(d); low = v
     for i, d in enumerate(ds):
         if i:
             cash *= 1 + tb.get(bs._ym(d), last_bill) / 100 / 252

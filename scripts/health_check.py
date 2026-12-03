@@ -67,6 +67,15 @@ def main() -> int:
                 problems.append(f"strategies: decided at {r.get('decided_at')}, expected {want.year}-{want.month:02d}")
     else:
         problems.append("strategies: missing")
+    for name in ("tqqq_entry", "tqqq_lab"):  # the TQQQ price check and lab carry their own prices
+        j = load(name)
+        price_date(name, j and j["rows"][0].get("now", {}).get("asof"))
+    # the same figure shown in two places must agree (see validate_extra.check_consistency)
+    try:
+        from validate_extra import check_consistency
+        problems.extend("consistency: " + p for p in check_consistency())
+    except Exception as exc:  # noqa: BLE001
+        problems.append(f"consistency check could not run: {exc}")
     lv = load("live")
     mc = lv and lv["rows"][0].get("market_close")
     price_date("live", mc and dt.datetime.fromisoformat(mc.replace("Z", "+00:00")).astimezone(ET).date().isoformat())
