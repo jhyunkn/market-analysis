@@ -203,6 +203,14 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 .pwr .olc b { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 20px; }
 .pwr .olc span { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.4; }
 .pwr .olc.good { border-left: 3px solid var(--color-ok); } .pwr .olc.bad { border-left: 3px solid var(--color-bad); }
+.pwr .olverdict { border: 1px solid var(--color-border-line); border-left: 4px solid var(--color-warn); border-radius: var(--cds-radius); padding: 10px 14px; margin: var(--cds-gap-sm) 0 var(--cds-gap-md); max-width: 90ch; }
+.pwr .olverdict.yes { border-left-color: var(--color-ok); } .pwr .olverdict.no { border-left-color: var(--color-bad); }
+.pwr .olverdict small { font-size: 11px; color: var(--color-fg-muted); letter-spacing: .04em; text-transform: uppercase; }
+.pwr .olverdict b { display: block; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 24px; line-height: 1.15; margin: 2px 0 6px; }
+.pwr .olverdict ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: var(--cds-font-size-caption); line-height: 1.4; }
+.pwr .olverdict li { padding-left: 1.4em; text-indent: -1.4em; } .pwr .olverdict li .m { display: inline-block; width: 1.4em; text-indent: 0; font-weight: 600; }
+.pwr .olverdict li .m.p { color: var(--color-ok); } .pwr .olverdict li .m.n { color: var(--color-bad); } .pwr .olverdict li .m.z { color: var(--color-fg-muted); }
+.pwr .olverdict p { margin: 6px 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.4; }
 .pwr .olboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); }
 .pwr .olcol { display: grid; gap: 6px; align-content: start; border-top: 3px solid var(--cds-chart-muted); padding-top: 8px; }
 .pwr .olcol h3 { margin: 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
@@ -727,6 +735,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         <span><label for="olsel" class="sub" style="margin:0 6px 0 0">Stock:</label><select id="olsel" class="dash-select" data-draw="olsel" aria-label="Stock" data-source="outlook_summary"></select></span>
       </div>
       <div data-draw="olprice" data-source="outlook_summary live fund_index tqqq_entry"></div>
+      <div class="olverdict" data-draw="olverdict" data-source="outlook_summary ratings candidates_backtest" role="region" aria-label="What the analysis says about buying now"></div>
       <div class="olhead">
         <span class="olact" data-draw="olaction" data-source="outlook_summary" data-field="action">—</span>
         <span class="oltrend" data-draw="oltrend" data-source="outlook_summary live" data-field="trend">—</span>
@@ -935,7 +944,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   function cur() { const rows = S(); if (!rows.length) return null;
     if (!pick || !rows.find((r) => r.symbol === pick)) pick = (rows.find((r) => r.symbol === 'SPY') || rows[0]).symbol;
     return rows.find((r) => r.symbol === pick); }
-  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers', 'olprice'].forEach((n) => dash.draw(n));
+  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olverdict', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers', 'olprice'].forEach((n) => dash.draw(n));
     try { history.replaceState(null, '', '#' + sym); } catch (e) { /* ignore */ } }
   const fromHash = () => { const h = decodeURIComponent((location.hash || '').slice(1)).toUpperCase(); return h && S().some((r) => r.symbol === h) ? h : null; };
   let hashDone = false;
@@ -1744,6 +1753,35 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       card('Long-term rating (tested)', `${THIRD[ev.third]} · #${ev.rank} of ${ev.n}`, f, ev.third === 1 ? 'good' : ev.third === 3 ? 'bad' : ''); }
     card(ev ? 'Business checks (a screen, not tested as an edge)' : 'Long-term rating', `${x.long.rating} · ${x.long.passed} of ${x.long.of || 7}`, sub(x.long.checks, LT_L, longWhy(x)), x.long.rating === 'Strong' ? 'good' : x.long.rating === 'Weak' ? 'bad' : '');
     card('Short-term rating', `${x.short.rating} · ${x.short.passed} of 6`, sub(x.short.checks, ST_L, shortWhy(x)), x.short.rating === 'Strong' ? 'good' : x.short.rating === 'Weak' ? 'bad' : ''); });
+
+  // One plain answer per stock, from the checks this page already runs. Each signal counts +1, -1 or 0; the same thresholds as the build.
+  dash.draw('olverdict', (el) => { el.replaceChildren(); el.className = 'olverdict'; const c = cur(); if (!c) return;
+    const sig = [], add = (v, t) => sig.push([v, t]);
+    const lev = /^Leveraged fund/.test(c.action_why || '');
+    if (lev) add(c.action === 'Avoid for now' ? -1 : 0, c.action === 'Avoid for now' ? c.action_why.replace(/\.$/, '') : 'Leveraged fund: none of the danger conditions is on');
+    add(c.trend === 'Uptrend' ? 1 : c.trend === 'Downtrend' ? -1 : 0, c.trend === 'Uptrend' ? 'Price trend is up (above its 200-day average)' : c.trend === 'Downtrend' ? 'Price trend is down (below its 200-day average, 50-day falling)' : c.trend === 'Pullback in uptrend' ? 'Pulling back inside an uptrend' : 'Below its 200-day average, but the 50-day is turning up');
+    const e = c.own_edge_pts;
+    if (c.own_f12_up_pct == null) add(0, 'Too few past setups like today to judge from its own history');
+    else add(e >= 10 ? 1 : e <= -10 ? -1 : 0, `Past setups like today: higher a year later ${c.own_f12_up_pct}% of the time, against its normal ${c.base_f12_up_pct}%`);
+    if (c.buy_pct != null && !c.analyst_stale) { const ok = c.buy_pct >= 70 && c.target_sigmas_12m != null && c.target_sigmas_12m >= 0.2 && c.target_sigmas_12m <= 1.2;
+      add(ok ? 1 : c.buy_pct < 40 ? -1 : 0, `${c.buy_pct}% of analysts rate it a buy` + (c.upside_to_mean_pct != null ? `; average target ${P().pct(c.upside_to_mean_pct, 0)} from here` : '')); }
+    const ev = edgeOf(c.symbol); if (ev) add(ev.third === 1 ? 1 : ev.third === 3 ? -1 : 0, `Earnings backed by cash: ${THIRD[ev.third].toLowerCase()} of ${ev.n} (the one check that passed this page's history test)`);
+    const r = RT(), x = r && r.rows.find((q) => q.symbol === c.symbol);
+    if (x) { const v = (k) => k === 'Strong' || k === 'Good' ? 1 : k === 'Weak' ? -1 : 0;
+      add(v(x.long.rating), `Business checks: ${x.long.rating} (${x.long.passed} of ${x.long.of || 7} pass)`);
+      add(v(x.short.rating), `Short-term checks: ${x.short.rating} (${x.short.passed} of 6 pass)`); }
+    const plus = sig.filter((q) => q[0] > 0).length, minus = sig.filter((q) => q[0] < 0).length, net = plus - minus, scored = sig.filter((q) => q[0] !== 0).length;
+    let word, cls;
+    if (sig.length < 3) { word = 'Not enough data to lean either way'; cls = ''; }
+    else if (net >= 2 && c.trend !== 'Downtrend' && !(lev && c.action === 'Avoid for now')) { word = 'Leans yes: most signals favour it now'; cls = 'yes'; }
+    else if (net >= 2) { word = 'Mixed: good signals, but the trend is down'; cls = ''; }
+    else if (net <= -2) { word = 'Leans no: most signals point against it now'; cls = 'no'; }
+    else { word = 'Mixed: no clear lean either way'; cls = ''; }
+    if (cls) el.classList.add(cls);
+    const a = mk('small'); a.textContent = 'Does the analysis favour buying now?'; const b = mk('b'); b.textContent = word;
+    const ul = mk('ul'); sig.forEach(([v, t]) => { const li = mk('li'), m = mk('span', 'm ' + (v > 0 ? 'p' : v < 0 ? 'n' : 'z')); m.textContent = v > 0 ? '+' : v < 0 ? '−' : '·'; li.append(m, t); ul.appendChild(li); });
+    const n = mk('p'); n.textContent = `${plus} for, ${minus} against, ${sig.length - scored} neutral. A lean, not a forecast: only the cash-backed check has passed this page's history test on individual stocks; the others are screens. The same rules for every stock, not advice for your situation.`;
+    el.append(a, b, ul, n); });
 
   const macroMeta = () => (dash.data('outlook_summary').meta || {}).macro_bottom || {};
   const creditText = (m) => (m.hy_spread != null ? `history split by the Baa corporate spread (${m.credit_state_baa || '—'} at ${d3.format('.2f')(m.credit_spread)}); the high-yield spread is ${d3.format('.2f')(m.hy_spread)}% on ${d3.utcFormat('%b %-d')(new Date(m.hy_date + 'T00:00:00Z'))}${m.hy_chg_5obs != null ? ` (${m.hy_chg_5obs >= 0 ? '+' : ''}${d3.format('.2f')(m.hy_chg_5obs)} in 5 readings)` : ''}, so credit reads ${m.credit_state}` : `${m.credit_state || 'similar'} credit (Baa spread)`);
