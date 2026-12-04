@@ -2,6 +2,12 @@
   "description": "Curated stocks for per-stock analysis, grouped by GICS sector, plus market, sector and leveraged ETFs. Market-wide breadth, momentum counts and factor tests use the full S&P 500 (config/sp500.json). 2026-11-26: widened with the 40 largest S&P 500 members not yet covered (by market cap) and CoreWeave. Recent listings (SpaceX, Anthropic, SK hynix, Cerebras) join once they have 260 trading days of prices, which the price model needs; every name is rated by the same rules.",
   "symbols": [
     {
+      "symbol": "AAOI",
+      "group": "Information Technology",
+      "name": "Applied Optoelectronics",
+      "research": false
+    },
+    {
       "symbol": "AAPL",
       "group": "Information Technology",
       "name": "Apple"
@@ -20,6 +26,18 @@
       "symbol": "ABT",
       "group": "Health Care",
       "name": "Abbott Laboratories"
+    },
+    {
+      "symbol": "ACLS",
+      "group": "Information Technology",
+      "name": "Axcelis Technologies",
+      "research": false
+    },
+    {
+      "symbol": "ACMR",
+      "group": "Information Technology",
+      "name": "ACM Research",
+      "research": false
     },
     {
       "symbol": "ACN",
@@ -42,6 +60,30 @@
       "name": "Automatic Data Processing"
     },
     {
+      "symbol": "AGQ",
+      "group": "Leveraged ETFs",
+      "name": "ProShares Ultra Silver",
+      "research": false
+    },
+    {
+      "symbol": "AI",
+      "group": "Information Technology",
+      "name": "C3.ai",
+      "research": false
+    },
+    {
+      "symbol": "AIFC",
+      "group": "Financials",
+      "name": "AI Financial",
+      "research": false
+    },
+    {
+      "symbol": "ALLR",
+      "group": "Health Care",
+      "name": "Allarity Therapeutics",
+      "research": false
+    },
+    {
       "symbol": "AMAT",
       "group": "Information Technology",
       "name": "Applied Materials"
@@ -55,6 +97,12 @@
       "symbol": "AMGN",
       "group": "Health Care",
       "name": "Amgen"
+    },
+    {
+      "symbol": "AMST",
+      "group": "Information Technology",
+      "name": "Amesite",
+      "research": false
     },
     {
       "symbol": "AMT",
@@ -87,9 +135,27 @@
       "name": "Arm Holdings"
     },
     {
+      "symbol": "ASML",
+      "group": "Information Technology",
+      "name": "ASML Holding",
+      "research": false
+    },
+    {
+      "symbol": "ASTS",
+      "group": "Communication Services",
+      "name": "AST SpaceMobile",
+      "research": false
+    },
+    {
       "symbol": "AVGO",
       "group": "Information Technology",
       "name": "Broadcom"
+    },
+    {
+      "symbol": "AXON",
+      "group": "Industrials",
+      "name": "Axon Enterprise",
+      "research": false
     },
     {
       "symbol": "AXP",
@@ -107,9 +173,39 @@
       "name": "Bank of America"
     },
     {
+      "symbol": "BATL",
+      "group": "Energy",
+      "name": "Battalion Oil",
+      "research": false
+    },
+    {
+      "symbol": "BE",
+      "group": "Industrials",
+      "name": "Bloom Energy",
+      "research": false
+    },
+    {
+      "symbol": "BETA",
+      "group": "Industrials",
+      "name": "BETA Technologies",
+      "research": false
+    },
+    {
       "symbol": "BIIB",
       "group": "Health Care",
       "name": "Biogen"
+    },
+    {
+      "symbol": "BITU",
+      "group": "Leveraged ETFs",
+      "name": "Proshares Ultra Bitcoin ETF",
+      "research": false
+    },
+    {
+      "symbol": "BITX",
+      "group": "Leveraged ETFs",
+      "name": "2x Bitcoin Strategy ETF",
+      "research": false
     },
     {
       "symbol": "BKNG",
@@ -135,6 +231,18 @@
       "symbol": "BNY",
       "group": "Financials",
       "name": "BNY Mellon"
+    },
+    {
+      "symbol": "BOTZ",
+      "group": "Market & sector ETFs",
+      "name": "Global X Robotics & Artificial Intelligence ETF",
+      "research": false
+    },
+    {
+      "symbol": "BP",
+      "group": "Energy",
+      "name": "BP",
+      "research": false
     },
     {
       "symbol": "BRK-B",
@@ -172,6 +280,12 @@
       "name": "Chubb Limited"
     },
     {
+      "symbol": "CCJ",
+      "group": "Energy",
+      "name": "Cameco",
+      "research": false
+    },
+    {
       "symbol": "CEG",
       "group": "Utilities",
       "name": "Constellation Energy"
@@ -180,6 +294,12 @@
       "symbol": "CIEN",
       "group": "Information Technology",
       "name": "Ciena"
+    },
+    {
+      "symbol": "CLOV",
+      "group": "Health Care",
+      "name": "Clover Health Investments",
+      "research": false
     },
     {
       "symbol": "CLS",
@@ -192,14 +312,38 @@
       "name": "CME Group"
     },
     {
+      "symbol": "CMG",
+      "group": "Consumer Discretionary",
+      "name": "Chipotle Mexican Grill",
+      "research": false
+    },
+    {
+      "symbol": "CMPS",
+      "group": "Health Care",
+      "name": "COMPASS Pathways",
+      "research": false
+    },
+    {
       "symbol": "COF",
       "group": "Financials",
       "name": "Capital One"
     },
     {
+      "symbol": "COHR",
+      "group": "Information Technology",
+      "name": "Coherent",
+      "research": false
+    },
+    {
       "symbol": "COIN",
       "group": "Financials",
       "name": "Coinbase"
+    },
+    {
+      "symbol": "CONL",
+      "group": "Leveraged ETFs",
+      "name": "GraniteShares 2x Long COIN Daily ETF",
+      "research": false
     },
     {
       "symbol": "COP",
@@ -212,6 +356,12 @@
       "name": "Costco"
     },
     {
+      "symbol": "CPNG",
+      "group": "Consumer Discretionary",
+      "name": "Coupang",
+      "research": false
+    },
+    {
       "symbol": "CRL",
       "group": "Health Care",
       "name": "Charles River Laboratories"
@@ -220,6 +370,12 @@
       "symbol": "CRM",
       "group": "Information Technology",
       "name": "Salesforce"
+    },
+    {
+      "symbol": "CRSP",
+      "group": "Health Care",
+      "name": "CRISPR Therapeutics",
+      "research": false
     },
     {
       "symbol": "CRWD",
@@ -235,6 +391,12 @@
       "symbol": "CSCO",
       "group": "Information Technology",
       "name": "Cisco"
+    },
+    {
+      "symbol": "CSTM",
+      "group": "Materials",
+      "name": "Constellium",
+      "research": false
     },
     {
       "symbol": "CSX",
@@ -255,6 +417,12 @@
       "symbol": "CVX",
       "group": "Energy",
       "name": "Chevron"
+    },
+    {
+      "symbol": "DDOG",
+      "group": "Information Technology",
+      "name": "Datadog",
+      "research": false
     },
     {
       "symbol": "DE",
@@ -282,6 +450,24 @@
       "name": "Walt Disney"
     },
     {
+      "symbol": "DJT",
+      "group": "Communication Services",
+      "name": "Trump Media & Technology Group",
+      "research": false
+    },
+    {
+      "symbol": "DLO",
+      "group": "Financials",
+      "name": "DLocal",
+      "research": false
+    },
+    {
+      "symbol": "DOCU",
+      "group": "Information Technology",
+      "name": "DocuSign",
+      "research": false
+    },
+    {
       "symbol": "DOGE-USD",
       "group": "Crypto",
       "name": "Dogecoin"
@@ -290,6 +476,12 @@
       "symbol": "DUK",
       "group": "Utilities",
       "name": "Duke Energy"
+    },
+    {
+      "symbol": "DXYZ",
+      "group": "Financials",
+      "name": "Destiny Tech100",
+      "research": false
     },
     {
       "symbol": "EEM",
@@ -302,9 +494,27 @@
       "name": "Developed Markets ex-US ETF (iShares)"
     },
     {
+      "symbol": "ENVX",
+      "group": "Industrials",
+      "name": "Enovix",
+      "research": false
+    },
+    {
+      "symbol": "EOG",
+      "group": "Energy",
+      "name": "EOG Resources",
+      "research": false
+    },
+    {
       "symbol": "EQIX",
       "group": "Real Estate",
       "name": "Equinix (data centers)"
+    },
+    {
+      "symbol": "ERX",
+      "group": "Leveraged ETFs",
+      "name": "Direxion Daily Energy Bull 2X Shares",
+      "research": false
     },
     {
       "symbol": "ET",
@@ -322,6 +532,12 @@
       "name": "Eaton"
     },
     {
+      "symbol": "F",
+      "group": "Consumer Discretionary",
+      "name": "Ford",
+      "research": false
+    },
+    {
       "symbol": "FAST",
       "group": "Industrials",
       "name": "Fastenal"
@@ -332,9 +548,33 @@
       "name": "Freeport-McMoRan (copper)"
     },
     {
+      "symbol": "FDX",
+      "group": "Industrials",
+      "name": "FedEx",
+      "research": false
+    },
+    {
+      "symbol": "FLY",
+      "group": "Industrials",
+      "name": "Firefly Aerospace",
+      "research": false
+    },
+    {
+      "symbol": "FSLR",
+      "group": "Information Technology",
+      "name": "First Solar",
+      "research": false
+    },
+    {
       "symbol": "FTNT",
       "group": "Information Technology",
       "name": "Fortinet"
+    },
+    {
+      "symbol": "FXI",
+      "group": "Market & sector ETFs",
+      "name": "iShares China Large-Cap ETF",
+      "research": false
     },
     {
       "symbol": "GD",
@@ -360,6 +600,12 @@
       "symbol": "GLD",
       "group": "Market & sector ETFs",
       "name": "Gold ETF (SPDR)"
+    },
+    {
+      "symbol": "GME",
+      "group": "Consumer Discretionary",
+      "name": "GameStop",
+      "research": false
     },
     {
       "symbol": "GOOGL",
@@ -392,9 +638,21 @@
       "name": "Home Depot"
     },
     {
+      "symbol": "HIMS",
+      "group": "Health Care",
+      "name": "Hims & Hers Health",
+      "research": false
+    },
+    {
       "symbol": "HLT",
       "group": "Consumer Discretionary",
       "name": "Hilton"
+    },
+    {
+      "symbol": "HODU",
+      "group": "Leveraged ETFs",
+      "name": "Direxion Daily HOOD Bull 2X ETF",
+      "research": false
     },
     {
       "symbol": "HON",
@@ -402,14 +660,38 @@
       "name": "Honeywell"
     },
     {
+      "symbol": "HOOD",
+      "group": "Financials",
+      "name": "Robinhood Markets",
+      "research": false
+    },
+    {
       "symbol": "HST",
       "group": "Real Estate",
       "name": "Host Hotels & Resorts"
     },
     {
+      "symbol": "HUBS",
+      "group": "Information Technology",
+      "name": "HubSpot",
+      "research": false
+    },
+    {
       "symbol": "HYG",
       "group": "Market & sector ETFs",
       "name": "High-Yield Bond ETF (iShares)"
+    },
+    {
+      "symbol": "IAU",
+      "group": "Market & sector ETFs",
+      "name": "iShares Gold Trust",
+      "research": false
+    },
+    {
+      "symbol": "IBIT",
+      "group": "Market & sector ETFs",
+      "name": "iShares Bitcoin Trust ETF",
+      "research": false
     },
     {
       "symbol": "IBM",
@@ -422,6 +704,24 @@
       "name": "Intercontinental Exchange"
     },
     {
+      "symbol": "IDCC",
+      "group": "Information Technology",
+      "name": "InterDigital",
+      "research": false
+    },
+    {
+      "symbol": "IDR",
+      "group": "Materials",
+      "name": "Idaho Strategic Resources",
+      "research": false
+    },
+    {
+      "symbol": "IMMR",
+      "group": "Information Technology",
+      "name": "Immersion",
+      "research": false
+    },
+    {
       "symbol": "INTC",
       "group": "Information Technology",
       "name": "Intel"
@@ -430,6 +730,12 @@
       "symbol": "INTU",
       "group": "Information Technology",
       "name": "Intuit"
+    },
+    {
+      "symbol": "IONQ",
+      "group": "Information Technology",
+      "name": "IonQ",
+      "research": false
     },
     {
       "symbol": "ISRG",
@@ -462,6 +768,12 @@
       "name": "Coca-Cola"
     },
     {
+      "symbol": "LABU",
+      "group": "Leveraged ETFs",
+      "name": "Direxion Daily S&P Biotech Bull 3X Shares",
+      "research": false
+    },
+    {
       "symbol": "LEU",
       "group": "Energy",
       "name": "Centrus Energy"
@@ -470,6 +782,12 @@
       "symbol": "LIN",
       "group": "Materials",
       "name": "Linde"
+    },
+    {
+      "symbol": "LITE",
+      "group": "Information Technology",
+      "name": "Lumentum Holdings",
+      "research": false
     },
     {
       "symbol": "LLY",
@@ -482,6 +800,12 @@
       "name": "Lockheed Martin"
     },
     {
+      "symbol": "LOAR",
+      "group": "Industrials",
+      "name": "Loar Holdings",
+      "research": false
+    },
+    {
       "symbol": "LOW",
       "group": "Consumer Discretionary",
       "name": "Lowe's"
@@ -490,6 +814,18 @@
       "symbol": "LRCX",
       "group": "Information Technology",
       "name": "Lam Research"
+    },
+    {
+      "symbol": "LULU",
+      "group": "Consumer Discretionary",
+      "name": "Lululemon Athletica",
+      "research": false
+    },
+    {
+      "symbol": "LYFT",
+      "group": "Industrials",
+      "name": "Lyft",
+      "research": false
     },
     {
       "symbol": "MA",
@@ -502,6 +838,12 @@
       "name": "Marriott"
     },
     {
+      "symbol": "MARA",
+      "group": "Information Technology",
+      "name": "MARA Holdings",
+      "research": false
+    },
+    {
       "symbol": "MCD",
       "group": "Consumer Discretionary",
       "name": "McDonald's"
@@ -510,6 +852,12 @@
       "symbol": "MCK",
       "group": "Health Care",
       "name": "McKesson"
+    },
+    {
+      "symbol": "MCO",
+      "group": "Financials",
+      "name": "Moody's",
+      "research": false
     },
     {
       "symbol": "MDB",
@@ -535,6 +883,12 @@
       "symbol": "MO",
       "group": "Consumer Staples",
       "name": "Altria"
+    },
+    {
+      "symbol": "MOD",
+      "group": "Industrials",
+      "name": "Modexus Solutions",
+      "research": false
     },
     {
       "symbol": "MPC",
@@ -582,9 +936,39 @@
       "name": "Strategy (MicroStrategy)"
     },
     {
+      "symbol": "MSTZ",
+      "group": "Market & sector ETFs",
+      "name": "T-Rex 2X Inverse MSTR ETF (short)",
+      "research": false
+    },
+    {
       "symbol": "MU",
       "group": "Information Technology",
       "name": "Micron Technology"
+    },
+    {
+      "symbol": "NAIL",
+      "group": "Leveraged ETFs",
+      "name": "Direxion Daily Homebuilders & Supplies Bull 3X Shares",
+      "research": false
+    },
+    {
+      "symbol": "NAVN",
+      "group": "Information Technology",
+      "name": "Navan",
+      "research": false
+    },
+    {
+      "symbol": "NCLH",
+      "group": "Consumer Discretionary",
+      "name": "Norwegian Cruise Line Holdings",
+      "research": false
+    },
+    {
+      "symbol": "NDAQ",
+      "group": "Financials",
+      "name": "Nasdaq",
+      "research": false
     },
     {
       "symbol": "NEE",
@@ -612,14 +996,44 @@
       "name": "Nike"
     },
     {
+      "symbol": "NNE",
+      "group": "Industrials",
+      "name": "NANO Nuclear Energy",
+      "research": false
+    },
+    {
       "symbol": "NOW",
       "group": "Information Technology",
       "name": "ServiceNow"
     },
     {
+      "symbol": "NU",
+      "group": "Financials",
+      "name": "Nu Holdings",
+      "research": false
+    },
+    {
       "symbol": "NVDA",
       "group": "Information Technology",
       "name": "NVIDIA"
+    },
+    {
+      "symbol": "NVDL",
+      "group": "Leveraged ETFs",
+      "name": "GraniteShares 2x Long NVDA Daily ETF",
+      "research": false
+    },
+    {
+      "symbol": "NVDY",
+      "group": "Market & sector ETFs",
+      "name": "YieldMax NVDA Option Income Strategy ETF",
+      "research": false
+    },
+    {
+      "symbol": "NVO",
+      "group": "Health Care",
+      "name": "Novo Nordisk",
+      "research": false
     },
     {
       "symbol": "NXT",
@@ -632,6 +1046,12 @@
       "name": "Okta"
     },
     {
+      "symbol": "ONDS",
+      "group": "Information Technology",
+      "name": "Ondas",
+      "research": false
+    },
+    {
       "symbol": "ONTO",
       "group": "Information Technology",
       "name": "Onto Innovation"
@@ -642,9 +1062,21 @@
       "name": "Oracle"
     },
     {
+      "symbol": "OXY",
+      "group": "Energy",
+      "name": "Occidental Petroleum",
+      "research": false
+    },
+    {
       "symbol": "PANW",
       "group": "Information Technology",
       "name": "Palo Alto Networks"
+    },
+    {
+      "symbol": "PATH",
+      "group": "Information Technology",
+      "name": "UiPath",
+      "research": false
     },
     {
       "symbol": "PEP",
@@ -687,9 +1119,33 @@
       "name": "Philip Morris International"
     },
     {
+      "symbol": "PPH",
+      "group": "Market & sector ETFs",
+      "name": "VanEck Pharmaceutical ETF",
+      "research": false
+    },
+    {
+      "symbol": "PRE",
+      "group": "Health Care",
+      "name": "Prenetics Global",
+      "research": false
+    },
+    {
       "symbol": "PSX",
       "group": "Energy",
       "name": "Phillips 66"
+    },
+    {
+      "symbol": "PTON",
+      "group": "Consumer Discretionary",
+      "name": "Peloton Interactive",
+      "research": false
+    },
+    {
+      "symbol": "PTRN",
+      "group": "Consumer Discretionary",
+      "name": "Pattern Group",
+      "research": false
     },
     {
       "symbol": "PWR",
@@ -702,6 +1158,12 @@
       "name": "PayPal"
     },
     {
+      "symbol": "QBTS",
+      "group": "Information Technology",
+      "name": "D-Wave Quantum",
+      "research": false
+    },
+    {
       "symbol": "QCOM",
       "group": "Information Technology",
       "name": "Qualcomm"
@@ -712,9 +1174,51 @@
       "name": "Nasdaq-100 ETF (Invesco QQQ)"
     },
     {
+      "symbol": "RCAT",
+      "group": "Industrials",
+      "name": "Red Cat Holdings",
+      "research": false
+    },
+    {
+      "symbol": "RDDT",
+      "group": "Communication Services",
+      "name": "Reddit",
+      "research": false
+    },
+    {
       "symbol": "REGN",
       "group": "Health Care",
       "name": "Regeneron Pharmaceuticals"
+    },
+    {
+      "symbol": "RGTI",
+      "group": "Information Technology",
+      "name": "Rigetti Computing",
+      "research": false
+    },
+    {
+      "symbol": "RIOT",
+      "group": "Information Technology",
+      "name": "Riot Platforms",
+      "research": false
+    },
+    {
+      "symbol": "RITM",
+      "group": "Financials",
+      "name": "Rithm Capital",
+      "research": false
+    },
+    {
+      "symbol": "RIVN",
+      "group": "Consumer Discretionary",
+      "name": "Rivian Automotive",
+      "research": false
+    },
+    {
+      "symbol": "RKLB",
+      "group": "Industrials",
+      "name": "Rocket Lab",
+      "research": false
     },
     {
       "symbol": "ROK",
@@ -737,6 +1241,18 @@
       "name": "Charles Schwab"
     },
     {
+      "symbol": "SG",
+      "group": "Consumer Discretionary",
+      "name": "Sweetgreen",
+      "research": false
+    },
+    {
+      "symbol": "SGOV",
+      "group": "Market & sector ETFs",
+      "name": "iShares 0-3 Month Treasury Bond ETF",
+      "research": false
+    },
+    {
       "symbol": "SHOP",
       "group": "Information Technology",
       "name": "Shopify"
@@ -747,9 +1263,21 @@
       "name": "Sherwin-Williams"
     },
     {
+      "symbol": "SIVR",
+      "group": "Market & sector ETFs",
+      "name": "abrdn Physical Silver Shares ETF",
+      "research": false
+    },
+    {
       "symbol": "SLB",
       "group": "Energy",
       "name": "Schlumberger (SLB)"
+    },
+    {
+      "symbol": "SLV",
+      "group": "Market & sector ETFs",
+      "name": "iShares Silver Trust",
+      "research": false
     },
     {
       "symbol": "SMCI",
@@ -760,6 +1288,18 @@
       "symbol": "SMH",
       "group": "Market & sector ETFs",
       "name": "Semiconductor ETF (VanEck)"
+    },
+    {
+      "symbol": "SMOG",
+      "group": "Market & sector ETFs",
+      "name": "VanEck Low Carbon Energy ETF",
+      "research": false
+    },
+    {
+      "symbol": "SMR",
+      "group": "Industrials",
+      "name": "NuScale Power",
+      "research": false
     },
     {
       "symbol": "SNDK",
@@ -777,9 +1317,27 @@
       "name": "Southern Company"
     },
     {
+      "symbol": "SOFI",
+      "group": "Financials",
+      "name": "SoFi Technologies",
+      "research": false
+    },
+    {
+      "symbol": "SOUN",
+      "group": "Information Technology",
+      "name": "SoundHound AI",
+      "research": false
+    },
+    {
       "symbol": "SOXL",
       "group": "Leveraged ETFs",
       "name": "3x Semiconductor ETF (Direxion)"
+    },
+    {
+      "symbol": "SOXX",
+      "group": "Market & sector ETFs",
+      "name": "iShares Semiconductor ETF",
+      "research": false
     },
     {
       "symbol": "SPGI",
@@ -787,14 +1345,32 @@
       "name": "S&P Global"
     },
     {
+      "symbol": "SPOT",
+      "group": "Communication Services",
+      "name": "Spotify Technology",
+      "research": false
+    },
+    {
       "symbol": "SPY",
       "group": "Market & sector ETFs",
       "name": "S&P 500 ETF (SPDR)"
     },
     {
+      "symbol": "STNG",
+      "group": "Energy",
+      "name": "Scorpio Tankers",
+      "research": false
+    },
+    {
       "symbol": "STX",
       "group": "Information Technology",
       "name": "Seagate Technology"
+    },
+    {
+      "symbol": "SVIX",
+      "group": "Market & sector ETFs",
+      "name": "-1x Short VIX Futures ETF (short volatility)",
+      "research": false
     },
     {
       "symbol": "SWK",
@@ -810,6 +1386,12 @@
       "symbol": "T",
       "group": "Communication Services",
       "name": "AT&T"
+    },
+    {
+      "symbol": "TAN",
+      "group": "Market & sector ETFs",
+      "name": "Invesco Solar ETF",
+      "research": false
     },
     {
       "symbol": "TECL",
@@ -837,6 +1419,12 @@
       "name": "20+ Year Treasury Bond ETF (iShares)"
     },
     {
+      "symbol": "TMF",
+      "group": "Leveraged ETFs",
+      "name": "Direxion Daily 20+ Year Treasury Bull 3X Shares",
+      "research": false
+    },
+    {
       "symbol": "TMO",
       "group": "Health Care",
       "name": "Thermo Fisher Scientific"
@@ -847,9 +1435,21 @@
       "name": "T-Mobile US"
     },
     {
+      "symbol": "TNA",
+      "group": "Leveraged ETFs",
+      "name": "Direxion Daily Small Cap Bull 3X Shares",
+      "research": false
+    },
+    {
       "symbol": "TQQQ",
       "group": "Leveraged ETFs",
       "name": "3x Nasdaq-100 ETF (ProShares)"
+    },
+    {
+      "symbol": "TRSG",
+      "group": "Industrials",
+      "name": "Tungray Technologies",
+      "research": false
     },
     {
       "symbol": "TRV",
@@ -862,6 +1462,18 @@
       "name": "Tesla"
     },
     {
+      "symbol": "TSLL",
+      "group": "Leveraged ETFs",
+      "name": "Direxion Daily TSLA Bull 2X Shares",
+      "research": false
+    },
+    {
+      "symbol": "TSLT",
+      "group": "Leveraged ETFs",
+      "name": "T-Rex 2X Long Tesla Daily Target ETF",
+      "research": false
+    },
+    {
       "symbol": "TSM",
       "group": "Information Technology",
       "name": "Taiwan Semiconductor (TSMC)"
@@ -872,6 +1484,12 @@
       "name": "The Trade Desk"
     },
     {
+      "symbol": "TWLO",
+      "group": "Information Technology",
+      "name": "Twilio",
+      "research": false
+    },
+    {
       "symbol": "TXN",
       "group": "Information Technology",
       "name": "Texas Instruments"
@@ -880,6 +1498,24 @@
       "symbol": "UBER",
       "group": "Industrials",
       "name": "Uber"
+    },
+    {
+      "symbol": "UCO",
+      "group": "Leveraged ETFs",
+      "name": "ProShares Ultra Bloomberg Crude Oil",
+      "research": false
+    },
+    {
+      "symbol": "UGL",
+      "group": "Leveraged ETFs",
+      "name": "ProShares Ultra Gold",
+      "research": false
+    },
+    {
+      "symbol": "UMAC",
+      "group": "Industrials",
+      "name": "Unusual Machines",
+      "research": false
     },
     {
       "symbol": "UNH",
@@ -905,6 +1541,24 @@
       "symbol": "V",
       "group": "Financials",
       "name": "Visa"
+    },
+    {
+      "symbol": "VICI",
+      "group": "Real Estate",
+      "name": "VICI Properties",
+      "research": false
+    },
+    {
+      "symbol": "VOO",
+      "group": "Market & sector ETFs",
+      "name": "Vanguard S&P 500 ETF",
+      "research": false
+    },
+    {
+      "symbol": "VOYG",
+      "group": "Industrials",
+      "name": "Voyager Technologies",
+      "research": false
     },
     {
       "symbol": "VRT",
@@ -1025,6 +1679,24 @@
       "symbol": "XOM",
       "group": "Energy",
       "name": "ExxonMobil"
+    },
+    {
+      "symbol": "XYZ",
+      "group": "Financials",
+      "name": "Block",
+      "research": false
+    },
+    {
+      "symbol": "ZETA",
+      "group": "Information Technology",
+      "name": "Zeta Global Holdings",
+      "research": false
+    },
+    {
+      "symbol": "ZM",
+      "group": "Information Technology",
+      "name": "Zoom Communications",
+      "research": false
     }
   ]
 }

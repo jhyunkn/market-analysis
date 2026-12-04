@@ -1,6 +1,6 @@
 # Market analysis
 
-A market and single-stock analysis page: rule-based long-term and short-term ratings for about 175 large US companies (about 205 symbols with funds and crypto), a strategy lab that tests published rules against simply holding the S&P 500, then what is moving the market, the macro backdrop, breadth and volatility, momentum and factors, and for any of about 200 US stocks and ETFs, its trend, likely price range, bottom zones and crash record. Open a stock directly with a link like `#NVDA`.
+A market and single-stock analysis page: rule-based long-term and short-term ratings for about 260 US companies (about 315 symbols with funds and crypto), a strategy lab that tests published rules against simply holding the S&P 500, then what is moving the market, the macro backdrop, breadth and volatility, momentum and factors, and for any of about 315 US stocks and ETFs, its trend, likely price range, bottom zones and crash record. Open a stock directly with a link like `#NVDA`.
 
 **Live page:** https://jhyunkn.github.io/market-analysis/
 
@@ -113,8 +113,8 @@ Cached Yahoo responses live in `.cache/market-data`. To preview locally: `python
 
 ## Known limits
 
-- Why the stock counts differ: the Stock board lists about 205 symbols (about 175 companies plus funds such as SPY and TQQQ, and crypto). Each other section covers only the companies its data reaches, so the counts there run about 170–180: ratings, analyst targets and insider buying depend on Nasdaq's data; the long-term ranking and fundamentals need SEC filings, so funds, crypto and a few foreign or newly listed companies drop out. Breadth uses all ~500 S&P 500 members.
-- Per-stock analysis covers about 200 curated names; market-wide breadth, momentum counts and factor tests use all S&P 500 members. Both use today's members for history, so survivorship bias applies.
+- Why the stock counts differ: the Stock board lists about 315 symbols (about 260 companies plus funds such as SPY and TQQQ, and crypto). Each other section covers only the companies its data reaches, so the counts there are lower: ratings, analyst targets and insider buying depend on Nasdaq's data; the long-term ranking and fundamentals need SEC filings, so funds, crypto and a few foreign or newly listed companies drop out. Breadth uses all ~500 S&P 500 members.
+- Per-stock analysis covers about 315 names: about 205 large, well-known ones plus about 110 added later on request (marked `"research": false` in config/universe.json). The added names get the same analysis but are kept out of the pooled history tests (rating search, ratings and short-term backtests, RSI test, zone track and rule test), so those tests are not tilted toward hand-picked stocks; market-wide breadth, momentum counts and factor tests use all S&P 500 members. Both use today's members for history, so survivorship bias applies.
 - Walk-forward tests of the bottom zones, the check ranking and the macro regimes show no reliable edge; the page presents them as description.
 - Nasdaq's analyst counts are smaller than some other providers'; a few names have thin coverage.
 - The short-term rating and the PEG, estimate and analyst checks have no free history, so only the live log tests them.

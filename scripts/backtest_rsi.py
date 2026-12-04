@@ -88,7 +88,7 @@ def t_of(x: list[float]) -> float | None:
 
 
 def main() -> int:
-    uni = [u["symbol"] for u in json.loads((ROOT / "config/universe.json").read_text())["symbols"] if u["group"] != "Crypto"]
+    uni = [u["symbol"] for u in json.loads((ROOT / "config/universe.json").read_text())["symbols"] if u["group"] != "Crypto" and u.get("research", True)]
     series = {}
     for s in uni:
         try:

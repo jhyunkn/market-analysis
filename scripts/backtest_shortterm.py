@@ -59,7 +59,7 @@ def t_of(x: list[float]) -> float | None:
 
 
 def main() -> int:
-    uni = [u["symbol"] for u in json.loads((ROOT / "config/universe.json").read_text())["symbols"] if u["group"] not in SKIP_GROUPS]
+    uni = [u["symbol"] for u in json.loads((ROOT / "config/universe.json").read_text())["symbols"] if u["group"] not in SKIP_GROUPS and u.get("research", True)]
     px = {s: v for s in uni if (v := load(s)) and len(v[0]) > 300}
     spy = load("SPY")
     if not spy or len(px) < 50:

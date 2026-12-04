@@ -142,7 +142,7 @@ def main() -> int:
                 return 0
         except Exception:  # noqa: BLE001
             pass
-    uni = [u for u in json.loads((ROOT / "config/universe.json").read_text())["symbols"] if u["group"] not in SKIP_GROUPS]
+    uni = [u for u in json.loads((ROOT / "config/universe.json").read_text())["symbols"] if u["group"] not in SKIP_GROUPS and u.get("research", True)]
     group = {u["symbol"]: u["group"] for u in uni}
     with cf.ThreadPoolExecutor(4) as ex:
         px = dict(zip([u["symbol"] for u in uni], ex.map(prices, [u["symbol"] for u in uni])))

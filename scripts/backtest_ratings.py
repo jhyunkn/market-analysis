@@ -88,7 +88,7 @@ def main() -> int:
     if not sec_facts.enabled():
         print("ratings backtest: SEC_CONTACT not set; skipping")
         return 0
-    uni = [u for u in json.loads((ROOT / "config/universe.json").read_text())["symbols"] if u["group"] not in SKIP_GROUPS]
+    uni = [u for u in json.loads((ROOT / "config/universe.json").read_text())["symbols"] if u["group"] not in SKIP_GROUPS and u.get("research", True)]
     cik = sec_facts.ciks()
     if not cik:
         print("ratings backtest: SEC ticker list unavailable; skipping")

@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Market Analysis</title>
 <script>try { const t = localStorage.getItem('ma-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<meta name="description" content="Today's market in brief, strategies tested against holding the S&amp;P 500, rule-based ratings for about 180 US stocks, and 150 years of market cycles. Refreshed every weekday. Not investment advice.">
+<meta name="description" content="Today's market in brief, strategies tested against holding the S&amp;P 500, rule-based ratings for about 260 US stocks, and 150 years of market cycles. Refreshed every weekday. Not investment advice.">
 <meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Market Analysis">
-<meta property="og:description" content="Today's market in brief, strategies tested against holding the S&amp;P 500, rule-based ratings for about 180 US stocks, and 150 years of market cycles. Refreshed every weekday. Not investment advice.">
+<meta property="og:description" content="Today's market in brief, strategies tested against holding the S&amp;P 500, rule-based ratings for about 260 US stocks, and 150 years of market cycles. Refreshed every weekday. Not investment advice.">
 <meta property="og:url" content="https://jhyunkn.github.io/market-analysis/">
 <meta property="og:image" content="https://jhyunkn.github.io/market-analysis/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -1362,7 +1362,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const how = mk('span', 'sub'); how.textContent = x.how;
     const risk = mk('span'); const be = x.before_etfs;
     risk.textContent = `Worst drop ${P().pct(v.max_dd_pct, 0)} on daily closes (SPY ${P().pct(v.spy_max_dd_pct, 0)}) · ahead of SPY in ${v.beat_3y_pct}% of 3-year stretches`;
-    const riskMore = `Return per unit of risk ${d3.format('.2f')(v.sharpe)} (SPY ${d3.format('.2f')(v.spy_sharpe)})` + (be ? `. Over 1951–1992: worst drop ${P().pct(be.max_dd_pct, 0)}, worst month ${P().pct(be.worst_month_pct)} (${monName(be.worst_month)} ${be.worst_month.slice(0, 4)})${be.late_exit ? `; with the exit one day later in 1987, ${P().pct(be.late_exit.max_dd_pct, 0)} and ${P().pct(be.late_exit.worst_month_pct)} in that month` : ''}` : '') + '.';
+    const riskMore = `Sharpe ratio ${d3.format('.2f')(v.sharpe)} (SPY ${d3.format('.2f')(v.spy_sharpe)})` + (v.return_per_vol != null ? `; yearly return per unit of volatility ${d3.format('.2f')(v.return_per_vol)} (SPY ${d3.format('.2f')(v.spy_return_per_vol)})` : '') + (be ? `. Over 1951–1992: worst drop ${P().pct(be.max_dd_pct, 0)}, worst month ${P().pct(be.worst_month_pct)} (${monName(be.worst_month)} ${be.worst_month.slice(0, 4)})${be.late_exit ? `; with the exit one day later in 1987, ${P().pct(be.late_exit.max_dd_pct, 0)} and ${P().pct(be.late_exit.worst_month_pct)} in that month` : ''}` : '') + '.';
     const chips = mk('div', 'chips'); Object.keys(TEST_L).forEach((k) => { if (!(k in (x.tests || {}))) return; const ok = x.tests[k], [lab, a, b] = testText(x, k);
       const ch = mk('span', 'rtchip' + (ok ? ' ok' : '')); ch.textContent = (ok ? '✓ ' : '✗ ') + `${TEST_L[k]}: ${P().pct(a)} vs ${P().pct(b)}`; ch.title = lab; chips.appendChild(ch); });
     const now = mk('div', 'stnow'); const nb = mk('b');
@@ -1401,7 +1401,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const t = ST(); tb.replaceChildren(); if (!t) return;
     if (!stPick || !t.strategies.find((x) => x.key === stPick)) stPick = ((contenders(t)[0]) || t.strategies[0]).key;
     const pv = t.provisional, th = mk('thead'), hr = mk('tr');
-    ['Rule', 'Tests vs SPY passed', 'Holds now (decided at the ' + monName(t.decided_at) + ' close)', pv ? 'If ' + monName(pv.month) + ' ended at the ' + dShort(pv.asof) + ' close' : '—', `Per year since ${t.common_start.slice(0, 4)}`, 'Worst drop', 'Worst year', 'Return per unit of risk', 'Earlier half · later half', 'Beat SPY over 3 years', 'Since TQQQ launched (Mar 2010): rule vs SPY', 'Since it was published (out of sample): rule vs SPY', 'After tax (rates set above)'].forEach((h, i) => { const c = mk('th', i < 4 && i !== 1 ? 'l' : ''); c.textContent = h; hr.appendChild(c); });
+    ['Rule', 'Tests vs SPY passed', 'Holds now (decided at the ' + monName(t.decided_at) + ' close)', pv ? 'If ' + monName(pv.month) + ' ended at the ' + dShort(pv.asof) + ' close' : '—', `Per year since ${t.common_start.slice(0, 4)}`, 'Worst drop (daily closes)', 'Worst year', 'Sharpe ratio', 'Earlier half · later half', 'Beat SPY over 3 years', 'Since TQQQ launched (Mar 2010): rule vs SPY', 'Since it was published (out of sample): rule vs SPY', 'After tax (rates set above)'].forEach((h, i) => { const c = mk('th', i < 4 && i !== 1 ? 'l' : ''); c.textContent = h; hr.appendChild(c); });
     th.appendChild(hr); tb.appendChild(th); const body = mk('tbody');
     [t.strategies.find((x) => x.key === 'hold_spy')].concat(ranked(t)).filter(Boolean).forEach((x) => { const row = mk('tr', x.key === stPick ? 'sel' : ''); const c = x.common;
       const cell = (v, cls) => { const d = mk('td', cls || ''); d.textContent = v; row.appendChild(d); return d; };
@@ -1590,7 +1590,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   });
 
   dash.draw('stmethod', (el) => { const t = ST(); el.replaceChildren(); if (!t) return; const lc = t.leverage_check || [];
-    el.textContent = `Every rule and setting comes from published research and was fixed before testing; the ones that lost are shown too. Decisions use month-end closes (adjusted for dividends) and take effect for the next month; 0.10% is charged on every trade; out of the market means 3-month T-bills. ` +
+    el.textContent = `Every rule and setting comes from published research and was fixed before testing, except the 0.6% borrowing spread inside the rebuilt leveraged funds, which was calibrated so the model matches real UPRO and TQQQ; worst drops are measured on daily closes; "return per unit of risk" is yearly return divided by volatility. The ones that lost are shown too. Decisions use month-end closes (adjusted for dividends) and take effect for the next month; 0.10% is charged on every trade; out of the market means 3-month T-bills. ` +
       `Leveraged funds (2x, 3x) are rebuilt day by day from SPY and QQQ: the multiple of each day's return, minus borrowing at the T-bill rate plus 0.6% and the real fund's fee. That lets the test start in 1993 instead of 2006 or later, and it tracks the real funds closely: ${lc.map((c) => `${c.fund} since ${c.from.slice(0, 4)} made ${P().pct(c.real_cagr_pct)} a year, the model ${P().pct(c.model_cagr_pct)}`).join('; ')}. ` +
       `The 1951–1992 test uses the S&P 500 index with dividends added back at a flat 3.5% a year (no free daily total-return series goes back that far); it covers the 1973–74 bear market and the 1987 crash, which a monthly rule cannot dodge: a 3x fund lost about two-thirds in October 1987. ` +
       `"Since published" starts the month a rule's paper came out, so its authors could not have fitted it to those years. Limits: these are a dozen well-known rules, not a search for the best one, which would only find luck; trading more than this, or in single stocks, was not tested. Leveraged funds reset daily, so in choppy markets they lose ground even when the index ends flat; that is in the model. Margin calls, fund closures and a crash worse than any in the record are not.`; });

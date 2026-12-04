@@ -1270,6 +1270,9 @@ def main() -> None:
     analyst_snapshot = dt.date.fromisoformat(analyst_payload["synced_at"])
     analyst_targets = analyst_payload["targets"]
     symbols = [row["symbol"] for row in universe]
+    # Names added later on request ("research": false) are analysed like any other, but kept out of the pooled history
+    # tests (zone track, rule test), so those tests stay on the original list and are not tilted toward names picked by hand.
+    research = {row["symbol"] for row in universe if row.get("research", True)}
     lev_cfg = json.loads(LEVERAGED.read_text(encoding="utf-8"))["funds"] if LEVERAGED.exists() else {}
     lev_cfg = {k: v for k, v in lev_cfg.items() if k in symbols}
     hidden = sorted({v["underlying"] for v in lev_cfg.values()} - set(symbols))
@@ -1344,11 +1347,11 @@ def main() -> None:
     earnings = fetch_earnings_calendar(set(symbols))
     news_rows = [{"symbol": sym, "name": names.get(sym), "headlines": news.get(sym) or [], "earnings": earnings.get(sym)} for sym in symbols]
     # Zone track record across the universe.
-    agg = {k: sum((r.get("zone_backtest") or {}).get(k, 0) for r in summary_rows) for k in ("samples", "reached", "held", "base_reached", "base_held", "strong_reached", "strong_held", "strong_base_reached", "strong_base_held")}
+    agg = {k: sum((r.get("zone_backtest") or {}).get(k, 0) for r in summary_rows if r["symbol"] in research) for k in ("samples", "reached", "held", "base_reached", "base_held", "strong_reached", "strong_held", "strong_base_reached", "strong_base_held")}
     pct = lambda a, b: round(a / b * 100) if b else None
     track = {**agg, "held_pct": pct(agg["held"], agg["reached"]), "base_held_pct": pct(agg["base_held"], agg["base_reached"]),
              "strong_held_pct": pct(agg["strong_held"], agg["strong_reached"]), "strong_base_held_pct": pct(agg["strong_base_held"], agg["strong_base_reached"]), "reached_pct": pct(agg["reached"], agg["samples"]),
-             "groups": {g: (lambda rs: {"samples": sum(r["zone_backtest"]["samples"] for r in rs), "held_pct": pct(sum(r["zone_backtest"]["held"] for r in rs), sum(r["zone_backtest"]["reached"] for r in rs))})([r for r in summary_rows if r.get("group") == g])
+             "groups": {g: (lambda rs: {"samples": sum(r["zone_backtest"]["samples"] for r in rs), "held_pct": pct(sum(r["zone_backtest"]["held"] for r in rs), sum(r["zone_backtest"]["reached"] for r in rs))})([r for r in summary_rows if r.get("group") == g and r["symbol"] in research])
                         for g in sorted({r.get("group") for r in summary_rows})}}
     print("zone track record:", json.dumps({k: v for k, v in track.items() if k != "groups"}))
     write_dataset("news", news_rows, generated_at, price_asof, episodes, regime, analyst_snapshot.isoformat(), "Yahoo Finance RSS headlines per symbol; next earnings date from Nasdaq's public earnings calendar (next 60 days).")
@@ -1359,7 +1362,7 @@ def main() -> None:
     for r in summary_rows:
         r.pop("fib_backtest", None)
     market_row["breadth_history"] = breadth_history(market, symbols, {r["symbol"]: r["group"] for r in summary_rows})
-    market_row["rule_test"] = rule_test(market, symbols, {r["symbol"]: r["group"] for r in summary_rows})
+    market_row["rule_test"] = rule_test(market, [s for s in symbols if s in research], {r["symbol"]: r["group"] for r in summary_rows})
     market_row["factor_monitor"] = factor_monitor(market, symbols, {r["symbol"]: r["group"] for r in summary_rows})
     print("factors:", json.dumps([{k: f[k] for k in ("factor", "periods", "mean_spread_3m", "positive_pct", "t_stat", "last_spread_3m")} for f in market_row["factor_monitor"]["factors"]]))
     print("rule test:", json.dumps(market_row["rule_test"]))

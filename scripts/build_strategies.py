@@ -287,11 +287,15 @@ def signal_series(idx: str, source: str = SIGNAL_SOURCE) -> tuple[dict, str]:
     rule uses QQQ itself (dividends under 1% a year, small effect)."""
     if idx == "SPY":
         if source == "price":
-            p = CACHE / "_GSPC_long1950.json"  # the full-length index series (the short "_GSPC" cache can start late)
-            g = {dt.date.fromisoformat(k): v for k, v in json.loads(p.read_text()).items()} if p.exists() else {}
-            if g and max(g) >= max(daily("SPY")) and min(g) <= min(daily("SPY")):
-                return g, SIGNAL_LABEL["price"]
-            print("::warning::S&P 500 price index missing the latest day; the price-index variant falls back to adjusted SPY")
+            spy_ = daily("SPY")
+            # the full-length series (market_history / macro_regime) first, then build_data's own (from 1990); a cache
+            # that starts late or misses the latest day is not used
+            for name in ("_GSPC_long1950.json", "_GSPC.json"):
+                p = CACHE / name
+                g = {dt.date.fromisoformat(k): v for k, v in json.loads(p.read_text()).items()} if p.exists() else {}
+                if g and max(g) >= max(spy_) and min(g) <= min(spy_):
+                    return g, SIGNAL_LABEL["price"]
+            print("::warning::S&P 500 price index missing or incomplete; the 200-day signal falls back to adjusted SPY")
         return daily("SPY"), SIGNAL_LABEL["total_return"]
     return daily(idx), idx
 DAILY_RULES = {"lev2_200d": "D200_SPY2x", "lev3_200d": "D200_SPY3x", "tqqq_200d": "D200_QQQ3x"}

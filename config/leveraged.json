@@ -4,6 +4,21 @@
     "TQQQ": {"underlying": "QQQ", "leverage": 3, "index": "Nasdaq-100", "inception": "2010-02-11", "fee_drag": 0.0095},
     "UPRO": {"underlying": "SPY", "leverage": 3, "index": "S&P 500", "inception": "2009-06-25", "fee_drag": 0.0095},
     "TECL": {"underlying": "XLK", "leverage": 3, "index": "Technology Select Sector Index (XLK tracks it)", "inception": "2008-12-17", "fee_drag": 0.0095},
-    "SOXL": {"underlying": "SOXX", "leverage": 3, "index": "ICE Semiconductor Index (SOXX tracks it; SMH tracks a different index)", "inception": "2010-03-11", "fee_drag": 0.0095}
+    "SOXL": {"underlying": "SOXX", "leverage": 3, "index": "ICE Semiconductor Index (SOXX tracks it; SMH tracks a different index)", "inception": "2010-03-11", "fee_drag": 0.0095},
+    "AGQ": {"underlying": "SLV", "leverage": 2, "index": "Bloomberg Silver Subindex (SLV tracks silver bullion; close, not identical)", "inception": "2008-12-04", "fee_drag": 0.0095},
+    "UGL": {"underlying": "GLD", "leverage": 2, "index": "Bloomberg Gold Subindex (GLD tracks gold bullion; close, not identical)", "inception": "2008-12-03", "fee_drag": 0.0095},
+    "UCO": {"underlying": "USO", "leverage": 2, "index": "Bloomberg WTI Crude Oil Subindex (USO holds WTI futures; close, not identical)", "inception": "2008-11-25", "fee_drag": 0.0095},
+    "ERX": {"underlying": "XLE", "leverage": 2, "index": "Energy Select Sector Index (XLE tracks it)", "inception": "2008-11-19", "fee_drag": 0.0095},
+    "TNA": {"underlying": "IWM", "leverage": 3, "index": "Russell 2000 (IWM tracks it)", "inception": "2008-11-19", "fee_drag": 0.0095},
+    "TMF": {"underlying": "TLT", "leverage": 3, "index": "ICE U.S. Treasury 20+ Year Bond Index (TLT tracks it)", "inception": "2009-04-16", "fee_drag": 0.0095},
+    "LABU": {"underlying": "XBI", "leverage": 3, "index": "S&P Biotechnology Select Industry Index (XBI tracks it)", "inception": "2015-05-28", "fee_drag": 0.0095},
+    "NAIL": {"underlying": "ITB", "leverage": 3, "index": "Dow Jones U.S. Select Home Construction Index (ITB tracks it)", "inception": "2015-08-19", "fee_drag": 0.0095},
+    "BITU": {"underlying": "BTC-USD", "leverage": 2, "index": "Bloomberg Bitcoin Index (bitcoin; the fund holds futures and spot ETFs, so it can drift)", "inception": "2024-04-02", "fee_drag": 0.0095},
+    "BITX": {"underlying": "BTC-USD", "leverage": 2, "index": "Bitcoin, through CME futures (the fund can drift from spot bitcoin)", "inception": "2023-06-27", "fee_drag": 0.0185},
+    "CONL": {"underlying": "COIN", "leverage": 2, "index": "Coinbase (COIN), daily 2x via swaps", "inception": "2022-08-10", "fee_drag": 0.0115},
+    "HODU": {"underlying": "HOOD", "leverage": 2, "index": "Robinhood (HOOD), daily 2x via swaps", "inception": "2025-11-19", "fee_drag": 0.0095},
+    "NVDL": {"underlying": "NVDA", "leverage": 2, "index": "Nvidia (NVDA), daily 2x via swaps", "inception": "2022-12-13", "fee_drag": 0.0115},
+    "TSLL": {"underlying": "TSLA", "leverage": 2, "index": "Tesla (TSLA), daily 2x via swaps", "inception": "2022-08-09", "fee_drag": 0.0095},
+    "TSLT": {"underlying": "TSLA", "leverage": 2, "index": "Tesla (TSLA), daily 2x via swaps", "inception": "2023-10-19", "fee_drag": 0.0095}
   }
 }

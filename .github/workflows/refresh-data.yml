@@ -83,11 +83,11 @@ jobs:
       - name: Ten-year view from valuation (Shiller CAPE, walk-forward tested)
         continue-on-error: true
         timeout-minutes: 5
-        run: python scripts/run_step.py valuation --out data/valuation.json -- python scripts/build_valuation.py
+        run: python scripts/run_step.py valuation -- python scripts/build_valuation.py
       - name: Century view (150 years of cycles, bear markets, analog months, walk-forward graded)
         continue-on-error: true
         timeout-minutes: 8
-        run: python scripts/run_step.py cycles --out data/cycles.json -- python scripts/build_cycles.py
+        run: python scripts/run_step.py cycles -- python scripts/build_cycles.py
       - name: Stock ratings (long-term and short-term checks, weekly live log)
         continue-on-error: true
         timeout-minutes: 12
