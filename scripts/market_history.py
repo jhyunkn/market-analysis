@@ -9,10 +9,9 @@ Writes data/market_history.json with two tables:
   split by credit stress, and so on), flagging which ones fit today.
 
 "Episodes" count separate stretches (a gap of more than a month starts a new one), because
-overlapping days from one sell-off are not independent evidence. The primary figures count each independent cluster
+overlapping days from one sell-off are not independent evidence. The ep_* figures count each independent cluster
 once: for a horizon of h trading days, a new cluster starts only after a gap of at least h days (so no two counted
-forward windows overlap), and each is measured from its first day (what followed when the setup first appeared); the day-weighted figures (every matching day) are kept as a
-secondary view. Episodes close together can still share forward months.
+forward windows overlap), and each is measured from its first day (what followed when the setup first appeared), shown beside the day-weighted figures (every matching day). Episodes close together can still share forward months.
 Standard library only; reuses build_data's cached Yahoo and FRED fetchers.
 """
 from __future__ import annotations
@@ -207,8 +206,8 @@ def main() -> int:
                                     "FRED BAA10Y, T10Y2Y, DGS10"],
                         "method": "Percentile = share of past days with a lower reading. Forward returns are S&P 500 price changes after past days "
                                   "whose reading fell within ±5 percentile points of today's. Episodes start after a gap of more than 21 trading days. "
-                                  "Primary figures count each independent cluster once (clusters at least one horizon apart, measured from their first day); "
-                                  "day-weighted figures count every matching day and overlap heavily."}}
+                                  "Per-cluster figures count each independent cluster once (clusters at least one horizon apart, measured from their first day); "
+                                  "the main figures count every matching day, which overlap heavily."}}
     OUT.write_text(json.dumps(payload, allow_nan=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"market history: {len(rows)} gauges, {len(setup_rows)} setups through {cal[-1]}")
     for x in rows:

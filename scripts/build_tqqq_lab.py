@@ -2,7 +2,8 @@
 """TQQQ lab: ways to own TQQQ that buy low, sell high or step aside in bear markets, tested day by day.
 Writes data/tqqq_lab.json. Run after build_data.py (reads the price cache) and with FRED reachable (T-bills).
 
-Rules (written down with their settings before testing; nothing tuned to this data):
+Rules (the first seven written down with their settings before testing; the two listed after them were added once
+the first results were known; the rebuilt TQQQ's financing spread is calibrated to the real fund):
   hold        Hold TQQQ.
   d200        TQQQ while QQQ's daily close is above its 200-day average, else T-bills; switch at the next close
               (Gayed & Bilello 2016).

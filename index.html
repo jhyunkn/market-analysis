@@ -1314,7 +1314,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const all = ranked(t), cs = contenders(t), full = all.filter((x) => x.beats_spy), b = mk('b'); b.textContent = 'Read: ';
     const pts = [], pct0 = (v) => P().pct(v, 0), loss = (v) => P().pct(-v).replace('+', '');
     full.forEach((x) => { const v = x.vs_spy, c = dailyNow(t, x);
-      pts.push(`Passed every test: ${x.name}, ${P().pct(v.cagr_pct)} a year vs SPY's ${P().pct(v.spy_cagr_pct)} since ${v.from.slice(0, 4)}; worst drop ${pct0(v.max_dd_pct)} (SPY ${pct0(v.spy_max_dd_pct)})` + (c ? `, about ${c.switches_per_year} switches a year (short-term taxes outside an IRA)` : '') + '.'); });
+      pts.push(`Passed every test: ${x.name}, ${P().pct(v.cagr_pct)} a year vs SPY's ${P().pct(v.spy_cagr_pct)} since ${v.from.slice(0, 4)}; worst drop ${pct0(v.max_dd_pct)} (SPY ${pct0(v.spy_max_dd_pct)})` + (v.return_per_vol != null ? `, return per unit of risk ${d3.format('.2f')(v.return_per_vol)} vs SPY's ${d3.format('.2f')(v.spy_return_per_vol)}${v.return_per_vol < v.spy_return_per_vol ? ' (the extra return came from borrowing)' : ''}` : '') + (c ? `, about ${c.switches_per_year} switches a year (short-term taxes outside an IRA)` : '') + '.'); });
     { const late = full.filter((x) => x.before_etfs && x.before_etfs.late_exit);  // one shared caveat instead of repeating it per rule
       if (late.length) pts.push(`${late.length > 1 ? 'Both' : 'Its'} 1951–1992 result${late.length > 1 ? 's hang' : ' hangs'} on one day: exiting before the October 19, 1987 crash gives worst drops of ${late.map((x) => pct0(x.before_etfs.max_dd_pct)).join(' and ')}; exiting one day later gives ${late.map((x) => pct0(x.before_etfs.late_exit.max_dd_pct)).join(' and ')}.`); }
     if (!full.length) pts.push('None passed every test: no rule here beat SPY in every era.');
@@ -1361,7 +1361,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const big = mk('div', 'stbig'); const bb = mk('b'); bb.textContent = pts(edge(v)) + ' a year'; const bs = mk('span'); bs.textContent = ` vs SPY: ${P().pct(v.cagr_pct)} against ${P().pct(v.spy_cagr_pct)}, ${v.from.slice(0, 4)}–${v.to.slice(0, 4)}; $1 became $${d3.format('.2f')(v.growth_of_1)} vs $${d3.format('.1f')(v.spy_growth_of_1)}`; big.append(bb, bs);
     const how = mk('span', 'sub'); how.textContent = x.how;
     const risk = mk('span'); const be = x.before_etfs;
-    risk.textContent = `Worst drop ${P().pct(v.max_dd_pct, 0)} (SPY ${P().pct(v.spy_max_dd_pct, 0)}) · ahead of SPY in ${v.beat_3y_pct}% of 3-year stretches`;
+    risk.textContent = `Worst drop ${P().pct(v.max_dd_pct, 0)} on daily closes (SPY ${P().pct(v.spy_max_dd_pct, 0)}) · ahead of SPY in ${v.beat_3y_pct}% of 3-year stretches`;
     const riskMore = `Return per unit of risk ${d3.format('.2f')(v.sharpe)} (SPY ${d3.format('.2f')(v.spy_sharpe)})` + (be ? `. Over 1951–1992: worst drop ${P().pct(be.max_dd_pct, 0)}, worst month ${P().pct(be.worst_month_pct)} (${monName(be.worst_month)} ${be.worst_month.slice(0, 4)})${be.late_exit ? `; with the exit one day later in 1987, ${P().pct(be.late_exit.max_dd_pct, 0)} and ${P().pct(be.late_exit.worst_month_pct)} in that month` : ''}` : '') + '.';
     const chips = mk('div', 'chips'); Object.keys(TEST_L).forEach((k) => { if (!(k in (x.tests || {}))) return; const ok = x.tests[k], [lab, a, b] = testText(x, k);
       const ch = mk('span', 'rtchip' + (ok ? ' ok' : '')); ch.textContent = (ok ? '✓ ' : '✗ ') + `${TEST_L[k]}: ${P().pct(a)} vs ${P().pct(b)}`; ch.title = lab; chips.appendChild(ch); });
@@ -1461,7 +1461,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const p2 = mk('p', 'mline'), b2 = mk('b'); b2.textContent = 'But that period had no long bust. ';
     p2.append(b2, `Rebuilt from 1999, holding TQQQ fell ${dd(h.bears[0].pct)} in the dot-com bust and ${dd(h.bears[1].pct)} in 2008, and grew just ${pc(h.rebuilt.cagr_pct)} a year since 1999, less than plain QQQ (${pc(q.rebuilt.cagr_pct)}). A 3x fund that falls 99% needs to rise 100-fold to get back.`);
     el.append(p1, p2);
-    if (b) { const p3 = mk('p', 'mline'), b3 = mk('b'); b3.textContent = 'Best by the rule set in advance: ';
+    if (b) { const p3 = mk('p', 'mline'), b3 = mk('b'); b3.textContent = t.best_preset ? 'Best by the rule set in advance: ' : 'Best by the rule set in advance, from rules added later: ';
       p3.append(b3, `${b.name} (highest growth since 1999 among rules that beat holding QQQ in both halves): ${pc(b.rebuilt.cagr_pct)} a year since 1999 with a worst fall of ${dd(b.rebuilt.max_dd_pct)}, and ${pc(b.real.cagr_pct)} a year since launch (worst fall ${dd(b.real.max_dd_pct)}). It gives up much of TQQQ's gain in long rallies in exchange for surviving the busts (dot-com ${dd(b.bears[0].pct)}, 2008 ${dd(b.bears[1].pct)}).` +
         (b.post_hoc ? ` Caution: none of the ${TQ_ORDER.filter((k) => R[k] && !R[k].post_hoc && !['qqq', 'spy'].includes(k)).length} rules written down first passed; this one was added afterwards at a reader's request (rebalance, but step aside in bear markets), so it was chosen knowing the first results.` : ''));
       el.appendChild(p3); }
@@ -1475,6 +1475,10 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   const EN = () => { const d = dash.data('tqqq_entry'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
   const enPct = (v, k = 0) => (v == null ? '—' : P().pct(v, k));
   const enAbs = (v, k = 0) => (v == null ? '—' : P().pct(Math.abs(v), k).replace('+', ''));
+  // The longer record, each separate fall counted once (days inside one fall overlap): the blind spot of the since-2010, day-weighted figures.
+  const enOnce = (e) => { const f = (w) => { const b = (e.buckets[w] || []).find((x) => x.is_now), ep = b && b.episodes; return ep && ep.y1 ? [b, ep] : null; }, r = f('rebuilt'), l = f('real');
+    if (!r) return ''; const [b, ep] = r;
+    return ` Counting each separate fall once: since ${yr(e.start)} (rebuilt), median ${P().pct(ep.y1.median_pct, 0)} next year, ${ep.y1.gained} of ${ep.y1.of} falls higher, worst ${P().pct(b.y1 ? b.y1.worst_pct : ep.y1.worst_pct, 0)}` + (l ? `; since ${yr(e.launch)}, ${P().pct(l[1].y1.median_pct, 0)}, ${l[1].y1.gained} of ${l[1].y1.of} higher.` : '.'); };
   dash.draw('enzone', (el) => { const e = EN(); el.replaceChildren(); if (!e) { el.textContent = dash.data('tqqq_entry').status === 'loading' ? 'Loading…' : 'The price check is not available right now.'; return; }
     const n = e.now, Z = n.zones; if (!Z || n.tqqq_price == null) return; const $ = (v) => '$' + d3.format(',.2f')(v);
     const top = mk('div', 'tile'), lab = mk('span', 'sub'), big = mk('span', 'big'), why = mk('span');
@@ -1484,7 +1488,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const z = Z.find((x) => x.name === n.zone);
     why.textContent = (n.zone === 'New high' ? 'At a new high.' : `TQQQ was further below its high on only ${n.real_days_deeper_pct}% of trading days since 2010.` + (z && z.name !== 'High' ? ` "${z.name}" means under ${$(z.below)} today.` : '')) +
       (rb && rb.y1 ? ` After days like this, TQQQ's median next year was ${P().pct(rb.y1.median_pct, 0)} (it rose ${rb.y1.gained_pct}% of the time), but it usually fell another ${d3.format('.0f')(Math.abs(rb.further_drop_median_pct))}% first.` : '') +
-      ' A low price is not a bottom, and waiting for a lower one has not beaten steady buying.';
+      enOnce(e) + ' A low price is not a bottom, and waiting for a lower one has not beaten steady buying.';
     top.classList.add(low ? 'good' : mid ? 'mid' : 'bad');
     top.append(lab, big, why); el.appendChild(top);
     // zone bar: dollars from zero to the high, today's price marked
@@ -1513,9 +1517,9 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const p1 = mk('p', 'mline'), b1 = mk('b'); b1.textContent = `Today (${dShort(n.asof)}): `;
     p1.append(b1, `TQQQ is ${enAbs(n.tqqq_off_high_pct)} below its highest close since launch. QQQ is ${enAbs(n.qqq_off_52w_pct, 1)} below its 1-year high and ${enAbs(n.qqq_vs_200d_pct, 1)} ${n.qqq_vs_200d_pct >= 0 ? 'above' : 'below'} its 200-day average. TQQQ's 14-day RSI is ${d3.format('.0f')(n.tqqq_rsi)}${n.tqqq_rsi < 30 ? ' (oversold)' : n.tqqq_rsi > 70 ? ' (overbought)' : ''}. TQQQ was further below its high than this on ${n.real_days_deeper_pct}% of trading days since 2010${n.real_days_deeper_pct <= 20 ? ', so by its own history this is a low price' : ''}.`);
     const p2 = mk('p', 'mline'), b2 = mk('b'); b2.textContent = 'What that has meant: ';
-    p2.append(b2, rb && rb.y1 ? `since 2010, from days in the same band (QQQ ${rb.name.toLowerCase()}), TQQQ's median next year was ${enPct(rb.y1.median_pct)} and it rose ${rb.y1.gained_pct}% of the time, but it usually fell another ${enAbs(rb.further_drop_median_pct)} first (worst ${enAbs(rb.further_drop_worst_pct)}). Those days come from ${rb.falls} separate fall${rb.falls === 1 ? '' : 's'}, all in a decade that kept rising. Rebuilt back to 1999, the same band includes the dot-com and 2008 busts, where TQQQ lost almost everything.` : 'there are too few similar days since 2010 to say.');
+    p2.append(b2, rb && rb.y1 ? `since 2010, from days in the same band (QQQ ${rb.name.toLowerCase()}), TQQQ's median next year was ${enPct(rb.y1.median_pct)} and it rose ${rb.y1.gained_pct}% of the time, but it usually fell another ${enAbs(rb.further_drop_median_pct)} first (worst ${enAbs(rb.further_drop_worst_pct)}). Those days come from ${rb.falls} separate fall${rb.falls === 1 ? '' : 's'}, all in a decade that kept rising. Rebuilt back to 1999, the same band includes the dot-com and 2008 busts, where TQQQ lost almost everything.${enOnce(e)}` : 'there are too few similar days since 2010 to say.');
     const p3 = mk('p', 'mline'), b3 = mk('b'); b3.textContent = 'Buying at the exact low: ';
-    p3.append(b3, `nobody knows it at the time. Holding cash until a dip (QQQ 10%, 20% or 30% off its high, or TQQQ's RSI under 30) ${beat.length ? `beat buying every month only for ${beat.map((k) => dip[k].name.toLowerCase()).join(', ')}` : 'did not beat simply buying every month, by the test set in advance'}. Even perfect hindsight (buying at the single lowest close before each new high) was only ${enPct(dip.hindsight.rolling5.median_vs_monthly_pct, 1)} ahead over a typical 5 years. In rising markets, the waiting cash gets left behind.`);
+    p3.append(b3, `nobody knows it at the time. Holding cash until a dip (QQQ 10%, 20% or 30% off its high, or TQQQ's RSI under 30) ${beat.length ? `beat buying every month only for ${beat.map((k) => dip[k].name.toLowerCase()).join(', ')}` : 'did not beat simply buying every month, by the test set in advance'}. Even perfect hindsight (spending each dollar on the cheapest later close, which nobody can do) was only ${enPct(dip.hindsight.rolling5.median_vs_monthly_pct, 1)} ahead over a typical 5 years. In rising markets, the waiting cash gets left behind.`);
     el.append(p1, p2, p3); });
   dash.draw('entable', (tb) => { const e = EN(); tb.replaceChildren(); if (!e) return; const rows = e.buckets[tqWin] || e.buckets.real, th = mk('thead'), hr = mk('tr');
     ['QQQ below its 1-year high', 'Days (separate falls)', 'Next year: median', 'Rose', 'Worst', 'Next 3 years: median', 'Worst', 'Fell further first: median', 'Worst'].forEach((x, i) => { const c = mk('th', i === 0 ? 'l' : ''); c.textContent = x; hr.appendChild(c); });
@@ -1594,7 +1598,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('planhealth', (el) => {
     const d = dash.data('health'), h = d.status === 'ok' && d.raw ? d.raw.rows[0] : null; el.replaceChildren(); el.hidden = true; if (!h) return;
     const age = (Date.now() - new Date(h.checked_at).getTime()) / 864e5, b = mk('b');
-    if (!h.ok) { b.textContent = 'The data may be out of date. '; el.append(b, `The latest session should be ${dShort(h.expected_session)}, but ${h.problems.join('; ')}. A build probably failed; check prices elsewhere before acting on anything below.`); el.hidden = false; }
+    if (!h.ok) { b.textContent = (h.degraded || []).length ? `Part of the latest build failed (${h.degraded.join(', ')}). ` : 'The data may be out of date. '; el.append(b, `The latest session should be ${dShort(h.expected_session)}, but ${h.problems.join('; ')}. A build probably failed; check prices elsewhere before acting on anything below.`); el.hidden = false; }
     else if (age > 4) { b.textContent = 'The data check has not run since ' + dShort(h.checked_at.slice(0, 10)) + '. '; el.append(b, 'The numbers below may be stale; check prices elsewhere before acting.'); el.hidden = false; }
   });
 
@@ -1744,6 +1748,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   const macroMeta = () => (dash.data('outlook_summary').meta || {}).macro_bottom || {};
   const creditText = (m) => (m.hy_spread != null ? `history split by the Baa corporate spread (${m.credit_state_baa || '—'} at ${d3.format('.2f')(m.credit_spread)}); the high-yield spread is ${d3.format('.2f')(m.hy_spread)}% on ${d3.utcFormat('%b %-d')(new Date(m.hy_date + 'T00:00:00Z'))}${m.hy_chg_5obs != null ? ` (${m.hy_chg_5obs >= 0 ? '+' : ''}${d3.format('.2f')(m.hy_chg_5obs)} in 5 readings)` : ''}, so credit reads ${m.credit_state}` : `${m.credit_state || 'similar'} credit (Baa spread)`);
   // The same credit reading as one plain sentence, so the sell-off history lines need no nested brackets.
+  // The same sell-offs counted once each (days inside one sell-off overlap), next to the day-weighted figures.
+  const onceTxt = (m) => (m && m.ep_count ? ` Counting each of the ${m.ep_count} sell-offs since 1990 once: a further ${P().pct(m.ep_extra_median_pct)} at the median, and the low came within 5 trading days in ${m.ep_low_within_5d} of them.` : '');
   const creditSentence = (m) => (m.hy_spread != null ? `Credit: the Baa corporate spread is ${m.credit_state_baa || '—'} at ${d3.format('.2f')(m.credit_spread)} (past sell-offs are split on it), and the high-yield spread is ${d3.format('.2f')(m.hy_spread)}% on ${d3.utcFormat('%b %-d')(new Date(m.hy_date + 'T00:00:00Z'))}${m.hy_chg_5obs != null ? `, ${m.hy_chg_5obs >= 0 ? 'up' : 'down'} ${d3.format('.2f')(Math.abs(m.hy_chg_5obs))} in 5 readings` : ''}, so credit reads ${m.credit_state}.` : `Credit: ${m.credit_state || 'similar'} (Baa spread).`);
   dash.draw('olcone', (el) => {
     el.replaceChildren(); el.hidden = true; const r = cur(); const lv = r && r.leveraged; if (!lv) return; el.hidden = false; const ft = lv.flat_test || {};
@@ -1754,7 +1760,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const r = cur(), m = macroMeta(); el.replaceChildren(); if (!r) { el.textContent = '—'; return; }
     const z = (r.bottom_zones || []).find((x) => x.role === 'main'), p = mk('p', 'mline'), b = mk('b'); b.textContent = 'Read: ';
     let txt = '';
-    if (m.base_extra_pct != null) txt += `${bigNow() ? 'if this sell-off behaves like past ones' : 'if the dip deepens into a big sell-off and behaves like past ones'} (VIX 30+, S&P 8–20% off its high), the S&P fell a further ${P().pct(m.base_extra_pct)} at the median (${P().pct(m.stress_extra_pct)} in a bad 1-in-10 case), usually bottoming within ${m.days_to_low_median} trading days. `;
+    if (m.base_extra_pct != null) txt += `${bigNow() ? 'if this sell-off behaves like past ones' : 'if the dip deepens into a big sell-off and behaves like past ones'} (VIX 30+, S&P 8–20% off its high), the S&P fell a further ${P().pct(m.base_extra_pct)} at the median (${P().pct(m.stress_extra_pct)} in a bad 1-in-10 case), usually bottoming within ${m.days_to_low_median} trading days.${onceTxt(m)} `;
     if (r.leveraged && r.leveraged.u_macro_base) txt += `On ${r.leveraged.underlying} that is about ${fmtp(r.leveraged.u_macro_base)}, or ${fmtp(r.leveraged.u_macro_stress)} in the bad case; for ${r.symbol} roughly ${fmtp(r.macro_base_level)} and ${fmtp(r.macro_stress_level)} (one-session estimates, recalculated daily). `;
     else if (r.macro_base_level != null) txt += `Scaled to ${r.symbol} (5-year beta ${d3.format('.2f')(r.beta)}), that is about ${fmtp(r.macro_base_level)}, or ${fmtp(r.macro_stress_level)} in the bad case. `;
     if (z && r.leveraged) txt += `The main support zone is ${r.leveraged.underlying} ${fmtp(z.u_lo)}–${fmtp(z.u_hi)} (${z.score} kinds of evidence on ${r.leveraged.underlying}), about ${fmtp(z.lo)}–${fmtp(z.hi)} for ${r.symbol}. Zones from ${r.symbol}'s own past prices are not used: daily resets make them drift.`;
@@ -2012,7 +2018,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const lead = m.sectors[0], lag = m.sectors[m.sectors.length - 1];
     const lines = [
       main ? ['Where it may bottom:', `the main zone is ${d3.format(',')(main.lo)}–${d3.format(',')(main.hi)} (${main.score} kinds of evidence: ${main.methods.join(', ').toLowerCase()})` + (deep ? `; the deeper zone is ${d3.format(',')(deep.lo)}–${d3.format(',')(deep.hi)}.` : '.')] : null,
-      mm.base_extra_pct != null ? ['History says:', `${bigNow() ? 'in past sell-offs like this' : `today's dip is milder than a big sell-off (VIX 30+, S&P 8–20% off its high); in past big ones`}, the S&P fell a further ${sgn(mm.base_extra_pct)} at the median and ${sgn(mm.stress_extra_pct)} in a 1-in-10 case, with lows typically within ${mm.days_to_low_median} trading days. ${creditSentence(mm)}`] : null,
+      mm.base_extra_pct != null ? ['History says:', `${bigNow() ? 'in past sell-offs like this' : `today's dip is milder than a big sell-off (VIX 30+, S&P 8–20% off its high); in past big ones`}, the S&P fell a further ${sgn(mm.base_extra_pct)} at the median and ${sgn(mm.stress_extra_pct)} in a 1-in-10 case, with lows typically within ${mm.days_to_low_median} trading days.${onceTxt(mm)} ${creditSentence(mm)}`] : null,
     ].filter(Boolean);
     lines.forEach(([k, v]) => { const p = mk('p', 'mline'); const b = mk('b'); b.textContent = k; p.append(b, ' ' + v); el.appendChild(p); });
     const a = mk('button', 'linkbtn'); a.type = 'button'; a.textContent = 'Open the S&P bottom map (SPY) →'; a.onclick = () => goTo('SPY'); el.appendChild(a);
@@ -2242,7 +2248,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const hot = h.gauges.filter((g) => g.stress_pct >= 80).map((g) => g.label.replace(/ \(.*\)/, '')), calm = h.gauges.filter((g) => g.stress_pct < 20).map((g) => g.label.replace(/ \(.*\)/, ''));
     const b = mk('b'); b.textContent = 'Read: ';
     el.append(b, `${hot.length} of ${h.gauges.length} gauges in high stress` + (calm.length ? `; ${calm.map((x) => (/^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x)).join(', ')} calm. ` : '. ') +
-      (best ? `Closest past setup (${best.episodes} episodes): S&P median ${sgn(best.fwd3m_median)} in 3 mo, ${sgn(best.fwd12m_median)} in 12 mo, vs ${sgn(base.fwd3m_median)} and ${sgn(base.fwd12m_median)} normally. Wide ranges, few independent episodes.` : ''));
+      (best ? `Closest past setup (${best.episodes} episodes): S&P median ${sgn(best.fwd3m_median)} in 3 mo, ${sgn(best.fwd12m_median)} in 12 mo, vs ${sgn(base.fwd3m_median)} and ${sgn(base.fwd12m_median)} normally. Wide ranges, few independent episodes.` + (best.ep_fwd12m_of ? ` Counting each independent cluster once (no overlapping years): ${sgn(best.ep_fwd12m_median)} in 12 mo, higher after ${best.ep_fwd12m_pos} of ${best.ep_fwd12m_of}.` : '') : ''));
   });
   dash.draw('mhgauges', (tb) => {
     tb.replaceChildren(); const h = MH(); if (!h) return; const base = h.setups[0];
@@ -2267,7 +2273,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       const r = body.insertRow(); if (x.today_fits && !x.setup.startsWith('All')) r.className = 'now';
       const isBase = x.setup.startsWith('All'); const vals = [x.setup, x.today_fits ? 'Yes' : '—', isBase ? '—' : String(x.episodes), sgn(x.fwd1m_median), sgn(x.fwd3m_median), sgn(x.fwd3m_p10), sgn(x.fwd12m_median), x.fwd12m_pos_pct == null ? '—' : x.fwd12m_pos_pct + '%', sgn(x.fwd12m_worst)];
       vals.forEach((v, i) => { const c = r.insertCell(); c.textContent = v; if (i < 2) c.className = 'l'; if (i === 0 && !isBase && x.recent_starts) { const m = mk('span', 'm'); m.textContent = 'Recent starts: ' + x.recent_starts; c.appendChild(m); } if ([3, 4, 5, 6, 8].includes(i)) c.className = P().cls([0, 0, 0, x.fwd1m_median, x.fwd3m_median, x.fwd3m_p10, x.fwd12m_median, 0, x.fwd12m_worst][i]);
-        if (i === 2 && few(x.episodes) && !x.setup.startsWith('All')) { const f = mk('span', 'few'); f.textContent = few(x.episodes); c.appendChild(f); } });
+        if (i === 2 && few(x.episodes) && !x.setup.startsWith('All')) { const f = mk('span', 'few'); f.textContent = few(x.episodes); c.appendChild(f); }
+        if (i === 6 && !isBase && x.ep_fwd12m_of) { const m = mk('span', 'm'); m.textContent = `each cluster once: ${sgn(x.ep_fwd12m_median)}, ${x.ep_fwd12m_pos} of ${x.ep_fwd12m_of} higher`; c.appendChild(m); } });
     });
   });
   /* ---------- shared line-chart helpers ---------- */
@@ -2872,7 +2879,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       const money = sc.slice(3).reduce((a, x) => a + x.headwind, 0), moneyN = sc.slice(3).reduce((a, x) => a + x.tailwind + x.neutral + x.headwind, 0);
       line('Macro', o.lean === 'mixed' ? 'warn' : leanCls(o.lean), `Economy: ${econ} of ${econN} signals good for stocks. Cost of money: ${money} of ${moneyN} signals bad for stocks. ${((mr.regime_now || '').split(':')[1] || '').trim().replace(/^./, (c) => c.toUpperCase())}.`, '#regime'); }
     if (mm.base_extra_pct != null) { const z = (m.spx_zones || []).find((x) => x.role === 'main');
-      line('History', 'warn', (bigNow() ? 'Past sell-offs like this' : `Today's dip is milder than a big sell-off (VIX 30+, S&P 8–20% off its high). Big ones`) + ` fell a further ${sgn(mm.base_extra_pct)} at the median (${sgn(mm.stress_extra_pct)} in a 1-in-10 case), lows within about ${mm.days_to_low_median} trading days` + (z ? `; nearest S&P support ${d3.format(',')(z.lo)}–${d3.format(',')(z.hi)}.` : '.'), '#market'); }
+      line('History', 'warn', (bigNow() ? 'Past sell-offs like this' : `Today's dip is milder than a big sell-off (VIX 30+, S&P 8–20% off its high). Big ones`) + ` fell a further ${sgn(mm.base_extra_pct)} at the median (${sgn(mm.stress_extra_pct)} in a 1-in-10 case), lows within about ${mm.days_to_low_median} trading days` + (z ? `; nearest S&P support ${d3.format(',')(z.lo)}–${d3.format(',')(z.hi)}.` : '.') + onceTxt(mm), '#market'); }
     const lead = m.sectors && m.sectors[0], lag = m.sectors && m.sectors[m.sectors.length - 1], after = (m.sectors_after || [])[0];
     if (lead && lag) line('Rotation', 'warn', `Defensive: ${lead.name.toLowerCase()} ${sgn(lead.ret_1m)} vs ${lag.name.toLowerCase()} ${sgn(lag.ret_1m)} in a month` + (after ? `; after past sell-offs, ${after.name.toLowerCase()} led the rebound (beat the S&P ${after.beat_pct}% of the time).` : '.'), '#momentum');
     const fm = ((bb && bb.factor_monitor) || m.factor_monitor || {}).factors, mo = fm && fm.find((f) => f.factor.startsWith('Momentum'));
@@ -2885,7 +2892,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       if (bits.length) line('Ahead', tn && tn.flips ? 'warn' : 'muted', bits.join('; ').replace(/^./, (c) => c.toUpperCase()) + '.', '#ahead'); }
     const stt = ST(); if (stt) { const cs = contenders(stt), pv = stt.provisional;
       if (cs.length && dailyNow(stt, cs[0])) { const x = cs[0], c = dailyNow(stt, x);
-        line('Strategy', c.in_fund !== c.signal_in ? 'warn' : 'muted', `${x.beats_spy ? 'Beat SPY in every test' : 'Closest to beating SPY'}: ${x.name}, ${P().pct(x.vs_spy.cagr_pct)} a year vs ${P().pct(x.vs_spy.spy_cagr_pct)} since ${x.vs_spy.from.slice(0, 4)} (worst drop ${P().pct(x.vs_spy.max_dd_pct, 0)}). Now: ${dailyHold(stt, x)}; ${c.symbol} is ${d3.format('.1f')(Math.abs(c.gap_pct))}% ${c.gap_pct >= 0 ? 'above' : 'below'} its 200-day line (${fx(c.line)}).`, '#strategy'); }
+        line('Strategy', c.in_fund !== c.signal_in ? 'warn' : 'muted', `${x.beats_spy ? 'Beat SPY in every test' : 'Closest to beating SPY'}: ${x.name}, ${P().pct(x.vs_spy.cagr_pct)} a year vs ${P().pct(x.vs_spy.spy_cagr_pct)} since ${x.vs_spy.from.slice(0, 4)} (worst drop ${P().pct(x.vs_spy.max_dd_pct, 0)}${x.vs_spy.return_per_vol != null ? `; return per unit of risk ${d3.format('.2f')(x.vs_spy.return_per_vol)} vs SPY's ${d3.format('.2f')(x.vs_spy.spy_return_per_vol)}` : ''}). Now: ${dailyHold(stt, x)}; ${c.symbol} is ${d3.format('.1f')(Math.abs(c.gap_pct))}% ${c.gap_pct >= 0 ? 'above' : 'below'} its 200-day line (${fx(c.line)}).`, '#strategy'); }
       else if (cs.length) { const x = cs[0], pw = pv && pv.holdings[x.key], ch = pw && !sameHold(pw, x.holdings);
         line('Strategy', ch ? 'warn' : 'muted', `Closest to beating SPY: ${x.name}, ${P().pct(x.vs_spy.cagr_pct)} a year vs ${P().pct(x.vs_spy.spy_cagr_pct)} since ${x.vs_spy.from.slice(0, 4)}, passing ${nPassed(x)} of ${nTests(x)} tests. It holds ${stHold(x.holdings, stt.names)} for ${monthAfter(stt.decided_at)}` + (pw ? (ch ? `; at the ${dShort(pv.asof)} close it would switch to ${stHold(pw, stt.names)} at the ${dShort(stt.next_decision)} decision.` : '; no change expected at the month-end.') : '.'), '#strategy'); } }
     { // TQQQ at a glance: where it stands, and what the tested daily rule holds (description, not a signal to act on).
@@ -3063,7 +3070,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const tile = mk('div', 'tile pricecheck'), lab = mk('span', 'sub'), big = mk('span', 'big'), why = mk('span');
     if (r.symbol === 'TQQQ') { const e = EN(); if (!e || !e.now || !e.now.zone) return; const n = e.now, low = n.zone === 'Very low' || n.zone === 'Low';
       lab.textContent = 'Is now a good price to buy TQQQ?'; big.textContent = low ? `By its own history, yes: a ${n.zone.toLowerCase()} price` : n.zone === 'Middle' ? 'About average for its history' : 'No: near its high';
-      why.textContent = `Further below its high on only ${n.real_days_deeper_pct}% of days since 2010. `; const a = mk('a'); a.href = '#tqbuy'; a.textContent = 'Full TQQQ price check →'; why.appendChild(a);
+      why.textContent = `Further below its high on only ${n.real_days_deeper_pct}% of days since 2010.${enOnce(e)} `; const a = mk('a'); a.href = '#tqbuy'; a.textContent = 'Full TQQQ price check →'; why.appendChild(a);
       tile.classList.add(low ? 'good' : n.zone === 'Middle' ? 'mid' : 'bad'); tile.append(lab, big, why); el.appendChild(tile); return; }
     const h = hist(r.symbol); if (h.status !== 'ok') return; const W = h.raw.weeks, ci = h.raw.cols.indexOf('close'); if (!W || W.length < 104) return;
     const lq = liveQ(r.symbol), px = lq ? lq.price : r.price, cl = W.map((w) => w[ci]);

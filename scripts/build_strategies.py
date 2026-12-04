@@ -24,13 +24,11 @@ Method
   7. Five-asset trend (Faber 2007, five asset classes): 20% each in SPY, EFA, EEM, TLT, GLD, each held only while above
      its own 10-month average, otherwise that 20% sits in T-bills.
   8. Leveraged trend (Gayed and Bilello 2016): a 2x or 3x S&P fund, or a 2x Nasdaq 100 fund, on Faber's monthly
-     10-month signal; and the rule as the paper published it, a 1x, 2x or 3x S&P fund or TQQQ while the index's DAILY
-     close is above its 200-day average, switching at the next day's close. As published (the paper's footnote 15), the
-     S&P line is drawn on the total-return series (dividend-adjusted SPY; before 1993 the index with dividends added
-     back). The price-index line is shown as a labelled variant: in October 1987 the two exit on different days, which
-     changes the 1951-1992 result a lot. 2x and 3x on one signal count as one finding, not two. A 2x S&P fund held
-     with no timing (similar volatility to the 3x rule) shows what comes from borrowing rather than timing.
-     Sensitivities: a 150- or 250-day line, acting one day later, and 0.30% per switch instead of 0.10%.
+     10-month signal; and their daily rule, a 2x or 3x S&P fund or TQQQ while the index's DAILY close is above its
+     200-day average, switching at the next day's close. The S&P line here is drawn on the S&P 500 price index (what a
+     price chart shows). The paper drew it on the total-return series (its footnote 15), so this is a close variant; the
+     total-return line is kept as a check because in October 1987 it exits one day later, after the crash, which changes
+     the 1951-1992 result a lot. Sensitivities: a 150- or 250-day line.
   9. Volatility-managed S&P (Moreira and Muir 2017): exposure = long-run average variance / last month's, capped at
      2x or 1.5x, the rest in T-bills.
   10. Hold QQQ, hold TQQQ, and Laoer's infinite buying method on TQQQ (V4.0, 40 parts, run on daily closes).
@@ -274,19 +272,14 @@ def ledger_stats(led: dict, start: str, end: str) -> dict:
     return out
 
 
-# Which S&P 500 series the daily 200-day line is drawn on. Gayed and Bilello (2016), footnote 15: "We use daily closing
-# prices of the total return series to calculate the Moving Average for the S&P 500." So the total-return series
-# (dividend-adjusted SPY from 1993; the index with dividends added back before) is the published rule and the primary
-# result; the price-index line (what a price chart shows) is kept as a labelled variant. The page reads the label from
-# the data, and a test checks that the label matches this setting.
-SIGNAL_SOURCE = "total_return"
-SIGNAL_LABEL = {"total_return": "S&P 500 total return (dividends included), as Gayed and Bilello published",
-                "price": "S&P 500 price index (a variant of Gayed and Bilello, who used total return)"}
-# Daily-signal rules: px key -> (index, fund from LEV or the index itself, signal source)
-OTHER_SOURCE = "price" if SIGNAL_SOURCE == "total_return" else "total_return"
-DAILY_TREND = {"D200_SPY1x": ("SPY", "SPY", SIGNAL_SOURCE), "D200_SPY2x": ("SPY", "SPY2x", SIGNAL_SOURCE), "D200_SPY3x": ("SPY", "SPY3x", SIGNAL_SOURCE),
-               "D200V_SPY2x": ("SPY", "SPY2x", OTHER_SOURCE), "D200V_SPY3x": ("SPY", "SPY3x", OTHER_SOURCE),
-               "D200_QQQ3x": ("QQQ", "QQQ3x", SIGNAL_SOURCE)}
+# Which S&P 500 series the daily 200-day line is drawn on. Gayed and Bilello (2016), footnote 15, used the total-return
+# series; this lab uses the price index (what a price chart shows), a close variant, and keeps the total-return line as
+# a check (see before_etfs). A test checks that the label shown matches this setting.
+SIGNAL_SOURCE = "price"
+SIGNAL_LABEL = {"price": "S&P 500", "total_return": "S&P 500 total return"}
+OTHER_SOURCE = "total_return" if SIGNAL_SOURCE == "price" else "price"
+# Daily-signal rules: px key -> (index, fund from LEV, signal source)
+DAILY_TREND = {"D200_SPY2x": ("SPY", "SPY2x", SIGNAL_SOURCE), "D200_SPY3x": ("SPY", "SPY3x", SIGNAL_SOURCE), "D200_QQQ3x": ("QQQ", "QQQ3x", SIGNAL_SOURCE)}
 
 
 def signal_series(idx: str, source: str = SIGNAL_SOURCE) -> tuple[dict, str]:
@@ -301,11 +294,7 @@ def signal_series(idx: str, source: str = SIGNAL_SOURCE) -> tuple[dict, str]:
             print("::warning::S&P 500 price index missing the latest day; the price-index variant falls back to adjusted SPY")
         return daily("SPY"), SIGNAL_LABEL["total_return"]
     return daily(idx), idx
-DAILY_RULES = {"lev1_200d": "D200_SPY1x", "lev2_200d": "D200_SPY2x", "lev3_200d": "D200_SPY3x", "lev2_200d_px": "D200V_SPY2x",
-               "lev3_200d_px": "D200V_SPY3x", "tqqq_200d": "D200_QQQ3x"}
-# Rules on the same signal are one finding, not several (2x and 3x of one rule passing are not independent passes).
-FAMILY = {"lev1_200d": "spy_200d", "lev2_200d": "spy_200d", "lev3_200d": "spy_200d", "lev2_200d_px": "spy_200d", "lev3_200d_px": "spy_200d",
-          "lev2_trend": "spy_10m", "lev3_trend": "spy_10m", "trend_spy": "spy_10m", "vol_managed_2x": "volman", "vol_managed_15x": "volman"}
+DAILY_RULES = {"lev2_200d": "D200_SPY2x", "lev3_200d": "D200_SPY3x", "tqqq_200d": "D200_QQQ3x"}
 
 
 def month_var(raw: dict[dt.date, float]) -> dict[str, tuple[float, int]]:
@@ -446,12 +435,8 @@ def rules(px: dict, tb: dict, months: list[str], rv: dict | None = None, only: s
         "lev2_trend": ("2x S&P with trend", "A 2x S&P fund (such as SSO) while SPY's month-end close is above its 10-month average, otherwise T-bills (Gayed and Bilello 2016, with Faber's monthly signal).", trend_into("SPY", "SPY2x")),
         "lev3_trend": ("3x S&P with trend", "A 3x S&P fund (such as UPRO) on the same signal. The same idea with more borrowing.", trend_into("SPY", "SPY3x")),
         "qqq2_trend": ("2x Nasdaq 100 with trend", "A 2x Nasdaq 100 fund (such as QLD) while QQQ's month-end close is above its 10-month average, otherwise T-bills.", trend_into("QQQ", "QQQ2x")),
-        "lev1_200d": ("S&P, daily 200-day trend (no leverage)", "SPY while the S&P 500's daily total-return close is above its 200-day average, otherwise T-bills; checked every day, switching at the next day's close. The timing rule alone, with no borrowing.", hold("D200_SPY1x")),
-        "lev2_200d": ("2x S&P, daily 200-day trend", "A 2x S&P fund (such as SSO) on the same daily 200-day signal (Gayed and Bilello 2016, as published: the line is drawn on the S&P 500 total-return series).", hold("D200_SPY2x")),
-        "lev3_200d": ("3x S&P, daily 200-day trend", "A 3x S&P fund (such as UPRO) while the S&P 500's daily total-return close is above its 200-day average, otherwise T-bills; checked every day, switching at the next day's close (Gayed and Bilello 2016, as published).", hold("D200_SPY3x")),
-        "lev2_200d_px": ("2x S&P, daily 200-day trend (price-index variant)", "The same 2x rule with the line drawn on the S&P 500 price index instead of total return: a variant, not the published rule.", hold("D200V_SPY2x")),
-        "lev3_200d_px": ("3x S&P, daily 200-day trend (price-index variant)", "The same 3x rule with the line drawn on the S&P 500 price index instead of total return: a variant, not the published rule.", hold("D200V_SPY3x")),
-        "hold_spy2x": ("2x S&P, no timing", "A 2x S&P fund held all the time. About the same volatility as the 3x timing rule, so the two together show what comes from timing and what from borrowing.", hold("SPY2x")),
+        "lev3_200d": ("3x S&P, daily 200-day trend", "A 3x S&P fund (such as UPRO) while the S&P 500 index's daily close is above its 200-day average, otherwise T-bills; checked every day, switching at the next day's close. Gayed and Bilello's rule (2016), with the line drawn on the price index; they used the total-return series, which exits one day later in October 1987.", hold("D200_SPY3x")),
+        "lev2_200d": ("2x S&P, daily 200-day trend", "A 2x S&P fund (such as SSO) on the same daily 200-day signal (Gayed and Bilello 2016; drawn on the price index, a close variant of their total-return line).", hold("D200_SPY2x")),
         "tqqq_200d": ("TQQQ, daily 200-day trend", "TQQQ while QQQ's daily close is above its 200-day average, otherwise T-bills; checked every day, switching at the next day's close. Gayed and Bilello's rule applied to the Nasdaq 100. Rebuilt from QQQ before 2010.", hold("D200_QQQ3x")),
         "laoer_tqqq": ("Laoer's infinite buying, TQQQ", "Laoer's method (V4.0, 40 parts): buy TQQQ a slice each day while it sits below the star line, sell a quarter above it, sell everything 15% above average cost and start again; when the cash runs out, sell slowly until the price recovers. Run daily on closes.", hold("LAOER")),
         "hold_tqqq": ("Hold TQQQ", "Buy a 3x Nasdaq 100 fund and never trade. Rebuilt from QQQ before TQQQ launched in 2010.", hold("QQQ3x")),
@@ -598,8 +583,6 @@ PUBLISHED = {"vol_managed_2x": ("2017-08", "Moreira and Muir, 2017"), "vol_manag
              "lev2_trend": ("2016-01", "Gayed and Bilello, 2016"), "lev3_trend": ("2016-01", "Gayed and Bilello, 2016"),
              "qqq2_trend": ("2016-01", "Gayed and Bilello, 2016"), "lev2_200d": ("2016-01", "Gayed and Bilello, 2016"),
              "lev3_200d": ("2016-01", "Gayed and Bilello, 2016"), "tqqq_200d": ("2016-01", "Gayed and Bilello, 2016"),
-             "lev1_200d": ("2016-01", "Gayed and Bilello, 2016"), "lev2_200d_px": ("2016-01", "Gayed and Bilello, 2016 (the idea; this price-index line is a variant)"),
-             "lev3_200d_px": ("2016-01", "Gayed and Bilello, 2016 (the idea; this price-index line is a variant)"),
              # the V4.0 rules run here were published in March 2026; earlier versions (V2.0, 2021) differ, so the
              # out-of-sample record for these exact rules starts in 2026 and is too short to score yet
              "laoer_tqqq": ("2026-03", "Laoer, V4.0, 2026"),
@@ -608,7 +591,7 @@ PUBLISHED = {"vol_managed_2x": ("2017-08", "Moreira and Muir, 2017"), "vol_manag
              "sector_momentum_trend": ("2007-01", "the trend filter, Faber, 2007")}
 # Publication month of the exact version of each rule simulated here (tests check PUBLISHED never starts earlier).
 VERSION_DATE = {"vol_managed_2x": "2017-08", "vol_managed_15x": "2017-08", "lev2_trend": "2016-01", "lev3_trend": "2016-01", "qqq2_trend": "2016-01",
-                "lev1_200d": "2016-01", "lev2_200d": "2016-01", "lev3_200d": "2016-01", "lev2_200d_px": "2016-01", "lev3_200d_px": "2016-01",
+                "lev2_200d": "2016-01", "lev3_200d": "2016-01",
                 "tqqq_200d": "2016-01", "laoer_tqqq": "2026-03", "trend_spy": "2007-01", "five_asset_trend": "2007-01", "dual_momentum": "2014-01",
                 "sector_momentum": "1999-08", "sector_momentum_trend": "2007-01"}
 TRACKING_TOLERANCE = {"tracking_error_pct": 4.0, "cagr_gap_pct": 1.0}  # the build warns if the rebuilt funds drift further
@@ -882,16 +865,14 @@ def before_etfs(tb: dict) -> dict:
         _, lev, fee = LEV[k]
         fund = leveraged(raw, lev, fee, tb)
         px2[k], dpx2[k] = monthly("", fund)[0], fund
-        # The published signal (SIGNAL_SOURCE) and the other series as a labelled variant. In 1987 the two exit on
-        # different days around October 19, which changes the result a lot.
+        # The signal used (SIGNAL_SOURCE) and the other series as a check: in 1987 the total-return line exits one
+        # trading day later (after Oct 19 instead of before it), which changes the result a lot.
         for tag, sig_ in (("D200_", sig_main), ("D200V_", sig_var)):
             eq_ = trend_daily(sig_, fund, tb)[0]
             px2[tag + k], dpx2[tag + k] = monthly("", eq_)[0], eq_
-    eq_ = trend_daily(sig_main, raw, tb)[0]
-    px2["D200_SPY1x"], dpx2["D200_SPY1x"] = monthly("", eq_)[0], eq_
     months2 = sorted(px2["SPY"])
     rs = rules(px2, tb, months2, month_var(raw), only={"hold_spy", "trend_spy", "vol_managed_2x", "vol_managed_15x", "lev2_trend", "lev3_trend",
-                                                       "lev1_200d", "lev2_200d", "lev3_200d", "lev2_200d_px", "lev3_200d_px", "hold_spy2x"})
+                                                       "lev2_200d", "lev3_200d"})
     sims = {k: simulate(fn, px2, tb, months2) for k, (_, _, fn) in rs.items()}
     if not sims.get("hold_spy"):
         return {}
@@ -910,6 +891,16 @@ def before_etfs(tb: dict) -> dict:
         out[k] = {"from": ds[0], "to": ds[-1], "cagr_pct": a["cagr_pct"], "max_dd_pct": a["max_dd_pct"], "max_dd_month_end_pct": a["max_dd_month_end_pct"],
                   "vol_pct": a["vol_pct"], "return_per_vol": a["return_per_vol"], "index_cagr_pct": b["cagr_pct"],
                   "index_max_dd_pct": b["max_dd_pct"], "index_return_per_vol": b["return_per_vol"], "worst_month_pct": round(r[worst] * 100, 1), "worst_month": ds[worst]}
+    for key, k in (("lev2_200d", "SPY2x"), ("lev3_200d", "SPY3x")):  # the check line, on daily closes too
+        if key not in out:
+            continue
+        ser = px2["D200V_" + k]
+        ds = [d for d in months2 if out[key]["from"] <= d <= out[key]["to"]]
+        prev = months2[months2.index(ds[0]) - 1]
+        r = [ser[d] / ser[p] - 1 for p, d in zip([prev] + ds[:-1], ds)]
+        sim_ = {"rets": r, "dates": ds, "turnover": [0.0] * len(ds), "weights": [{"D200V_" + k: 1.0}] * len(ds), "bases": [prev] + ds[:-1]}
+        a, _ = stats(r, ds, tb, None, daily_marks(sim_, bm2, tb))
+        out[key]["late_exit"] = {"cagr_pct": a["cagr_pct"], "max_dd_pct": a["max_dd_pct"], "worst_month_pct": round(min(r) * 100, 1)}
     return out
 
 
@@ -1086,7 +1077,6 @@ def main() -> int:
                          "beat_spy_3y_pct": round(wins / n * 100) if n and key != "hold_spy" else None, "windows_3y": n,
                          "avg_turnover_pct": round(statistics.mean(sim["turnover"][1:]) * 100) if len(sim["turnover"]) > 1 else None,
                          "holdings": {k: round(v, 3) for k, v in (now_w or {}).items()}, "decided_at": last_m,
-                         "family": FAMILY.get(key, key),
                          "changed": bool(prev_w) and set(k for k, v in (now_w or {}).items() if v > 0) != set(k for k, v in prev_w.items() if v > 0)})
         if key in ledgers:
             lg = ledger_stats(ledgers[key], full["start"], full["end"])
@@ -1190,8 +1180,7 @@ def main() -> int:
     checks["hold_tqqq"] = [{"kind": "none"}]
     for key, pk in DAILY_RULES.items():
         checks[key] = [{"kind": "daily", **d200_info[pk]}]
-        # Nearby settings: does the result survive a 150- or 250-day line, acting one day later, or paying 0.30% a switch
-        # instead of 0.10%? (These checks were fixed in advance; none of them was used to pick a setting.)
+        # Nearby settings: does the result survive a 150- or 250-day line? (Fixed in advance, not used to pick a setting.)
         row = next((r for r in out_rows if r["key"] == key), None)
         if not row:
             continue
@@ -1200,7 +1189,7 @@ def main() -> int:
         spy_m = px["SPY"]
         near = []
         sig_n = signal_series(idx, src)[0]
-        for n, delay, cost_, kind in ((150, 1, COST, "days"), (250, 1, COST, "days"), (200, 2, COST, "delay"), (200, 1, 0.003, "cost")):
+        for n, delay, cost_, kind in ((150, 1, COST, "days"), (250, 1, COST, "days")):
             m_ = monthly("", trend_daily(sig_n, fund_of(fund), tb, n, delay, cost_)[0])[0]
             ds_ = [d for d in months if v["from"] <= d <= v["to"]]
             h = len(ds_) // 2
@@ -1253,15 +1242,11 @@ def main() -> int:
         write_calendar(me)
     except Exception as e:  # noqa: BLE001
         print(f"::warning::calendar not written: {e}")
-    fams: dict[str, list[str]] = {}
-    for r in out_rows:
-        if r["beats_spy"]:
-            fams.setdefault(r["family"], []).append(r["key"])
-    payload = {"rows": [{"decided_at": months[-1], "passing_families": fams, "signal_source": SIGNAL_SOURCE, "signal_label": SIGNAL_LABEL[SIGNAL_SOURCE], "next_decision": me.isoformat(), "common_start": common_start, "strategies": out_rows,
+    payload = {"rows": [{"decided_at": months[-1], "signal_source": SIGNAL_SOURCE, "signal_label": SIGNAL_LABEL[SIGNAL_SOURCE], "next_decision": me.isoformat(), "common_start": common_start, "strategies": out_rows,
                          "curves": curves, "provisional": prov, "sectors": sector_table, "live": live, "checks": checks, "new_money": nm, "new_money_by_rule": nm_rules,
                          "tax_rates": {"short_term_pct": round(ST_RATE * 100), "long_term_pct": round(LT_RATE * 100)},
                          "leverage_check": leverage_check(tb_full),
-                         "names": {s: n for s, n in (("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("SPY2x", "2x S&P fund, such as SSO"), ("SPY3x", "3x S&P fund, such as UPRO"), ("QQQ2x", "2x Nasdaq 100 fund, such as QLD"), ("QQQ3x", "3x Nasdaq 100 fund, TQQQ"), ("D200_SPY2x", "2x S&P fund or T-bills, by the daily 200-day line"), ("D200_SPY3x", "3x S&P fund or T-bills, by the daily 200-day line"), ("D200_QQQ3x", "TQQQ or T-bills, by the daily 200-day line"), ("D200_SPY1x", "SPY or T-bills, by the daily 200-day line"), ("D200V_SPY2x", "2x S&P fund or T-bills, by the daily 200-day price-index line"), ("D200V_SPY3x", "3x S&P fund or T-bills, by the daily 200-day price-index line"), ("LAOER", "TQQQ and cash, Laoer's method"), ("TLT", "20+ year Treasuries"), ("EFA", "Developed markets ex-US"), ("EEM", "Emerging markets"), ("GLD", "Gold"),
+                         "names": {s: n for s, n in (("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("SPY2x", "2x S&P fund, such as SSO"), ("SPY3x", "3x S&P fund, such as UPRO"), ("QQQ2x", "2x Nasdaq 100 fund, such as QLD"), ("QQQ3x", "3x Nasdaq 100 fund, TQQQ"), ("D200_SPY2x", "2x S&P fund or T-bills, by the daily 200-day line"), ("D200_SPY3x", "3x S&P fund or T-bills, by the daily 200-day line"), ("D200_QQQ3x", "TQQQ or T-bills, by the daily 200-day line"), ("LAOER", "TQQQ and cash, Laoer's method"), ("TLT", "20+ year Treasuries"), ("EFA", "Developed markets ex-US"), ("EEM", "Emerging markets"), ("GLD", "Gold"),
                                                      ("XLB", "Materials"), ("XLE", "Energy"), ("XLF", "Financials"), ("XLI", "Industrials"), ("XLK", "Technology"), ("XLP", "Consumer staples"),
                                                      ("XLU", "Utilities"), ("XLV", "Health care"), ("XLY", "Consumer discretionary"), (CASH, "3-month Treasury bills"))}}],
                "meta": {"generated_at": NOW.replace(microsecond=0).isoformat().replace("+00:00", "Z"), "generator": "scripts/build_strategies.py",

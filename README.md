@@ -93,6 +93,16 @@ The "Data sources and freshness" panel at the top of the page shows the age of e
 - Dates are New York dates: builders that stamp "today" use America/New_York, since the evening refresh runs after midnight UTC. The "what moved" attribution must end on the latest close or validation fails.
 - Reliability: each refresh step has a time limit; the analyst step works through the stalest names first within a 9-minute budget and stops early if Nasdaq is not answering, keeping earlier values.
 
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v      # corrected statistics on frozen fixtures (data to 2026-12-03); no network
+npm ci && node scripts/page_test.mjs [url]     # the page in a browser (pinned versions in package-lock.json)
+python3 scripts/validate_data.py --as-of 2026-12-04T01:00Z   # validators and health_check.py accept --as-of
+```
+
+Every refresh step runs through `scripts/run_step.py`, which records its last attempt and success in `data/build_status.json`; if a step fails while an older copy is still published, the health check reports it and the page shows a warning.
+
 ## Update the data
 
 ```bash

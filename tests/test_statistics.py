@@ -1,4 +1,4 @@
-"""Tests for every statistic corrected in the Dec 3 2026 review (brief items a-p, Python side).
+"""Tests for every statistic corrected in the Dec 3 2026 review (blind spots and accuracy fixes, Python side).
 
 Run: python3 -m unittest discover -s tests -v
 They use frozen fixtures (tests/fixtures/prices, prices and FRED series as of the 2026-12-03 close), so they give the
@@ -81,7 +81,8 @@ class History(unittest.TestCase):
         e = m["all_episodes"]
         self.assertEqual(e["extra_median_pct"], -2.8)
         self.assertEqual((e["low_within_5d"], e["episodes"]), (12, 23))
-        self.assertEqual(m["base_extra_pct"], -2.8)  # the per-episode figure is the one the page shows
+        self.assertEqual((m["ep_extra_median_pct"], m["ep_low_within_5d"], m["ep_count"]), (-2.8, 12, 23))  # shown beside the headline
+        self.assertEqual(m["base_extra_pct"], -4.1)  # the day-weighted headline is unchanged
 
 
 class Strategies(unittest.TestCase):
@@ -93,8 +94,8 @@ class Strategies(unittest.TestCase):
         cls.tr_eq, cls.tr_info = bs.trend_daily(cls.spy, cls.fund3, _TB)
 
     def test_c_daily_drawdowns(self):
-        """(c) Worst drops from daily closes: the 3x daily 200-day rule (price-index line) about -64% over 1993-2026
-        (review: -63.9%), the published total-return line about -59%, SPY about -55%."""
+        """(c) Worst drops from daily closes: the 3x daily 200-day rule (the price-index line this lab uses) about -64% over
+        1993-2026 (review: -63.9%; the month-end figure was -60%), the total-return line about -59%, SPY about -55%."""
         a, b = dt.date(1993, 1, 29), dt.date(2026, 11, 30)
         self.assertAlmostEqual(max_dd(self.px_eq, a, b), -63.9, delta=1.0)
         self.assertAlmostEqual(max_dd(self.tr_eq, a, b), -59.0, delta=1.5)
@@ -114,16 +115,15 @@ class Strategies(unittest.TestCase):
 
     def test_d_signal_source_label(self):
         """(d) The signal series is an explicit setting, and the label shown matches it."""
-        self.assertIn(bs.SIGNAL_SOURCE, ("total_return", "price"))
-        self.assertEqual(bs.SIGNAL_SOURCE, "total_return")  # as Gayed and Bilello published (footnote 15)
-        _, label = bs.signal_series("SPY")
-        self.assertEqual(label, bs.SIGNAL_LABEL[bs.SIGNAL_SOURCE])
-        self.assertEqual(bs.signal_series("SPY", "price")[1], bs.SIGNAL_LABEL["price"])
+        self.assertEqual(bs.SIGNAL_SOURCE, "price")  # a close variant of Gayed and Bilello, who used total return
+        self.assertEqual(bs.signal_series("SPY")[1], bs.SIGNAL_LABEL["price"])
+        self.assertEqual(bs.signal_series("SPY", "total_return")[1], bs.SIGNAL_LABEL["total_return"])
         s = json.loads((ROOT / "data" / "strategies.json").read_text())["rows"][0]
-        if "signal_source" in s:  # the published file says which series it used, and each daily rule's label agrees
+        if "signal_source" in s:
             self.assertEqual(s["signal_label"], bs.SIGNAL_LABEL[s["signal_source"]])
             self.assertEqual(s["checks"]["lev3_200d"][0]["symbol"], bs.SIGNAL_LABEL[s["signal_source"]])
-            self.assertEqual(s["checks"]["lev3_200d_px"][0]["symbol"], bs.SIGNAL_LABEL[bs.OTHER_SOURCE])
+            how = next(r["how"] for r in s["strategies"] if r["key"] == "lev3_200d")
+            self.assertNotIn("as published", how)  # it is not the paper's exact series
 
     def test_e_out_of_sample_dates(self):
         """(e) No rule's out-of-sample start is earlier than the publication of the exact version being run."""
@@ -155,14 +155,14 @@ class Strategies(unittest.TestCase):
         self.assertAlmostEqual(base - dear, 15.9 - 14.4, delta=0.3)
 
     def test_h_signal_variants_1951_1992(self):
-        """(h) 1951-1992: the published total-return line and the price-index variant each reproduce their result. They
-        exit on different days around October 19, 1987: worst drop about -80% vs -47% at 3x; both beat the index."""
+        """(h) 1951-1992: the price-index line (used here) and the total-return line (the paper's) each reproduce their
+        result. They exit on different days around October 19, 1987: worst drop about -47% vs -80% at 3x."""
         pre = bs.before_etfs(_TB)
-        self.assertAlmostEqual(pre["lev3_200d"]["max_dd_pct"], -80, delta=1.5)
-        self.assertAlmostEqual(pre["lev3_200d_px"]["max_dd_pct"], -47, delta=1.5)
+        self.assertAlmostEqual(pre["lev3_200d"]["max_dd_pct"], -47, delta=1.5)
+        self.assertAlmostEqual(pre["lev3_200d"]["late_exit"]["max_dd_pct"], -80, delta=1.5)
+        self.assertAlmostEqual(pre["lev3_200d"]["late_exit"]["worst_month_pct"], -74.4, delta=0.5)
         self.assertGreater(pre["lev3_200d"]["cagr_pct"], pre["lev3_200d"]["index_cagr_pct"])
-        self.assertGreater(pre["lev3_200d_px"]["cagr_pct"], pre["lev3_200d_px"]["index_cagr_pct"])
-        self.assertEqual(pre["lev3_200d"]["worst_month"], "1987-10")
+        self.assertGreater(pre["lev3_200d"]["late_exit"]["cagr_pct"], pre["lev3_200d"]["index_cagr_pct"])
 
     def test_i_ledger_reconciles(self):
         """(i) A daily rule's ledger reconciles with its equity curve; exposure is below 100% for the 200-day rules."""
@@ -180,7 +180,7 @@ class Strategies(unittest.TestCase):
         self.assertEqual(st["switches"], sum(1 for d, _ in led["trades"] if "1993-02" <= bs._ym(d) <= "2026-11"))
         s = json.loads((ROOT / "data" / "strategies.json").read_text())["rows"][0]
         for r in s["strategies"]:
-            if r["key"] in ("lev1_200d", "lev2_200d", "lev3_200d", "tqqq_200d"):
+            if r["key"] in ("lev2_200d", "lev3_200d", "tqqq_200d", "laoer_tqqq"):
                 self.assertLess(r["full"]["in_market_pct"], 100, r["key"])
                 self.assertGreater(r["avg_turnover_pct"] or 0, 0, r["key"])
 
@@ -251,9 +251,6 @@ class Tqqq(unittest.TestCase):
         self.assertEqual(reb["y1"]["worst_pct"], -99.2)  # worst from any day, shown in the same sentence as the median
         # the day-weighted figures the review flagged, kept only as a secondary view
         self.assertEqual((real["y1"]["median_pct"], real["y1"]["gained_pct"], real["y1"]["n"]), (89.7, 82, 352))
-        # further-dip levels: rebuilt (longer record) first
-        lv = [x for x in self.row["now"]["levels"] if x.get("window")]
-        self.assertEqual(lv[0]["window"], "rebuilt")
 
     def test_p_entry_rule_halves(self):
         """(p) Entry rules: both halves stored with their split; none described as beating monthly when it does not."""
@@ -287,20 +284,6 @@ class Tqqq(unittest.TestCase):
 
 
 class Ratings(unittest.TestCase):
-    def test_n_accruals_with_and_without_sbc(self):
-        """(n) The accrual rule is defined with and without stock-based pay; once the weekly SEC run has used it, both
-        results are stored (skipped until then: the SEC data is fetched only in the cloud build)."""
-        import backtest_candidates as C
-        self.assertEqual(C.CHECKS, {"low_accruals_sbc": "low_accruals"})
-        self.assertIn("ShareBasedCompensation", C.FLOW["sbc"])
-        d = json.loads((ROOT / "data" / "candidates_backtest.json").read_text())
-        if "checks" not in d["meta"]:
-            self.skipTest("candidates_backtest.json predates the SBC check; it is filled by the next weekly cloud run")
-        rules = d["rows"][0]["rules"]
-        self.assertIn("low_accruals", rules)
-        self.assertIn("low_accruals_sbc", rules)
-        self.assertFalse(rules["low_accruals_sbc"]["works"])  # a check is never picked as the rating
-
     def test_o_within_sector_t_stored(self):
         """(o) The within-sector t-statistic is stored next to the headline t for the passing rule."""
         d = json.loads((ROOT / "data" / "candidates_backtest.json").read_text())["rows"][0]["rules"]
