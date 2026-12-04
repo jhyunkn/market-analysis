@@ -4,8 +4,11 @@
 Writes data/strategies.json. Standard library only. Run after scripts/build_data.py (it reads the price cache).
 
 Method
-- Every rule and setting comes from published research and was fixed before testing; nothing is tuned to this data,
-  and every candidate is shown, including the ones that lost. Decisions use month-end closes only (adjusted for
+- Every rule's settings come from published research and were fixed before testing, and every candidate is shown,
+  including the ones that lost. One model input is calibrated, not fixed in advance: the financing spread inside the
+  rebuilt leveraged funds (T-bills + 0.6%) was chosen so the model matches real UPRO and TQQQ over their lives (the
+  calibration window, targets and tracking error are published with the results). The settings were also chosen with
+  this history visible, so none of these results is fully out of sample except the record after each publication date. Decisions use month-end closes only (adjusted for
   dividends and splits) and take effect for the next month. Out of the market means 3-month T-bills (FRED TB3MS).
   Costs: 0.10% of the value traded at each rebalance.
 - Candidates
@@ -21,10 +24,13 @@ Method
   7. Five-asset trend (Faber 2007, five asset classes): 20% each in SPY, EFA, EEM, TLT, GLD, each held only while above
      its own 10-month average, otherwise that 20% sits in T-bills.
   8. Leveraged trend (Gayed and Bilello 2016): a 2x or 3x S&P fund, or a 2x Nasdaq 100 fund, on Faber's monthly
-     10-month signal; and the rule as the paper published it, a 2x or 3x S&P fund or TQQQ while the index's DAILY
-     close is above its 200-day average, switching at the next day's close. The S&P line is drawn on the S&P 500 price
-     index (as published, and as a price chart shows it), not on dividend-adjusted SPY; the dividend-adjusted line is kept
-     as a check because in October 1987 it exits one day later, after the crash, which changes the 1951-1992 result.
+     10-month signal; and the rule as the paper published it, a 1x, 2x or 3x S&P fund or TQQQ while the index's DAILY
+     close is above its 200-day average, switching at the next day's close. As published (the paper's footnote 15), the
+     S&P line is drawn on the total-return series (dividend-adjusted SPY; before 1993 the index with dividends added
+     back). The price-index line is shown as a labelled variant: in October 1987 the two exit on different days, which
+     changes the 1951-1992 result a lot. 2x and 3x on one signal count as one finding, not two. A 2x S&P fund held
+     with no timing (similar volatility to the 3x rule) shows what comes from borrowing rather than timing.
+     Sensitivities: a 150- or 250-day line, acting one day later, and 0.30% per switch instead of 0.10%.
   9. Volatility-managed S&P (Moreira and Muir 2017): exposure = long-run average variance / last month's, capped at
      2x or 1.5x, the rest in T-bills.
   10. Hold QQQ, hold TQQQ, and Laoer's infinite buying method on TQQQ (V4.0, 40 parts, run on daily closes).
@@ -32,7 +38,8 @@ Method
   and the fund's fee) and checked against real UPRO and TQQQ. Before 1993 the S&P 500 index is used with a flat
   3.5% dividend yield added back.
 - Each is scored over its whole history and separately over each half, so a rule that only worked in one era shows
-  it. Survivorship: the ETFs here all still exist; sector and index funds are little affected.
+  it. Worst drops are measured on daily closes (the month-end figure is kept beside it). Daily rules report exposure,
+  turnover, switches and costs from their own trade ledger. Survivorship: the ETFs here all still exist; sector and index funds are little affected.
 - Taxable-account view: the same rule with FIFO tax lots, gains taxed when realized (under 12 months short-term) at
   illustrative federal rates of 32% short-term and 15% long-term, losses offset and carried forward, tax paid from the
   account each year end. Dividends and interest are left out for every rule, so it isolates the tax caused by selling.
@@ -124,24 +131,27 @@ def laoer(raw: dict[dt.date, float], tb: dict, n: int = 40, star0: float = 15.0,
     cash, sh, avg, t, mode, rday = 1.0, 0.0, 0.0, 0.0, "normal", 0
     eq, hist, prev = {}, [], None
     info = {"cycles": 0, "reverse_spells": 0, "reverse_days": 0}
+    pos, turn, traded = {}, {}, 0.0  # ledger: stock share of the account at each close, and turnover each day
     last_bill = tb[max(tb)]
     for d in ds:
         c = raw[d]
         if prev is not None:
             cash *= 1 + tb.get(_ym(d), last_bill) / 100 / 252
 
+        traded = 0.0
+
         def buy(amt):
-            nonlocal cash, sh, avg
+            nonlocal cash, sh, avg, traded
             amt = min(amt, cash)
             if amt <= 0:
                 return
             q = amt * (1 - COST) / c
             avg = (avg * sh + amt * (1 - COST)) / (sh + q)
-            sh += q; cash -= amt
+            sh += q; cash -= amt; traded += amt
 
         def sell(q):
-            nonlocal cash, sh
-            q = min(q, sh); cash += q * c * (1 - COST); sh -= q
+            nonlocal cash, sh, traded
+            q = min(q, sh); cash += q * c * (1 - COST); sh -= q; traded += q * c
 
         if mode == "normal":
             if sh <= 1e-12:
@@ -178,52 +188,124 @@ def laoer(raw: dict[dt.date, float], tb: dict, n: int = 40, star0: float = 15.0,
                 mode = "normal"
         hist.append(c); prev = c
         eq[d] = cash + sh * c
+        pos[d] = sh * c / eq[d] if eq[d] else 0.0
+        if traded:
+            turn[d] = 2 * traded / eq[d]  # sum of weight changes, as in the monthly engine
     star = avg * (1 + (star0 - star0 / (n / 2) * t) / 100) if mode == "normal" and sh > 0 else (statistics.mean(hist[-5:]) if sh > 0 else None)
     info.update({"asof": ds[-1].isoformat(), "close": round(raw[ds[-1]], 2), "mode": mode, "t": round(t, 2), "parts": n,
                  "avg_cost": round(avg, 2) if sh > 0 else None, "stock_pct": round(sh * raw[ds[-1]] / eq[ds[-1]] * 100, 1),
                  "star": round(star, 2) if star else None, "sell_all_at": round(avg * (1 + sell_pct / 100), 2) if sh > 0 else None,
                  "back_to_normal_above": round(avg * (1 - sell_pct / 100), 2) if mode == "reverse" else None})
+    info["ledger"] = {"pos": pos, "trades": [], "turn": turn, "cost": COST}
     return eq, info
 
 
-def trend_daily(sig: dict[dt.date, float], fund: dict[dt.date, float], tb: dict, n: int = 200) -> tuple[dict, dict]:
-    """Gayed and Bilello (2016), as published: hold the fund while the index's daily close is above its n-day average,
-    otherwise T-bills, checked every trading day. The switch is made at the NEXT day's close (no same-close trading),
-    0.10% per switch."""
+WHIPSAW_DAYS = 63  # an exit followed by re-entry within this many trading days at a higher signal close is a whipsaw
+
+
+def trend_daily(sig: dict[dt.date, float], fund: dict[dt.date, float], tb: dict, n: int = 200, delay: int = 1,
+                cost: float = COST) -> tuple[dict, dict]:
+    """Gayed and Bilello (2016): hold the fund while the index's daily close is above its n-day average, otherwise
+    T-bills, checked every trading day. The switch is made `delay` closes after the signal (1 = the NEXT day's close, no
+    same-close trading; 2 = a day later than that), at `cost` per switch. info["ledger"] holds each day's position and
+    every switch, so exposure, turnover and costs can be reconciled with the equity curve."""
     ds = sorted(d for d in fund if d in sig)
-    eq, v, on, hist, want_prev, switches = {}, 1.0, False, [], False, 0
+    eq, v, on, hist, switches = {}, 1.0, False, [], 0
+    want: list[bool] = []
+    pos: dict[dt.date, bool] = {}
+    trades: list[tuple[dt.date, bool]] = []
     last = tb[max(tb)]
     for i, d in enumerate(ds):
         if i:
             a = ds[i - 1]
             v *= (fund[d] / fund[a]) if on else (1 + tb.get(_ym(d), last) / 100 / 252)
-        if want_prev != on:  # act on yesterday's signal at today's close
-            v *= 1 - COST; on = want_prev; switches += 1
+        target = want[i - delay] if i >= delay else False
+        if target != on:  # act on the signal from `delay` closes ago at today's close
+            v *= 1 - cost; on = target; switches += 1; trades.append((d, on))
         hist.append(sig[d])
-        want_prev = len(hist) >= n and sig[d] > statistics.fmean(hist[-n:])
-        eq[d] = v
+        want.append(len(hist) >= n and sig[d] > statistics.fmean(hist[-n:]))
+        eq[d] = v; pos[d] = on  # position held from this close to the next
     line = statistics.fmean(hist[-n:])
     years = (ds[-1] - ds[0]).days / 365.25
+    # whipsaws: an exit, then a re-entry within WHIPSAW_DAYS trading days at a higher signal close than the exit's
+    ix = {d: i for i, d in enumerate(ds)}
+    whips = []
+    for j, (d, now_in) in enumerate(trades):
+        if now_in or j + 1 >= len(trades):
+            continue
+        r = trades[j + 1][0]
+        if ix[r] - ix[d] <= WHIPSAW_DAYS and sig[r] > sig[d]:
+            whips.append({"exit": d.isoformat(), "reentry": r.isoformat(), "index_pct": round((sig[r] / sig[d] - 1) * 100, 2),
+                          "fund_pct": round((fund[r] / fund[d] - 1) * 100, 2)})
     info = {"asof": ds[-1].isoformat(), "close": round(sig[ds[-1]], 2), "line": round(line, 2), "gap_pct": round((sig[ds[-1]] / line - 1) * 100, 1),
-            "in_fund": on, "signal_in": want_prev, "switches_per_year": round(switches / years, 1) if years else None}
+            "in_fund": on, "signal_in": want[-1], "switches_per_year": round(switches / years, 1) if years else None,
+            "ledger": {"pos": pos, "trades": trades, "switches": switches, "cost": cost, "whipsaws": whips}}
     return eq, info
 
 
-# Daily-signal rules: px key -> (index, fund from LEV)
-DAILY_TREND = {"D200_SPY2x": ("SPY", "SPY2x"), "D200_SPY3x": ("SPY", "SPY3x"), "D200_QQQ3x": ("QQQ", "QQQ3x")}
+def ledger_stats(led: dict, start: str, end: str) -> dict:
+    """Exposure, turnover, switches, costs and whipsaws from a daily rule's own ledger between two months (inclusive).
+    Turnover uses the monthly engine's measure (sum of weight changes), so one full switch counts 200%."""
+    days = [d for d in led["pos"] if start <= _ym(d) <= end]
+    if not days:
+        return {}
+    tr = [(d, x) for d, x in led["trades"] if start <= _ym(d) <= end]
+    per_m: dict[str, float] = {}
+    for d in days:
+        per_m.setdefault(_ym(d), 0.0)
+    for d, _ in tr:
+        per_m[_ym(d)] += 2.0
+    if "turn" in led:  # rules that trade in slices (Laoer): the measured daily turnover
+        per_m = {m: 0.0 for m in per_m}
+        for d, t in led["turn"].items():
+            if _ym(d) in per_m:
+                per_m[_ym(d)] += t
+    months = sorted(per_m)
+    yrs = (days[-1] - days[0]).days / 365.25
+    exp = [led["pos"][d] for d in days]
+    out = {"in_market_pct": round(statistics.fmean(float(x) for x in exp) * 100), "tbills_pct": round(100 - statistics.fmean(float(x) for x in exp) * 100),
+           "avg_turnover_pct": round(statistics.fmean(per_m[m] for m in months[1:]) * 100) if len(months) > 1 else None,
+           "switches": len(tr), "switches_per_year": round(len(tr) / yrs, 1) if yrs else None,
+           "costs_paid_pct": round((1 - (1 - led["cost"]) ** len(tr)) * 100, 1) if "turn" not in led else None}
+    if "whipsaws" in led:
+        w = [x for x in led["whipsaws"] if start <= x["exit"][:7] <= end]
+        out["whipsaws"] = {"count": len(w), "index_cost_pct": round(sum(x["index_pct"] for x in w), 1),
+                           "fund_cost_pct": round(sum(x["fund_pct"] for x in w), 1), "window_days": WHIPSAW_DAYS}
+    return out
 
 
-def signal_series(idx: str) -> tuple[dict, str]:
-    """The series the 200-day line is drawn on. Gayed and Bilello use the S&P 500 price index, which is also what a
-    price chart shows; the dividend-adjusted SPY series sits a little lower in the past, so its line runs low and exits
-    late. QQQ has no free daily Nasdaq 100 price index here, so it uses QQQ (dividends under 1% a year, small effect)."""
+# Which S&P 500 series the daily 200-day line is drawn on. Gayed and Bilello (2016), footnote 15: "We use daily closing
+# prices of the total return series to calculate the Moving Average for the S&P 500." So the total-return series
+# (dividend-adjusted SPY from 1993; the index with dividends added back before) is the published rule and the primary
+# result; the price-index line (what a price chart shows) is kept as a labelled variant. The page reads the label from
+# the data, and a test checks that the label matches this setting.
+SIGNAL_SOURCE = "total_return"
+SIGNAL_LABEL = {"total_return": "S&P 500 total return (dividends included), as Gayed and Bilello published",
+                "price": "S&P 500 price index (a variant of Gayed and Bilello, who used total return)"}
+# Daily-signal rules: px key -> (index, fund from LEV or the index itself, signal source)
+OTHER_SOURCE = "price" if SIGNAL_SOURCE == "total_return" else "total_return"
+DAILY_TREND = {"D200_SPY1x": ("SPY", "SPY", SIGNAL_SOURCE), "D200_SPY2x": ("SPY", "SPY2x", SIGNAL_SOURCE), "D200_SPY3x": ("SPY", "SPY3x", SIGNAL_SOURCE),
+               "D200V_SPY2x": ("SPY", "SPY2x", OTHER_SOURCE), "D200V_SPY3x": ("SPY", "SPY3x", OTHER_SOURCE),
+               "D200_QQQ3x": ("QQQ", "QQQ3x", SIGNAL_SOURCE)}
+
+
+def signal_series(idx: str, source: str = SIGNAL_SOURCE) -> tuple[dict, str]:
+    """The series the 200-day line is drawn on (see SIGNAL_SOURCE). QQQ has no free daily Nasdaq 100 index here, so its
+    rule uses QQQ itself (dividends under 1% a year, small effect)."""
     if idx == "SPY":
-        g = daily("_GSPC")
-        if g and max(g) >= max(daily("SPY")):
-            return g, "S&P 500"
-        print("::warning::S&P 500 price index missing the latest day; 200-day signal falls back to adjusted SPY")
+        if source == "price":
+            p = CACHE / "_GSPC_long1950.json"  # the full-length index series (the short "_GSPC" cache can start late)
+            g = {dt.date.fromisoformat(k): v for k, v in json.loads(p.read_text()).items()} if p.exists() else {}
+            if g and max(g) >= max(daily("SPY")) and min(g) <= min(daily("SPY")):
+                return g, SIGNAL_LABEL["price"]
+            print("::warning::S&P 500 price index missing the latest day; the price-index variant falls back to adjusted SPY")
+        return daily("SPY"), SIGNAL_LABEL["total_return"]
     return daily(idx), idx
-DAILY_RULES = {"lev2_200d": "D200_SPY2x", "lev3_200d": "D200_SPY3x", "tqqq_200d": "D200_QQQ3x"}
+DAILY_RULES = {"lev1_200d": "D200_SPY1x", "lev2_200d": "D200_SPY2x", "lev3_200d": "D200_SPY3x", "lev2_200d_px": "D200V_SPY2x",
+               "lev3_200d_px": "D200V_SPY3x", "tqqq_200d": "D200_QQQ3x"}
+# Rules on the same signal are one finding, not several (2x and 3x of one rule passing are not independent passes).
+FAMILY = {"lev1_200d": "spy_200d", "lev2_200d": "spy_200d", "lev3_200d": "spy_200d", "lev2_200d_px": "spy_200d", "lev3_200d_px": "spy_200d",
+          "lev2_trend": "spy_10m", "lev3_trend": "spy_10m", "trend_spy": "spy_10m", "vol_managed_2x": "volman", "vol_managed_15x": "volman"}
 
 
 def month_var(raw: dict[dt.date, float]) -> dict[str, tuple[float, int]]:
@@ -364,8 +446,12 @@ def rules(px: dict, tb: dict, months: list[str], rv: dict | None = None, only: s
         "lev2_trend": ("2x S&P with trend", "A 2x S&P fund (such as SSO) while SPY's month-end close is above its 10-month average, otherwise T-bills (Gayed and Bilello 2016, with Faber's monthly signal).", trend_into("SPY", "SPY2x")),
         "lev3_trend": ("3x S&P with trend", "A 3x S&P fund (such as UPRO) on the same signal. The same idea with more borrowing.", trend_into("SPY", "SPY3x")),
         "qqq2_trend": ("2x Nasdaq 100 with trend", "A 2x Nasdaq 100 fund (such as QLD) while QQQ's month-end close is above its 10-month average, otherwise T-bills.", trend_into("QQQ", "QQQ2x")),
-        "lev3_200d": ("3x S&P, daily 200-day trend", "A 3x S&P fund (such as UPRO) while the S&P 500 index's daily close is above its 200-day average, otherwise T-bills; checked every day, switching at the next day's close. This is the rule as Gayed and Bilello published it (2016).", hold("D200_SPY3x")),
-        "lev2_200d": ("2x S&P, daily 200-day trend", "A 2x S&P fund (such as SSO) on the same daily 200-day signal (Gayed and Bilello 2016).", hold("D200_SPY2x")),
+        "lev1_200d": ("S&P, daily 200-day trend (no leverage)", "SPY while the S&P 500's daily total-return close is above its 200-day average, otherwise T-bills; checked every day, switching at the next day's close. The timing rule alone, with no borrowing.", hold("D200_SPY1x")),
+        "lev2_200d": ("2x S&P, daily 200-day trend", "A 2x S&P fund (such as SSO) on the same daily 200-day signal (Gayed and Bilello 2016, as published: the line is drawn on the S&P 500 total-return series).", hold("D200_SPY2x")),
+        "lev3_200d": ("3x S&P, daily 200-day trend", "A 3x S&P fund (such as UPRO) while the S&P 500's daily total-return close is above its 200-day average, otherwise T-bills; checked every day, switching at the next day's close (Gayed and Bilello 2016, as published).", hold("D200_SPY3x")),
+        "lev2_200d_px": ("2x S&P, daily 200-day trend (price-index variant)", "The same 2x rule with the line drawn on the S&P 500 price index instead of total return: a variant, not the published rule.", hold("D200V_SPY2x")),
+        "lev3_200d_px": ("3x S&P, daily 200-day trend (price-index variant)", "The same 3x rule with the line drawn on the S&P 500 price index instead of total return: a variant, not the published rule.", hold("D200V_SPY3x")),
+        "hold_spy2x": ("2x S&P, no timing", "A 2x S&P fund held all the time. About the same volatility as the 3x timing rule, so the two together show what comes from timing and what from borrowing.", hold("SPY2x")),
         "tqqq_200d": ("TQQQ, daily 200-day trend", "TQQQ while QQQ's daily close is above its 200-day average, otherwise T-bills; checked every day, switching at the next day's close. Gayed and Bilello's rule applied to the Nasdaq 100. Rebuilt from QQQ before 2010.", hold("D200_QQQ3x")),
         "laoer_tqqq": ("Laoer's infinite buying, TQQQ", "Laoer's method (V4.0, 40 parts): buy TQQQ a slice each day while it sits below the star line, sell a quarter above it, sell everything 15% above average cost and start again; when the cash runs out, sell slowly until the price recovers. Run daily on closes.", hold("LAOER")),
         "hold_tqqq": ("Hold TQQQ", "Buy a 3x Nasdaq 100 fund and never trade. Rebuilt from QQQ before TQQQ launched in 2010.", hold("QQQ3x")),
@@ -381,7 +467,7 @@ def rules(px: dict, tb: dict, months: list[str], rv: dict | None = None, only: s
 
 
 def simulate(fn, px: dict, tb: dict, months: list[str]) -> dict | None:
-    rets, dates, prev_w, turnovers, in_mkt = [], [], {}, [], []
+    rets, dates, prev_w, turnovers, in_mkt, weights, bases = [], [], {}, [], [], [], []
     for i in range(len(months) - 1):
         m, nxt = months[i], months[i + 1]
         w = fn(m)
@@ -405,13 +491,70 @@ def simulate(fn, px: dict, tb: dict, months: list[str]) -> dict | None:
         grown = {s: wt * ((tb.get(nxt, 0) / 100 / 12 + 1) if s == CASH else px[s][nxt] / px[s][m]) for s, wt in w.items()}
         tot = sum(grown.values())
         prev_w = {s: v / tot for s, v in grown.items()}
-        rets.append(r); dates.append(nxt); turnovers.append(to); in_mkt.append(1 - w.get(CASH, 0))
+        rets.append(r); dates.append(nxt); turnovers.append(to); in_mkt.append(1 - w.get(CASH, 0)); weights.append(w); bases.append(m)
     if len(rets) < 36:
         return None
-    return {"rets": rets, "dates": dates, "turnover": turnovers, "in_mkt": in_mkt}
+    return {"rets": rets, "dates": dates, "turnover": turnovers, "in_mkt": in_mkt, "weights": weights, "bases": bases}
 
 
-def stats(rets: list[float], dates: list[str], tb: dict, in_mkt: list[float] | None = None) -> dict:
+def by_month(dpx: dict) -> dict:
+    """symbol -> month -> [(date, close), ...] for daily marking."""
+    out: dict = {}
+    for s, ser in dpx.items():
+        m: dict = {}
+        for d in sorted(ser):
+            m.setdefault(_ym(d), []).append((d, ser[d]))
+        out[s] = m
+    return out
+
+
+def daily_marks(sim: dict, bm: dict, tb: dict, clock: str = "SPY") -> list[tuple[dt.date, str, float]]:
+    """The monthly rule's value at every daily close: weights set at a month-end close drift with each holding's daily
+    close until the next month-end (cash accrues T-bill interest day by day). At each month-end it equals the monthly
+    engine's value exactly, so worst drops can be measured on daily closes instead of month-ends only."""
+    out, v = [], 1.0
+    for w, m, nxt, r, to in zip(sim["weights"], sim["bases"], sim["dates"], sim["rets"], sim["turnover"]):
+        held = [s for s in w if s != CASH]
+        if not out:  # the starting point: the close the first decision was made at
+            ref = bm[held[0] if held else clock].get(m) or bm[clock].get(m)
+            out.append((ref[-1][0] if ref else dt.date(int(m[:4]), int(m[5:]), 28), m, 1.0))
+        days = sorted({d for s in (held or [clock]) for d, _ in bm[s].get(nxt, [])})
+        base = {s: bm[s][m][-1][1] for s in held}
+        cur = dict(base)
+        it = {s: iter(bm[s].get(nxt, [])) for s in held}
+        nxt_px = {s: next(it[s], None) for s in held}
+        for k, d in enumerate(days, 1):
+            for s in held:
+                while nxt_px[s] is not None and nxt_px[s][0] <= d:
+                    cur[s] = nxt_px[s][1]; nxt_px[s] = next(it[s], None)
+            g = sum(wt * (1 + tb.get(nxt, 0) / 1200 * k / len(days)) if s == CASH else wt * cur[s] / base[s] for s, wt in w.items())
+            out.append((d, nxt, v * (g - COST * to)))
+        v *= 1 + r
+        if out[-1][1] == nxt:
+            out[-1] = (out[-1][0], nxt, v)  # exact month-end value (guards against rounding in the daily path)
+    return out
+
+
+def daily_dd(marks: list, start: str, end: str) -> float | None:
+    """Worst fall on daily closes over the months start..end, measured from the close before start."""
+    if not marks:
+        return None
+    pts = [x for x in marks if start <= x[1] <= end]
+    before = [x for x in marks if x[1] < start]
+    seq = ([before[-1][2]] if before else []) + [x[2] for x in pts]
+    if len(seq) < 2:
+        return None
+    pk, dd = seq[0], 0.0
+    for x in seq:
+        pk = max(pk, x); dd = min(dd, x / pk - 1)
+    return dd
+
+
+def fmt_dd(dd: float) -> float:
+    return (max(round(dd * 100, 1), -99.9) if dd > -1 else -100.0) if dd < -0.99 else round(dd * 100)
+
+
+def stats(rets: list[float], dates: list[str], tb: dict, in_mkt: list[float] | None = None, marks: list | None = None) -> dict:
     eq, pk, dd, curve = 1.0, 1.0, 0.0, []
     for r, d in zip(rets, dates):
         eq *= 1 + r; pk = max(pk, eq); dd = min(dd, eq / pk - 1); curve.append((d, eq))
@@ -428,17 +571,47 @@ def stats(rets: list[float], dates: list[str], tb: dict, in_mkt: list[float] | N
            "worst_year": min(full_years, key=full_years.get) if full_years else None, "growth_of_1": round(eq, 2)}
     if in_mkt:
         out["in_market_pct"] = round(statistics.mean(in_mkt) * 100)
+    # Volatility from daily closes when the daily path is known (monthly returns understate it), and return per unit of
+    # that risk (CAGR / volatility), the comparison that leverage alone cannot improve.
+    if marks:
+        pts = [x[2] for x in marks if dates[0] <= x[1] <= dates[-1]]
+        dr = [b / a - 1 for a, b in zip(pts, pts[1:])]
+        if len(dr) > 250:
+            out["vol_monthly_pct"] = out["vol_pct"]
+            out["vol_pct"] = round(statistics.pstdev(dr) * math.sqrt(252) * 100, 1)
+    out["return_per_vol"] = round(out["cagr_pct"] / out["vol_pct"], 2) if out["vol_pct"] else None
+    # Worst drop on daily closes when the daily path is known; the month-end figure is kept beside it (it misses falls
+    # that recover before a month ends).
+    out["max_dd_month_end_pct"] = out["max_dd_pct"]
+    dd_d = daily_dd(marks, dates[0], dates[-1]) if marks else None
+    if dd_d is not None:
+        out["max_dd_pct"] = fmt_dd(min(dd_d, dd))
+        out["dd_basis"] = "daily"
+    else:
+        out["dd_basis"] = "month-end"
     return out, curve
 
 
-# When each rule was published: the record after that date was out of sample for its authors.
+# When the exact version of each rule run here was published: the record after that date was out of sample for its
+# authors. A test fails if any date here is earlier than the publication of the version actually simulated.
 PUBLISHED = {"vol_managed_2x": ("2017-08", "Moreira and Muir, 2017"), "vol_managed_15x": ("2017-08", "Moreira and Muir, 2017"),
              "lev2_trend": ("2016-01", "Gayed and Bilello, 2016"), "lev3_trend": ("2016-01", "Gayed and Bilello, 2016"),
              "qqq2_trend": ("2016-01", "Gayed and Bilello, 2016"), "lev2_200d": ("2016-01", "Gayed and Bilello, 2016"),
-             "lev3_200d": ("2016-01", "Gayed and Bilello, 2016"), "tqqq_200d": ("2016-01", "Gayed and Bilello, 2016"), "laoer_tqqq": ("2021-06", "Laoer, V2.0 2021; these V4.0 rules are from 2026"),
+             "lev3_200d": ("2016-01", "Gayed and Bilello, 2016"), "tqqq_200d": ("2016-01", "Gayed and Bilello, 2016"),
+             "lev1_200d": ("2016-01", "Gayed and Bilello, 2016"), "lev2_200d_px": ("2016-01", "Gayed and Bilello, 2016 (the idea; this price-index line is a variant)"),
+             "lev3_200d_px": ("2016-01", "Gayed and Bilello, 2016 (the idea; this price-index line is a variant)"),
+             # the V4.0 rules run here were published in March 2026; earlier versions (V2.0, 2021) differ, so the
+             # out-of-sample record for these exact rules starts in 2026 and is too short to score yet
+             "laoer_tqqq": ("2026-03", "Laoer, V4.0, 2026"),
              "trend_spy": ("2007-01", "Faber, 2007"), "five_asset_trend": ("2007-01", "Faber, 2007"),
              "dual_momentum": ("2015-01", "Antonacci, 2014"), "sector_momentum": ("2000-01", "Moskowitz and Grinblatt, 1999"),
              "sector_momentum_trend": ("2007-01", "the trend filter, Faber, 2007")}
+# Publication month of the exact version of each rule simulated here (tests check PUBLISHED never starts earlier).
+VERSION_DATE = {"vol_managed_2x": "2017-08", "vol_managed_15x": "2017-08", "lev2_trend": "2016-01", "lev3_trend": "2016-01", "qqq2_trend": "2016-01",
+                "lev1_200d": "2016-01", "lev2_200d": "2016-01", "lev3_200d": "2016-01", "lev2_200d_px": "2016-01", "lev3_200d_px": "2016-01",
+                "tqqq_200d": "2016-01", "laoer_tqqq": "2026-03", "trend_spy": "2007-01", "five_asset_trend": "2007-01", "dual_momentum": "2014-01",
+                "sector_momentum": "1999-08", "sector_momentum_trend": "2007-01"}
+TRACKING_TOLERANCE = {"tracking_error_pct": 4.0, "cagr_gap_pct": 1.0}  # the build warns if the rebuilt funds drift further
 ST_RATE, LT_RATE = 0.32, 0.15  # illustrative federal rates for the tax view; the page says so
 
 
@@ -703,20 +876,27 @@ def before_etfs(tb: dict) -> dict:
     for a, b in zip(ds_, ds_[1:]):
         v *= px_only[b] / px_only[a] + OLD_DIV_YIELD / 252
         raw[b] = v
-    px2 = {"SPY": monthly("", raw)[0]}
+    px2, dpx2 = {"SPY": monthly("", raw)[0]}, {"SPY": raw}
+    sig_main, sig_var = (raw, px_only) if SIGNAL_SOURCE == "total_return" else (px_only, raw)
     for k in ("SPY2x", "SPY3x"):
         _, lev, fee = LEV[k]
         fund = leveraged(raw, lev, fee, tb)
-        px2[k] = monthly("", fund)[0]
-        # Signal on the price index, as published; the dividend-added series is kept as a check, because in 1987 its
-        # line exits one trading day later (after Oct 19 instead of before it), which changes the result a lot.
-        px2["D200_" + k] = monthly("", trend_daily(px_only, fund, tb)[0])[0]
-        px2["D200TR_" + k] = monthly("", trend_daily(raw, fund, tb)[0])[0]
+        px2[k], dpx2[k] = monthly("", fund)[0], fund
+        # The published signal (SIGNAL_SOURCE) and the other series as a labelled variant. In 1987 the two exit on
+        # different days around October 19, which changes the result a lot.
+        for tag, sig_ in (("D200_", sig_main), ("D200V_", sig_var)):
+            eq_ = trend_daily(sig_, fund, tb)[0]
+            px2[tag + k], dpx2[tag + k] = monthly("", eq_)[0], eq_
+    eq_ = trend_daily(sig_main, raw, tb)[0]
+    px2["D200_SPY1x"], dpx2["D200_SPY1x"] = monthly("", eq_)[0], eq_
     months2 = sorted(px2["SPY"])
-    rs = rules(px2, tb, months2, month_var(raw), only={"hold_spy", "trend_spy", "vol_managed_2x", "vol_managed_15x", "lev2_trend", "lev3_trend", "lev2_200d", "lev3_200d"})
+    rs = rules(px2, tb, months2, month_var(raw), only={"hold_spy", "trend_spy", "vol_managed_2x", "vol_managed_15x", "lev2_trend", "lev3_trend",
+                                                       "lev1_200d", "lev2_200d", "lev3_200d", "lev2_200d_px", "lev3_200d_px", "hold_spy2x"})
     sims = {k: simulate(fn, px2, tb, months2) for k, (_, _, fn) in rs.items()}
     if not sims.get("hold_spy"):
         return {}
+    bm2 = by_month(dpx2)
+    marks2 = {k: daily_marks(v, bm2, tb) for k, v in sims.items() if v}
     base = dict(zip(sims["hold_spy"]["dates"], sims["hold_spy"]["rets"]))
     out = {}
     for k, s in sims.items():
@@ -724,20 +904,12 @@ def before_etfs(tb: dict) -> dict:
             continue
         ds = [d for d in s["dates"] if d in base]
         r = [x for d, x in zip(s["dates"], s["rets"]) if d in base]
-        a, _ = stats(r, ds, tb)
-        b, _ = stats([base[d] for d in ds], ds, tb)
+        a, _ = stats(r, ds, tb, None, marks2[k])
+        b, _ = stats([base[d] for d in ds], ds, tb, None, marks2["hold_spy"])
         worst = min(range(len(r)), key=lambda i: r[i])
-        out[k] = {"from": ds[0], "to": ds[-1], "cagr_pct": a["cagr_pct"], "max_dd_pct": a["max_dd_pct"], "index_cagr_pct": b["cagr_pct"],
-                  "index_max_dd_pct": b["max_dd_pct"], "worst_month_pct": round(r[worst] * 100, 1), "worst_month": ds[worst]}
-    for key, k in (("lev2_200d", "SPY2x"), ("lev3_200d", "SPY3x")):
-        if key not in out:
-            continue
-        ser = px2["D200TR_" + k]
-        ds = [d for d in months2 if out[key]["from"] <= d <= out[key]["to"]]
-        prev = months2[months2.index(ds[0]) - 1]
-        r = [ser[d] / ser[p] - 1 for p, d in zip([prev] + ds[:-1], ds)]
-        a, _ = stats(r, ds, tb)
-        out[key]["late_exit"] = {"cagr_pct": a["cagr_pct"], "max_dd_pct": a["max_dd_pct"], "worst_month_pct": round(min(r) * 100, 1)}
+        out[k] = {"from": ds[0], "to": ds[-1], "cagr_pct": a["cagr_pct"], "max_dd_pct": a["max_dd_pct"], "max_dd_month_end_pct": a["max_dd_month_end_pct"],
+                  "vol_pct": a["vol_pct"], "return_per_vol": a["return_per_vol"], "index_cagr_pct": b["cagr_pct"],
+                  "index_max_dd_pct": b["max_dd_pct"], "index_return_per_vol": b["return_per_vol"], "worst_month_pct": round(r[worst] * 100, 1), "worst_month": ds[worst]}
     return out
 
 
@@ -754,7 +926,22 @@ def leverage_check(tb: dict) -> list[dict]:
             continue
         y = (ds[-1] - ds[0]).days / 365.25
         cg = lambda a, b: round(((b / a) ** (1 / y) - 1) * 100, 1)  # noqa: E731
-        out.append({"fund": real, "from": ds[0].isoformat(), "real_cagr_pct": cg(r[ds[0]], r[ds[-1]]), "model_cagr_pct": cg(syn[ds[0]], syn[ds[-1]])})
+        rr = [r[b] / r[a] - 1 for a, b in zip(ds, ds[1:])]
+        sr = [syn[b] / syn[a] - 1 for a, b in zip(ds, ds[1:])]
+        gap = [x - y for x, y in zip(rr, sr)]
+        years_ = {}
+        for d_, xr, xs in zip(ds[1:], rr, sr):
+            a_ = years_.setdefault(d_.year, [1.0, 1.0]); a_[0] *= 1 + xr; a_[1] *= 1 + xs
+        full_y = [v_ for y_, v_ in years_.items() if y_ not in (ds[0].year, ds[-1].year)]
+        out.append({"fund": real, "from": ds[0].isoformat(), "to": ds[-1].isoformat(), "real_cagr_pct": cg(r[ds[0]], r[ds[-1]]), "model_cagr_pct": cg(syn[ds[0]], syn[ds[-1]]),
+                    "fitted": {"fin_spread_pct": round(FIN_SPREAD * 100, 2), "window": f"{ds[0].isoformat()} to {ds[-1].isoformat()}", "targets": "real UPRO and TQQQ daily closes"},
+                    "daily_corr": round(statistics.correlation(rr, sr), 4), "tracking_error_pct": round(statistics.pstdev(gap) * math.sqrt(252) * 100, 2),
+                    "annual_gap_pct": {"median": round(statistics.median((a_[0] - a_[1]) * 100 for a_ in full_y), 2),
+                                       "worst": round(max(((a_[0] - a_[1]) * 100 for a_ in full_y), key=abs), 2)} if full_y else None})
+        o_ = out[-1]
+        if o_["tracking_error_pct"] > TRACKING_TOLERANCE["tracking_error_pct"] or abs(o_["real_cagr_pct"] - o_["model_cagr_pct"]) > TRACKING_TOLERANCE["cagr_gap_pct"]:
+            print(f"::warning::rebuilt {real} drifts from the real fund: tracking error {o_['tracking_error_pct']}% a year, "
+                  f"CAGR {o_['model_cagr_pct']} vs {o_['real_cagr_pct']} (tolerance {TRACKING_TOLERANCE})")
     return out
 
 
@@ -813,12 +1000,15 @@ def main() -> int:
     for k, (idx, lev, fee) in LEV.items():
         lev_daily[k] = leveraged(daily(idx), lev, fee, tb)
         px[k], _, latest[k] = monthly(k, lev_daily[k])
-    d200_info = {}
-    for k, (idx, fund) in DAILY_TREND.items():
-        sig_, name_ = signal_series(idx)
-        eq_, d200_info[k] = trend_daily(sig_, lev_daily[fund], tb)
-        d200_info[k]["symbol"] = name_
+    d200_info, d200_led, dpx = {}, {}, {}
+    fund_of = lambda f: lev_daily[f] if f in lev_daily else daily(f)  # noqa: E731
+    for k, (idx, fund, src) in DAILY_TREND.items():
+        sig_, name_ = signal_series(idx, src)
+        eq_, d200_info[k] = trend_daily(sig_, fund_of(fund), tb)
+        d200_led[k] = d200_info[k].pop("ledger")
+        d200_info[k].update({"symbol": name_, "source": src if idx == "SPY" else "fund"})
         px[k], _, latest[k] = monthly(k, eq_)
+        dpx[k] = eq_
     rv = month_var(daily("SPY"))
     tq_daily = leveraged(daily("QQQ"), 3, 0.0084, tb)
     real_tq = daily("TQQQ")
@@ -829,6 +1019,7 @@ def main() -> int:
     else:
         k = 1.0
     laoer_eq, laoer_info = laoer(tq_daily, tb)
+    laoer_led = laoer_info.pop("ledger")
     for f in ("close", "avg_cost", "star", "sell_all_at", "back_to_normal_above"):  # back to real TQQQ prices
         if laoer_info.get(f):
             laoer_info[f] = round(laoer_info[f] / k, 2)
@@ -846,6 +1037,13 @@ def main() -> int:
         laoer_info["real_fund"] = {"from": ds2[0].isoformat(), "cagr_pct": cg(eq2), "max_dd_pct": dd(eq2), "spy_cagr_pct": cg(spy_d), "spy_max_dd_pct": dd(spy_d),
                                    "qqq_cagr_pct": cg(qqq_d), "tqqq_cagr_pct": cg(real_tq), "tqqq_max_dd_pct": dd(real_tq)}
     px["LAOER"], _, latest["LAOER"] = monthly("LAOER", laoer_eq)
+    dpx["LAOER"] = laoer_eq
+    for s_ in ASSETS:
+        dpx[s_] = daily(s_)
+    dpx.update(lev_daily)
+    bm = by_month(dpx)
+    ledgers = {key: d200_led[pk] for key, pk in DAILY_RULES.items()}
+    ledgers["laoer_tqqq"] = laoer_led
     months = sorted(set().union(*[set(v) for v in px.values()]) - ({partial} if partial else set()))
     # Ignore the unfinished month in decisions; the provisional read below shows where it stands now.
     for s in px:
@@ -853,18 +1051,23 @@ def main() -> int:
     tb_full = dict(tb)
     rs = rules(px, tb, months, rv)
     sims = {k: simulate(fn, px, tb, months) for k, (_, _, fn) in rs.items()}
+    marks = {k: daily_marks(v, bm, tb) for k, v in sims.items() if v}
     common_start = max(v["dates"][0] for v in sims.values() if v)
     out_rows, curves = [], {}
     for key, (name, how, fn) in rs.items():
         sim = sims[key]
         if not sim:
             continue
-        full, curve = stats(sim["rets"], sim["dates"], tb, sim["in_mkt"])
+        mk_, mspy = marks.get(key), marks.get("hold_spy")
+        full, curve = stats(sim["rets"], sim["dates"], tb, sim["in_mkt"], mk_)
         idx = [i for i, d in enumerate(sim["dates"]) if d >= common_start]
-        same, ccurve = stats([sim["rets"][i] for i in idx], [sim["dates"][i] for i in idx], tb, [sim["in_mkt"][i] for i in idx])
+        same, ccurve = stats([sim["rets"][i] for i in idx], [sim["dates"][i] for i in idx], tb, [sim["in_mkt"][i] for i in idx], mk_)
         half = len(idx) // 2
-        first, _ = stats([sim["rets"][i] for i in idx[:half]], [sim["dates"][i] for i in idx[:half]], tb)
-        second, _ = stats([sim["rets"][i] for i in idx[half:]], [sim["dates"][i] for i in idx[half:]], tb)
+        first, _ = stats([sim["rets"][i] for i in idx[:half]], [sim["dates"][i] for i in idx[:half]], tb, None, mk_)
+        second, _ = stats([sim["rets"][i] for i in idx[half:]], [sim["dates"][i] for i in idx[half:]], tb, None, mk_)
+        if key in ledgers:  # daily rules: exposure from their own ledger, not from the wrapped equity curve
+            for blk in (full, same):
+                blk["in_market_pct"] = ledger_stats(ledgers[key], blk["start"], blk["end"]).get("in_market_pct")
         # 3-year rolling windows on the common period: how often it beat holding SPY
         spy = sims["hold_spy"]
         spy_by = dict(zip(spy["dates"], spy["rets"]))
@@ -883,21 +1086,28 @@ def main() -> int:
                          "beat_spy_3y_pct": round(wins / n * 100) if n and key != "hold_spy" else None, "windows_3y": n,
                          "avg_turnover_pct": round(statistics.mean(sim["turnover"][1:]) * 100) if len(sim["turnover"]) > 1 else None,
                          "holdings": {k: round(v, 3) for k, v in (now_w or {}).items()}, "decided_at": last_m,
+                         "family": FAMILY.get(key, key),
                          "changed": bool(prev_w) and set(k for k, v in (now_w or {}).items() if v > 0) != set(k for k, v in prev_w.items() if v > 0)})
+        if key in ledgers:
+            lg = ledger_stats(ledgers[key], full["start"], full["end"])
+            out_rows[-1]["avg_turnover_pct"] = lg.get("avg_turnover_pct")
+            out_rows[-1]["ledger"] = lg
         # Against SPY over this rule's whole history (same months), and over each half of it
         ds_all = [d for d in sim["dates"] if d in spy_by]
         r_all = [r for d, r in zip(sim["dates"], sim["rets"]) if d in spy_by]
         h2 = len(ds_all) // 2
-        st = lambda rr, dd: stats(rr, dd, tb)[0]  # noqa: E731
-        me_, sp_ = st(r_all, ds_all), st([spy_by[d] for d in ds_all], ds_all)
-        m1, s1 = st(r_all[:h2], ds_all[:h2]), st([spy_by[d] for d in ds_all[:h2]], ds_all[:h2])
-        m2, s2 = st(r_all[h2:], ds_all[h2:]), st([spy_by[d] for d in ds_all[h2:]], ds_all[h2:])
+        st = lambda rr, dd, mm=None: stats(rr, dd, tb, None, mm)[0]  # noqa: E731
+        me_, sp_ = st(r_all, ds_all, mk_), st([spy_by[d] for d in ds_all], ds_all, mspy)
+        m1, s1 = st(r_all[:h2], ds_all[:h2], mk_), st([spy_by[d] for d in ds_all[:h2]], ds_all[:h2], mspy)
+        m2, s2 = st(r_all[h2:], ds_all[h2:], mk_), st([spy_by[d] for d in ds_all[h2:]], ds_all[h2:], mspy)
         w3 = n3 = 0
         for j in range(0, len(ds_all) - 36 + 1, 3):
             w3 += math.prod(1 + r for r in r_all[j:j + 36]) > math.prod(1 + spy_by[d] for d in ds_all[j:j + 36]); n3 += 1
         out_rows[-1]["vs_spy"] = {"from": ds_all[0], "to": ds_all[-1], "years": me_["years"], "cagr_pct": me_["cagr_pct"], "spy_cagr_pct": sp_["cagr_pct"],
                                   "max_dd_pct": me_["max_dd_pct"], "spy_max_dd_pct": sp_["max_dd_pct"], "sharpe": me_["sharpe"], "spy_sharpe": sp_["sharpe"],
-                                  "vol_pct": me_["vol_pct"], "spy_vol_pct": sp_["vol_pct"], "worst_year_pct": me_["worst_year_pct"], "worst_year": me_["worst_year"],
+                                  "vol_pct": me_["vol_pct"], "spy_vol_pct": sp_["vol_pct"], "return_per_vol": me_["return_per_vol"], "spy_return_per_vol": sp_["return_per_vol"],
+                                  "max_dd_month_end_pct": me_["max_dd_month_end_pct"], "spy_max_dd_month_end_pct": sp_["max_dd_month_end_pct"], "dd_basis": me_["dd_basis"],
+                                  "halves_dd": [[m1["max_dd_pct"], s1["max_dd_pct"]], [m2["max_dd_pct"], s2["max_dd_pct"]]], "worst_year_pct": me_["worst_year_pct"], "worst_year": me_["worst_year"],
                                   "halves": [[m1["cagr_pct"], s1["cagr_pct"], ds_all[0][:4] + "–" + ds_all[h2 - 1][:4]], [m2["cagr_pct"], s2["cagr_pct"], ds_all[h2][:4] + "–" + ds_all[-1][:4]]],
                                   "beat_3y_pct": round(w3 / n3 * 100) if n3 and key != "hold_spy" else None, "growth_of_1": me_["growth_of_1"], "spy_growth_of_1": sp_["growth_of_1"]}
         # Since the real TQQQ launched (first full month March 2010): every rule over the era the leveraged funds actually
@@ -905,7 +1115,7 @@ def main() -> int:
         te = [i for i, d in enumerate(sim["dates"]) if d >= TQQQ_ERA and d in spy_by]
         if len(te) >= 24:
             dd_ = [sim["dates"][i] for i in te]
-            me3, sp3 = st([sim["rets"][i] for i in te], dd_), st([spy_by[d] for d in dd_], dd_)
+            me3, sp3 = st([sim["rets"][i] for i in te], dd_, mk_), st([spy_by[d] for d in dd_], dd_, mspy)
             out_rows[-1]["tqqq_era"] = {"from": dd_[0], "to": dd_[-1], "years": me3["years"], "cagr_pct": me3["cagr_pct"], "max_dd_pct": me3["max_dd_pct"],
                                         "sharpe": me3["sharpe"], "worst_year_pct": me3["worst_year_pct"], "worst_year": me3["worst_year"], "growth_of_1": me3["growth_of_1"],
                                         "spy_cagr_pct": sp3["cagr_pct"], "spy_max_dd_pct": sp3["max_dd_pct"], "spy_growth_of_1": sp3["growth_of_1"]}
@@ -920,8 +1130,8 @@ def main() -> int:
             idx2 = [i for i, d in enumerate(sim["dates"]) if d >= frm]
             if len(idx2) >= 36:
                 ds = [sim["dates"][i] for i in idx2]
-                mine2, _ = stats([sim["rets"][i] for i in idx2], ds, tb)
-                spy2, _ = stats([spy_by[d] for d in ds if d in spy_by], [d for d in ds if d in spy_by], tb)
+                mine2, _ = stats([sim["rets"][i] for i in idx2], ds, tb, None, mk_)
+                spy2, _ = stats([spy_by[d] for d in ds if d in spy_by], [d for d in ds if d in spy_by], tb, None, mspy)
                 out_rows[-1]["since_published"] = {"from": mine2["start"], "source": src, "cagr_pct": mine2["cagr_pct"], "max_dd_pct": mine2["max_dd_pct"],
                                                    "spy_cagr_pct": spy2["cagr_pct"], "spy_max_dd_pct": spy2["max_dd_pct"], "years": mine2["years"]}
     # Provisional read: what each rule would hold if the current month ended at the latest close.
@@ -980,16 +1190,18 @@ def main() -> int:
     checks["hold_tqqq"] = [{"kind": "none"}]
     for key, pk in DAILY_RULES.items():
         checks[key] = [{"kind": "daily", **d200_info[pk]}]
-        # Nearby settings: does the result survive a 150- or 250-day line? (Fixed in advance, not tuned.)
+        # Nearby settings: does the result survive a 150- or 250-day line, acting one day later, or paying 0.30% a switch
+        # instead of 0.10%? (These checks were fixed in advance; none of them was used to pick a setting.)
         row = next((r for r in out_rows if r["key"] == key), None)
         if not row:
             continue
-        idx, fund = DAILY_TREND[pk]
+        idx, fund, src = DAILY_TREND[pk]
         v = row["vs_spy"]
         spy_m = px["SPY"]
         near = []
-        for n in (150, 250):
-            m_ = monthly("", trend_daily(signal_series(idx)[0], lev_daily[fund], tb, n)[0])[0]
+        sig_n = signal_series(idx, src)[0]
+        for n, delay, cost_, kind in ((150, 1, COST, "days"), (250, 1, COST, "days"), (200, 2, COST, "delay"), (200, 1, 0.003, "cost")):
+            m_ = monthly("", trend_daily(sig_n, fund_of(fund), tb, n, delay, cost_)[0])[0]
             ds_ = [d for d in months if v["from"] <= d <= v["to"]]
             h = len(ds_) // 2
 
@@ -1002,7 +1214,7 @@ def main() -> int:
             spy_ = [cg_(ds_, spy_m), cg_(ds_[:h], spy_m), cg_(ds_[h:], spy_m)]
             if None in res or None in spy_:
                 continue
-            near.append({"days": n, "cagr_pct": res[0], "halves": [res[1], res[2]], "spy_cagr_pct": spy_[0], "spy_halves": [spy_[1], spy_[2]],
+            near.append({"days": n, "kind": kind, "delay_days": delay, "cost_pct": round(cost_ * 100, 2), "cagr_pct": res[0], "halves": [res[1], res[2]], "spy_cagr_pct": spy_[0], "spy_halves": [spy_[1], spy_[2]],
                          "beats_all": all(a > b for a, b in zip(res, spy_))})
         checks[key][0]["nearby"] = near
     pre = before_etfs(tb_full)
@@ -1020,6 +1232,8 @@ def main() -> int:
             tests["before_1993"] = be["cagr_pct"] > be["index_cagr_pct"]
         r["tests"] = tests if r["key"] != "hold_spy" else {}
         r["beats_spy"] = r["key"] != "hold_spy" and all(tests.values())
+        # return per unit of risk (CAGR / volatility) against SPY's, the comparison leverage cannot buy
+        r["better_risk_adjusted"] = r["key"] != "hold_spy" and (v.get("return_per_vol") or 0) > (v.get("spy_return_per_vol") or 0)
     nm = new_money(px["SPY"], tb, months)
     nm_rules = {}
     for key, sim in sims.items():
@@ -1039,11 +1253,15 @@ def main() -> int:
         write_calendar(me)
     except Exception as e:  # noqa: BLE001
         print(f"::warning::calendar not written: {e}")
-    payload = {"rows": [{"decided_at": months[-1], "next_decision": me.isoformat(), "common_start": common_start, "strategies": out_rows,
+    fams: dict[str, list[str]] = {}
+    for r in out_rows:
+        if r["beats_spy"]:
+            fams.setdefault(r["family"], []).append(r["key"])
+    payload = {"rows": [{"decided_at": months[-1], "passing_families": fams, "signal_source": SIGNAL_SOURCE, "signal_label": SIGNAL_LABEL[SIGNAL_SOURCE], "next_decision": me.isoformat(), "common_start": common_start, "strategies": out_rows,
                          "curves": curves, "provisional": prov, "sectors": sector_table, "live": live, "checks": checks, "new_money": nm, "new_money_by_rule": nm_rules,
                          "tax_rates": {"short_term_pct": round(ST_RATE * 100), "long_term_pct": round(LT_RATE * 100)},
                          "leverage_check": leverage_check(tb_full),
-                         "names": {s: n for s, n in (("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("SPY2x", "2x S&P fund, such as SSO"), ("SPY3x", "3x S&P fund, such as UPRO"), ("QQQ2x", "2x Nasdaq 100 fund, such as QLD"), ("QQQ3x", "3x Nasdaq 100 fund, TQQQ"), ("D200_SPY2x", "2x S&P fund or T-bills, by the daily 200-day line"), ("D200_SPY3x", "3x S&P fund or T-bills, by the daily 200-day line"), ("D200_QQQ3x", "TQQQ or T-bills, by the daily 200-day line"), ("LAOER", "TQQQ and cash, Laoer's method"), ("TLT", "20+ year Treasuries"), ("EFA", "Developed markets ex-US"), ("EEM", "Emerging markets"), ("GLD", "Gold"),
+                         "names": {s: n for s, n in (("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("SPY2x", "2x S&P fund, such as SSO"), ("SPY3x", "3x S&P fund, such as UPRO"), ("QQQ2x", "2x Nasdaq 100 fund, such as QLD"), ("QQQ3x", "3x Nasdaq 100 fund, TQQQ"), ("D200_SPY2x", "2x S&P fund or T-bills, by the daily 200-day line"), ("D200_SPY3x", "3x S&P fund or T-bills, by the daily 200-day line"), ("D200_QQQ3x", "TQQQ or T-bills, by the daily 200-day line"), ("D200_SPY1x", "SPY or T-bills, by the daily 200-day line"), ("D200V_SPY2x", "2x S&P fund or T-bills, by the daily 200-day price-index line"), ("D200V_SPY3x", "3x S&P fund or T-bills, by the daily 200-day price-index line"), ("LAOER", "TQQQ and cash, Laoer's method"), ("TLT", "20+ year Treasuries"), ("EFA", "Developed markets ex-US"), ("EEM", "Emerging markets"), ("GLD", "Gold"),
                                                      ("XLB", "Materials"), ("XLE", "Energy"), ("XLF", "Financials"), ("XLI", "Industrials"), ("XLK", "Technology"), ("XLP", "Consumer staples"),
                                                      ("XLU", "Utilities"), ("XLV", "Health care"), ("XLY", "Consumer discretionary"), (CASH, "3-month Treasury bills"))}}],
                "meta": {"generated_at": NOW.replace(microsecond=0).isoformat().replace("+00:00", "Z"), "generator": "scripts/build_strategies.py",

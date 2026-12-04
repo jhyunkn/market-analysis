@@ -11,6 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_drivers import settled_day  # noqa: E402
+from clock import fresh_build, now_utc, strip_flags  # noqa: E402
 
 CORE = {"spx", "vix", "y10", "wti", "gold", "dxy", "semis"}
 
@@ -21,11 +22,11 @@ def check(path: Path) -> tuple[list[str], list[str]]:
     symbols = {r["symbol"] for r in json.loads((ROOT / "data" / "outlook_summary.json").read_text(encoding="utf-8"))["rows"]}
     errors: list[str] = []
     warnings: list[str] = []
-    now = dt.datetime.now(dt.timezone.utc)
+    now = now_utc()
     built = dt.datetime.fromisoformat(meta["generated_at"].replace("Z", "+00:00"))
-    if not dt.timedelta(minutes=-5) <= now - built <= dt.timedelta(hours=2):
+    if now - built < dt.timedelta(minutes=-5) or (fresh_build() and now - built > dt.timedelta(hours=2)):
         errors.append(f"build timestamp is stale: {meta['generated_at']}")
-    behind = (settled_day() - dt.date.fromisoformat(p["asof"])).days
+    behind = (settled_day(now) - dt.date.fromisoformat(p["asof"])).days
     if behind < 0 or behind > 4:
         errors.append(f"latest close {p['asof']} is {behind} days from the last settled session")
     missing = CORE - {d["id"] for d in p["drivers"]}
@@ -62,7 +63,8 @@ def check(path: Path) -> tuple[list[str], list[str]]:
 
 
 if __name__ == "__main__":
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "data" / "drivers.json"
+    args = strip_flags(sys.argv[1:])
+    target = Path(args[0]) if args else ROOT / "data" / "drivers.json"
     problems, notes = check(target)
     for note in notes:
         print(f"::warning::{note}")

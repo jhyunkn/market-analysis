@@ -40,112 +40,111 @@ jobs:
       - name: Refresh analyst consensus (Nasdaq)
         continue-on-error: true
         timeout-minutes: 12
-        run: python scripts/refresh_analysts.py
+        run: python scripts/run_step.py refresh_analysts -- python scripts/refresh_analysts.py
       - name: Build market-only datasets
         timeout-minutes: 15
-        run: python scripts/build_data.py
+        run: python scripts/run_step.py data -- python scripts/build_data.py
       - name: Validate generated datasets
-        run: python scripts/validate_data.py
+        run: python scripts/validate_data.py --fresh-build
       - name: Build macro regime read
         continue-on-error: true
-        run: python scripts/macro_regime.py
+        run: python scripts/run_step.py macro_regime --out data/macro_regime.json -- python scripts/macro_regime.py
       - name: Build market-against-history tables
         continue-on-error: true
-        run: python scripts/market_history.py
+        run: python scripts/run_step.py market_history --out data/market_history.json -- python scripts/market_history.py
       - name: Build insider, fund and short-interest flows (daily)
         continue-on-error: true
         timeout-minutes: 15
-        run: python scripts/build_flows.py ${{ inputs.force_flows && '--force' || '' }}
+        run: python scripts/run_step.py flows -- python scripts/build_flows.py ${{ inputs.force_flows && '--force' || '' }}
       - name: Build yield curve, fear gauges and Fed calendar
         continue-on-error: true
-        run: python scripts/build_cross_asset.py
+        run: python scripts/run_step.py cross_asset --out data/cross_asset.json -- python scripts/build_cross_asset.py
       - name: S&P 500 breadth, sectors, momentum and factors
         continue-on-error: true
-        run: python scripts/build_breadth.py
+        run: python scripts/run_step.py breadth --out data/breadth.json -- python scripts/build_breadth.py
       - name: Futures and after-hours prices
         continue-on-error: true
-        run: python scripts/build_live.py
+        run: python scripts/run_step.py live -- python scripts/build_live.py
       - name: Looking ahead (option-implied ranges, trend rule, recession odds, scorecard)
         continue-on-error: true
         timeout-minutes: 10
-        run: python scripts/build_forward.py
+        run: python scripts/run_step.py forward -- python scripts/build_forward.py
       - name: Strategy lab (tested rules, holdings, live record)
         continue-on-error: true
-        run: python scripts/build_strategies.py
+        run: python scripts/run_step.py strategies --out data/strategies.json -- python scripts/build_strategies.py
       - name: TQQQ lab (hold, rebalance or step aside; real fund since 2010 and rebuilt since 1999)
         continue-on-error: true
         timeout-minutes: 3
-        run: python scripts/build_tqqq_lab.py
+        run: python scripts/run_step.py tqqq_lab --out data/tqqq_lab.json -- python scripts/build_tqqq_lab.py
       - name: TQQQ price check (is today's price low; dip-buying vs monthly buying)
         continue-on-error: true
         timeout-minutes: 3
-        run: python scripts/build_tqqq_entry.py
+        run: python scripts/run_step.py tqqq_entry --out data/tqqq_entry.json -- python scripts/build_tqqq_entry.py
       - name: Ten-year view from valuation (Shiller CAPE, walk-forward tested)
         continue-on-error: true
         timeout-minutes: 5
-        run: python scripts/build_valuation.py
+        run: python scripts/run_step.py valuation --out data/valuation.json -- python scripts/build_valuation.py
       - name: Century view (150 years of cycles, bear markets, analog months, walk-forward graded)
         continue-on-error: true
         timeout-minutes: 8
-        run: python scripts/build_cycles.py
+        run: python scripts/run_step.py cycles --out data/cycles.json -- python scripts/build_cycles.py
       - name: Stock ratings (long-term and short-term checks, weekly live log)
         continue-on-error: true
         timeout-minutes: 12
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
-        run: python scripts/build_ratings.py
+        run: python scripts/run_step.py ratings -- python scripts/build_ratings.py
       - name: Ratings history test from SEC filings (weekly)
         continue-on-error: true
         timeout-minutes: 15
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
-        run: python scripts/backtest_ratings.py
+        run: python scripts/run_step.py backtest_ratings -- python scripts/backtest_ratings.py
       - name: Search for a long-term rating with an edge (nine published rules, weekly)
         continue-on-error: true
         timeout-minutes: 15
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
-        run: python scripts/backtest_candidates.py ${{ inputs.force_tests && '--force' || '' }}
+        run: python scripts/run_step.py backtest_candidates -- python scripts/backtest_candidates.py ${{ inputs.force_tests && '--force' || '' }}
       - name: Business trends and valuation history (SEC filings; weekly)
         continue-on-error: true
         timeout-minutes: 25
         env:
           SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
-        run: python scripts/build_fundamentals.py ${{ (inputs.force_tests || inputs.force_fund) && '--force' || '' }}
+        run: python scripts/run_step.py fundamentals -- python scripts/build_fundamentals.py ${{ (inputs.force_tests || inputs.force_fund) && '--force' || '' }}
       - name: RSI signal history test from prices
         continue-on-error: true
         timeout-minutes: 3
-        run: python scripts/backtest_rsi.py
+        run: python scripts/run_step.py backtest_rsi -- python scripts/backtest_rsi.py
       - name: Short-term rating history test from prices
         continue-on-error: true
         timeout-minutes: 3
-        run: python scripts/backtest_shortterm.py
+        run: python scripts/run_step.py backtest_shortterm -- python scripts/backtest_shortterm.py
       - name: Validate macro, history and flows (restores any that fail)
         continue-on-error: true
-        run: python scripts/validate_extra.py
+        run: python scripts/run_step.py validate_extra -- python scripts/validate_extra.py
       - name: Build and validate news, drivers and macro
         id: drivers
         continue-on-error: true
         run: |
           cp data/drivers.json "$RUNNER_TEMP/drivers.previous.json"
-          python scripts/build_drivers.py
-          python scripts/validate_drivers.py || { cp "$RUNNER_TEMP/drivers.previous.json" data/drivers.json; exit 1; }
+          python scripts/run_step.py drivers --out data/drivers.json -- sh -c 'python scripts/build_drivers.py && python scripts/validate_drivers.py --fresh-build' || { cp "$RUNNER_TEMP/drivers.previous.json" data/drivers.json; exit 1; }
       - name: Five-year weekly history for each stock (with the macro backdrop)
         continue-on-error: true
         timeout-minutes: 3
-        run: python scripts/build_stock_history.py
+        run: python scripts/run_step.py stock_history -- python scripts/build_stock_history.py
       - name: Record news themes for the narrative timeline
         continue-on-error: true
-        run: python scripts/record_narrative.py
+        run: python scripts/run_step.py record_narrative -- python scripts/record_narrative.py
       - name: Record today's key states (for the 'What changed' line)
         continue-on-error: true
         timeout-minutes: 2
-        run: python scripts/record_states.py
+        run: python scripts/run_step.py record_states -- python scripts/record_states.py
       - name: Commit changed data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/states_log.json data/shortterm_backtest.json data/candidates_backtest.json data/tqqq_lab.json data/tqqq_entry.json data/rsi_backtest.json data/fund data/history 2>/dev/null || true
+          git add data/build_status.json data/states_log.json data/shortterm_backtest.json data/candidates_backtest.json data/tqqq_lab.json data/tqqq_entry.json data/rsi_backtest.json data/fund data/history 2>/dev/null || true
           git add config/analyst_targets.json data/outlook_summary.json data/outlook_cone.json data/outlook_history.json data/news.json data/market.json data/drivers.json data/macro_regime.json data/market_history.json data/flows.json data/cross_asset.json data/live.json data/breadth.json config/sp500.json data/narrative.json data/forward.json data/forecast_log.json data/strategies.json data/valuation.json data/cycles.json data/decisions.ics data/ratings.json data/ratings_log.json data/ratings_backtest.json
           if git diff --cached --quiet; then
             echo "No market data changes to commit."

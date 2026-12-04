@@ -11,6 +11,7 @@ its 2010 launch, rebuilt from QQQ day by day before that (3x the daily return mi
    fall, so the 1-year high is used instead, for the buckets and the dip rules alike. Changed after seeing that run.) For each bucket: TQQQ's return over the next year and next three
    years (median, share that gained, worst) and how much lower TQQQ went within the next year before any recovery.
    Days overlap heavily, so the honest sample size is the number of separate falls (high to new high) behind each bucket.
+   "episodes" also counts each fall once (its first day in the band), with the worst from any day kept beside it.
 3) Saving up for a dip vs buying every month (written down before running). $1 arrives on the first trading day of each
    month; cash waits in T-bills. Rules:
      monthly   buy with each $1 the day it arrives.
@@ -159,6 +160,7 @@ def main() -> int:
             if len(lows) >= 50:
                 row["further_drop_median_pct"] = round(statistics.median(lows) * 100, 1)
                 row["further_drop_worst_pct"] = bs_pct(min(lows))
+            row["episodes"] = episode_stats(days, ds, idx, tq, tl, qdd, seg_id)
             rows.append(row)
         buckets[win] = rows
 
@@ -237,6 +239,24 @@ def main() -> int:
         print(f"{k:9s} real {v['real']['vs_monthly_pct']:+6.1f}% h1 {v['half1']['vs_monthly_pct']:+6.1f}% h2 {v['half2']['vs_monthly_pct']:+6.1f}% "
               f"rebuilt {v['rebuilt']['vs_monthly_pct']:+6.1f}% cost {v['real']['avg_cost_vs_monthly_pct']} roll {v.get('rolling5')} {'BEATS' if v.get('beats_monthly') else ''}")
     return 0
+
+
+def episode_stats(days: list[dt.date], ds: list[dt.date], idx: dict, tq: dict, tl: list[float], qdd: dict, seg_id: dict) -> dict:
+    """Each separate fall counted once: the first day of each fall on which QQQ was in this band."""
+    first: dict[int, dt.date] = {}
+    for d in days:
+        if qdd[d] < 0 and seg_id[d] not in first:
+            first[seg_id[d]] = d
+    out: dict = {"falls": len(first)}
+    for h, key in ((252, "y1"), (756, "y3")):
+        f = [tq[ds[idx[d] + h]] / tq[d] - 1 for d in first.values() if idx[d] + h < len(ds)]
+        if f:
+            out[key] = {"median_pct": round(statistics.median(f) * 100, 1), "gained": sum(x > 0 for x in f), "of": len(f), "worst_pct": bs_pct(min(f))}
+    lows = [min(tl[idx[d]:idx[d] + 253]) / tq[d] - 1 for d in first.values() if idx[d] + 252 < len(ds)]
+    if lows:
+        out["further_drop_median_pct"] = round(statistics.median(lows) * 100, 1)
+        out["further_drop_of"] = len(lows)
+    return out
 
 
 def bs_pct(x: float) -> float:

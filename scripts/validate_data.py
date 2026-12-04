@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Fail closed when generated dashboard datasets are incomplete or inconsistent."""
+"""Fail closed when generated dashboard datasets are incomplete or inconsistent.
+Clock: --as-of and --fresh-build (see clock.py); the workflow passes --fresh-build right after building."""
 
 import datetime as dt
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from clock import fresh_build, now_utc  # noqa: E402
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,10 +78,11 @@ for row in rows:
         assert isinstance(row.get("analyst_stale"), bool), f"{row['symbol']}: missing analyst staleness flag"
 generated = dt.datetime.fromisoformat(summary["meta"]["generated_at"].replace("Z", "+00:00"))
 assert generated.tzinfo is not None, "summary: generated_at must include timezone"
-assert dt.datetime.now(dt.timezone.utc) - generated < dt.timedelta(hours=2), "summary: build timestamp is stale"
+assert not fresh_build() or now_utc() - generated < dt.timedelta(hours=2), "summary: build timestamp is stale"
+assert generated <= now_utc() + dt.timedelta(minutes=5), "summary: build timestamp is in the future"
 assert summary["meta"].get("beta_window") == "5 years", "summary: metadata beta window is wrong"
 price_asof = dt.date.fromisoformat(summary["meta"]["price_asof"])
-assert dt.datetime.now(dt.timezone.utc).date() - price_asof <= dt.timedelta(days=5), "summary: latest market close is stale"
+assert now_utc().date() - price_asof <= dt.timedelta(days=5), "summary: latest market close is stale"
 setup = summary["meta"].get("sp500_setup", {})
 assert isinstance(setup.get("active"), bool) and setup.get("vix", 0) > 0 and -100 < setup.get("drawdown_pct", 0) <= 0, "summary: invalid S&P setup metadata"
 market = load("market")["rows"][0]

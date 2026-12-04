@@ -3,6 +3,10 @@
 
 Writes data/health.json (the page shows a warning from it) and prints a report. Exit code 1 when something is
 stale, so the workflow can open or update a single GitHub issue; 0 when everything is current.
+It also reads data/build_status.json (written by run_step.py): any component whose latest build attempt failed while
+an older copy is still published makes the status "degraded", even if every file date looks current.
+--as-of 2026-12-04T01:00Z (UTC) checks against a fixed moment instead of the clock, so a test gives the same
+answer on any day. --data DIR reads another data folder (tests use frozen fixtures).
 Standard library only; the trading calendar comes from scripts/build_strategies.py.
 """
 from __future__ import annotations
@@ -15,9 +19,13 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_strategies import is_trading_day  # noqa: E402
+from clock import now_utc  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
+for i, a in enumerate(sys.argv):
+    if a == "--data" and i + 1 < len(sys.argv):
+        DATA = Path(sys.argv[i + 1]).resolve()
 ET = ZoneInfo("America/New_York")
 
 
@@ -39,7 +47,7 @@ def load(name: str) -> dict | None:
 
 
 def main() -> int:
-    now = dt.datetime.now(ET)
+    now = now_utc().astimezone(ET)
     want = expected_session(now)
     problems, checked = [], {}
 
@@ -73,9 +81,17 @@ def main() -> int:
     # the same figure shown in two places must agree (see validate_extra.check_consistency)
     try:
         from validate_extra import check_consistency
-        problems.extend("consistency: " + p for p in check_consistency())
+        problems.extend("consistency: " + p for p in check_consistency(DATA))
     except Exception as exc:  # noqa: BLE001
         problems.append(f"consistency check could not run: {exc}")
+    # a failed rebuild that left yesterday's file in place must not look healthy
+    bst = load("build_status")
+    degraded = []
+    for r in (bst or {}).get("rows", []):
+        if r.get("using_previous_artifact"):
+            degraded.append(r["component"])
+            problems.append(f"degraded: {r['component']} failed at {r.get('last_attempt', '?')[:16].replace('T', ' ')} UTC ({r.get('reason') or 'error'}); "
+                            f"the copy from {(r.get('last_success') or 'an earlier build')[:10]} is still shown")
     lv = load("live")
     mc = lv and lv["rows"][0].get("market_close")
     price_date("live", mc and dt.datetime.fromisoformat(mc.replace("Z", "+00:00")).astimezone(ET).date().isoformat())
@@ -92,7 +108,7 @@ def main() -> int:
         if age > hours + gap:
             problems.append(f"{name}: last built {age:.0f} hours ago")
     out = {"rows": [{"checked_at": now.astimezone(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
-                     "expected_session": want.isoformat(), "ok": not problems, "problems": problems, "datasets": checked}],
+                     "expected_session": want.isoformat(), "ok": not problems, "degraded": degraded, "problems": problems, "datasets": checked}],
            "meta": {"generator": "scripts/health_check.py"}}
     (DATA / "health.json").write_text(json.dumps(out, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"expected session {want}; " + ("all current" if not problems else f"{len(problems)} problem(s):"))

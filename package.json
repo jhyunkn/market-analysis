@@ -1,0 +1,13 @@
+{
+  "name": "market-analysis-tests",
+  "private": true,
+  "description": "Pinned test dependencies for scripts/page_test.mjs (the page is static; nothing here is built or shipped).",
+  "scripts": {
+    "test:page": "node scripts/page_test.mjs",
+    "test:py": "python3 -m unittest discover -s tests -v"
+  },
+  "devDependencies": {
+    "axe-core": "4.10.2",
+    "playwright": "1.64.1"
+  }
+}

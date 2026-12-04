@@ -130,8 +130,8 @@ FEEDS = {
 GENERAL_FEEDS = {"BBC World", "Al Jazeera", "New York Times World", "Guardian World"}
 
 
-def settled_day() -> dt.date:
-    now = dt.datetime.now(ZoneInfo("America/New_York"))
+def settled_day(at: dt.datetime | None = None) -> dt.date:
+    now = (at or dt.datetime.now(dt.timezone.utc)).astimezone(ZoneInfo("America/New_York"))
     day = now.date() if now.time() >= dt.time(16, 15) else now.date() - dt.timedelta(days=1)
     while day.weekday() >= 5:
         day -= dt.timedelta(days=1)

@@ -9,7 +9,10 @@ Writes data/market_history.json with two tables:
   split by credit stress, and so on), flagging which ones fit today.
 
 "Episodes" count separate stretches (a gap of more than a month starts a new one), because
-overlapping days from one sell-off are not independent evidence.
+overlapping days from one sell-off are not independent evidence. The primary figures count each independent cluster
+once: for a horizon of h trading days, a new cluster starts only after a gap of at least h days (so no two counted
+forward windows overlap), and each is measured from its first day (what followed when the setup first appeared); the day-weighted figures (every matching day) are kept as a
+secondary view. Episodes close together can still share forward months.
 Standard library only; reuses build_data's cached Yahoo and FRED fetchers.
 """
 from __future__ import annotations
@@ -52,6 +55,18 @@ def drawdown(a: list[float]) -> list[float]:
             continue
         peak = v if peak is None else max(peak, v)
         out.append((v / peak - 1) * 100)
+    return out
+
+
+def cluster_firsts(idx: list[int], h: int) -> list[int]:
+    """Independent clusters for a horizon of h trading days: a new cluster starts only after a gap of at least h days,
+    so no two counted forward windows overlap; each cluster is counted once, from its first day."""
+    if not idx:
+        return []
+    out = [idx[0]]
+    for a, b in zip(idx, idx[1:]):
+        if b - a >= h:
+            out.append(b)
     return out
 
 
@@ -108,7 +123,19 @@ def main() -> int:
         f1 = [fwd[21][i] for i in idx if isnum(fwd[21][i])]
         f3 = [fwd[63][i] for i in idx if isnum(fwd[63][i])]
         f12 = [fwd[252][i] for i in idx if isnum(fwd[252][i])]
+        c12, c3, c1 = cluster_firsts(idx, 252), cluster_firsts(idx, 63), cluster_firsts(idx, 21)
+        ep12 = [fwd[252][i] for i in c12 if isnum(fwd[252][i])]
+        ep3 = [fwd[63][i] for i in c3 if isnum(fwd[63][i])]
+        ep1 = [fwd[21][i] for i in c1 if isnum(fwd[21][i])]
         return {"days": len(idx), "episodes": len(starts),
+                # each episode once (first day), the primary figures
+                "ep_fwd1m_median": r(statistics.median(ep1) * 100) if ep1 else None,
+                "ep_fwd3m_median": r(statistics.median(ep3) * 100) if ep3 else None,
+                "ep_fwd12m_median": r(statistics.median(ep12) * 100) if ep12 else None,
+                "ep_fwd12m_pos": sum(x > 0 for x in ep12), "ep_fwd12m_of": len(ep12),
+                "ep_fwd12m_worst": r(min(ep12) * 100) if ep12 else None,
+                "clusters_12m": len(c12), "clusters_3m": len(c3), "cluster_starts_12m": [cal[s_].isoformat() for s_ in c12][-40:],
+                # every matching day (overlapping), the secondary figures
                 "fwd1m_median": r(statistics.median(f1) * 100) if f1 else None,
                 "fwd3m_median": r(statistics.median(f3) * 100) if f3 else None,
                 "fwd3m_p10": r(B.percentile(f3, 10) * 100) if f3 else None,
@@ -179,7 +206,9 @@ def main() -> int:
                         "sources": ["Yahoo Finance ^GSPC since 1950, ^VIX since 1990, ^VIX3M since 2006, ^NDX since 1985, BTC-USD since 2014",
                                     "FRED BAA10Y, T10Y2Y, DGS10"],
                         "method": "Percentile = share of past days with a lower reading. Forward returns are S&P 500 price changes after past days "
-                                  "whose reading fell within ±5 percentile points of today's. Episodes start after a gap of more than 21 trading days."}}
+                                  "whose reading fell within ±5 percentile points of today's. Episodes start after a gap of more than 21 trading days. "
+                                  "Primary figures count each independent cluster once (clusters at least one horizon apart, measured from their first day); "
+                                  "day-weighted figures count every matching day and overlap heavily."}}
     OUT.write_text(json.dumps(payload, allow_nan=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"market history: {len(rows)} gauges, {len(setup_rows)} setups through {cal[-1]}")
     for x in rows:

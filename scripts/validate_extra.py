@@ -13,7 +13,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-NOW = dt.datetime.now(dt.timezone.utc)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from clock import now_utc  # noqa: E402
+
+NOW = now_utc()  # --as-of / AS_OF fixes it for reproducible runs
 
 
 def age_days(iso: str) -> float:
@@ -225,14 +228,14 @@ def check_page() -> list[str]:
     return problems
 
 
-def check_consistency() -> list[str]:
+def check_consistency(data_dir: Path | None = None) -> list[str]:
     """Numbers the page shows in more than one place must agree, and every dataset must describe the same day.
 
     Each check here was added after a reader caught the page contradicting itself; a failure blocks the refresh
     (exit 1) so the contradiction is fixed instead of published.
     """
     def load(name):
-        p = ROOT / "data" / f"{name}.json"
+        p = (data_dir or ROOT / "data") / f"{name}.json"
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
     def day(s):

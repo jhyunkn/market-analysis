@@ -323,11 +323,24 @@ def macro_bottom_stats(spx: dict[dt.date, float], vix: dict[dt.date, float], baa
             continue
         window = prices[i:i + 64]; low = min(window)
         groups["stressed" if last_baa >= CREDIT_STRESS else "calm"].append((i, low / prices[i] - 1, window.index(low)))
+    def episodes(rows: list) -> dict:
+        """Each sell-off counted once, from its first qualifying day (a new one after a gap of more than 21 trading
+        days): days overlap heavily inside one sell-off, so these are the primary figures."""
+        rows = sorted(rows)
+        if not rows:
+            return {}
+        st = [rows[0]] + [b for a, b in zip(rows, rows[1:]) if b[0] - a[0] > 21]
+        fast = sum(r[2] <= 5 for r in st)
+        return {"episodes": len(st), "extra_median_pct": round(statistics.median(r[1] for r in st) * 100, 1),
+                "extra_p10_pct": round(percentile([r[1] for r in st], 10) * 100, 1) if len(st) >= 5 else None,
+                "days_to_low_median": int(statistics.median(r[2] for r in st)), "low_within_5d": fast,
+                "starts": [days[r[0]].isoformat() for r in st]}
+
     def summarise(rows: list) -> dict:
         if len(rows) < 20:
             return {}
         idx = [r[0] for r in rows]
-        return {"days": len(rows), "episodes": 1 + sum(b - a > 21 for a, b in zip(idx, idx[1:])),
+        return {"days": len(rows), "episodes": 1 + sum(b - a > 21 for a, b in zip(idx, idx[1:])), "per_episode": episodes(rows),
                 "extra_median_pct": round(statistics.median(r[1] for r in rows) * 100, 1),
                 "extra_p10_pct": round(percentile([r[1] for r in rows], 10) * 100, 1),
                 "days_to_low_median": int(statistics.median(r[2] for r in rows))}
@@ -335,6 +348,7 @@ def macro_bottom_stats(spx: dict[dt.date, float], vix: dict[dt.date, float], baa
     state = None if latest_baa is None else ("stressed" if latest_baa >= CREDIT_STRESS else "calm")
     calm, stressed = summarise(groups["calm"]), summarise(groups["stressed"])
     base = (stressed if state == "stressed" else calm) or calm or stressed
+    ep_all = episodes(groups["calm"] + groups["stressed"])  # each sell-off once, all credit states together
     hy = hy or {}
     hy_days = sorted(hy)
     hy_now = hy[hy_days[-1]] if hy_days else None
@@ -344,9 +358,12 @@ def macro_bottom_stats(spx: dict[dt.date, float], vix: dict[dt.date, float], baa
     return {"credit_spread": latest_baa, "credit_state": shown, "credit_state_baa": state, "credit_threshold": CREDIT_STRESS,
             "hy_spread": hy_now, "hy_date": hy_days[-1].isoformat() if hy_days else None, "hy_chg_5obs": hy_chg, "hy_threshold": HY_UNSETTLED,
             "hy_since": hy_days[0].isoformat() if hy_days else None,
-            "calm": calm, "stressed": stressed,
+            "calm": calm, "stressed": stressed, "all_episodes": episodes(groups["calm"] + groups["stressed"]),
             "base_extra_pct": base.get("extra_median_pct"), "stress_extra_pct": (stressed or calm).get("extra_p10_pct"),
-            "days_to_low_median": base.get("days_to_low_median"), "spx_price": round(prices[-1], 2)}
+            "days_to_low_median": base.get("days_to_low_median"),
+            # each sell-off counted once (days inside one sell-off overlap), shown beside the day-weighted figures
+            "ep_extra_median_pct": ep_all.get("extra_median_pct"), "ep_low_within_5d": ep_all.get("low_within_5d"), "ep_count": ep_all.get("episodes"),
+            "spx_price": round(prices[-1], 2)}
 
 
 def bottom_zones(price: float, beta: float, macro: dict, bars: list, closes: list[float], ma200: float, low_52w: float, crash: dict) -> tuple[list[dict], list[dict], list[dict]]:
