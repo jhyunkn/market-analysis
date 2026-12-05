@@ -492,12 +492,12 @@
       "source": "nasdaq"
     },
     "CVX": {
-      "mean": 243.38,
+      "mean": 244.75,
       "low": 218.0,
       "high": 266.0,
       "analysts": 18,
       "buy_pct": 72,
-      "last_changed": "2026-12-03",
+      "last_changed": "2026-12-05",
       "as_of": "2026-12-05",
       "source": "nasdaq"
     },
@@ -1371,7 +1371,7 @@
       "source": "nasdaq"
     },
     "SHOP": {
-      "mean": 180.42,
+      "mean": 180.43,
       "low": 145.0,
       "high": 220.0,
       "analysts": 31,
