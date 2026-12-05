@@ -292,5 +292,24 @@ class Ratings(unittest.TestCase):
                 self.assertIsNotNone(r["robust"]["within_sector_t"])
 
 
+class CryptoCycle(unittest.TestCase):
+    # (q) two synthetic cycles: 100 -> 20 (-80%) after 300 days, 200 -> 50 (-75%) after 360 days, now 400 and falling
+    def test_cycles_zone_window(self):
+        import datetime as dt
+        import build_data as B
+        d0, path = dt.date(2015, 1, 1), []
+        def leg(a, b, n): path.extend(a + (b - a) * i / n for i in range(n))
+        leg(50, 100, 60); leg(100, 20, 300); leg(20, 200, 500); leg(200, 50, 360); leg(50, 400, 600); leg(400, 300, 100)
+        closes = {d0 + dt.timedelta(days=i): v for i, v in enumerate(path)}
+        y = B.crypto_cycle("TEST-USD", closes)
+        self.assertEqual([c["fall_pct"] for c in y["cycles"]], [-80.0, -75.0])
+        self.assertEqual([c["days_to_low"] for c in y["cycles"]], [300, 360])
+        self.assertAlmostEqual(y["zone"]["low_price"], 80.0, places=1)
+        self.assertAlmostEqual(y["zone"]["high_price"], 100.0, places=1)
+        self.assertNotIn("trend_price", y["zone"])  # two cycles: no trend line
+        self.assertEqual(y["current"]["peak"], 400.0)
+        self.assertIsNone(B.crypto_cycle("TEST-USD", {d: v for d, v in closes.items() if d < d0 + dt.timedelta(days=700)}))
+
+
 if __name__ == "__main__":
     unittest.main()

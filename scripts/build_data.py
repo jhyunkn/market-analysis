@@ -307,6 +307,70 @@ CREDIT_STRESS = 2.0  # Baa corporate yield minus 10-year Treasury, points; above
 HY_UNSETTLED, HY_JUMP = 3.50, 0.20  # high-yield option-adjusted spread, points: level, or rise over 5 observations
 
 
+# Crypto cycles, peak to bottom. A cycle starts at an all-time closing high and ends at the lowest close before that high
+# is passed again; only falls of 60% or more count. A peak within 30 days of the first close is a start-of-data artifact
+# and is skipped. Bitcoin's 2013-15 cycle predates the data and is added from CoinMarketCap's daily closes, labelled.
+CYCLE_MIN_FALL = 0.60
+EXTERNAL_CYCLES = {"BTC-USD": [{"peak_date": "2013-12-04", "peak": 1151.17, "low_date": "2015-01-14", "low": 178.10,
+                                "source": "CoinMarketCap daily closes, before this page's data"}]}
+
+
+def crypto_cycle(symbol: str, closes: dict[dt.date, float]) -> dict | None:
+    days = sorted(closes)
+    if len(days) < 400:
+        return None
+    first = days[0]
+    done, peak_d, peak, low_d, low = [], None, 0.0, None, None
+    for d in days:
+        c = closes[d]
+        if c > peak:
+            if peak_d and low is not None and low <= peak * (1 - CYCLE_MIN_FALL) and (peak_d - first).days > 30:
+                done.append((peak_d, peak, low_d, low, d))
+            peak_d, peak, low_d, low = d, c, None, None
+        elif low is None or c < low:
+            low_d, low = d, c
+    cycles = []
+    for e in EXTERNAL_CYCLES.get(symbol, []):
+        pd_, ld = dt.date.fromisoformat(e["peak_date"]), dt.date.fromisoformat(e["low_date"])
+        back = next((d for d in days if d > ld and closes[d] >= e["peak"]), None)
+        cycles.append({"peak_date": e["peak_date"], "peak": e["peak"], "low_date": e["low_date"], "low": e["low"], "back_date": back.isoformat() if back else None, "source": e["source"]})
+    for pd_, pk, ld, lo, back in done:
+        cycles.append({"peak_date": pd_.isoformat(), "peak": round(pk, 2), "low_date": ld.isoformat(), "low": round(lo, 2), "back_date": back.isoformat(), "source": None})
+    if len(cycles) < 2:
+        return None
+
+    def at(d: dt.date) -> float | None:
+        later = [x for x in days if x >= d][:1]
+        return closes[later[0]] if later and (later[0] - d).days <= 7 else None
+    for c in cycles:
+        pd_, ld = dt.date.fromisoformat(c["peak_date"]), dt.date.fromisoformat(c["low_date"])
+        c["fall_pct"] = round((c["low"] / c["peak"] - 1) * 100, 1)
+        c["days_to_low"] = (ld - pd_).days
+        y1 = at(ld + dt.timedelta(days=365))
+        c["up_1y_pct"] = round((y1 / c["low"] - 1) * 100) if y1 else None
+        c["months_back"] = round((dt.date.fromisoformat(c["back_date"]) - ld).days / 30.44, 1) if c["back_date"] else None
+    last = days[-1]
+    since = [d for d in days if d >= peak_d]
+    lo_d = min(since, key=lambda d: closes[d])
+    falls = [-c["fall_pct"] for c in cycles]
+    trend = None
+    if len(falls) >= 3 and all(b < a for a, b in zip(falls, falls[1:])):
+        n = len(falls); mx = (n - 1) / 2; my = sum(falls) / n
+        slope = sum((i - mx) * (f - my) for i, f in enumerate(falls)) / sum((i - mx) ** 2 for i in range(n))
+        trend = round(my + slope * (n - mx), 1)
+    zone = {"deep_pct": -max(falls), "shallow_pct": -min(falls),
+            "low_price": round(peak * (1 - max(falls) / 100), 2), "high_price": round(peak * (1 - min(falls) / 100), 2)}
+    if trend is not None:
+        zone.update({"trend_pct": -trend, "trend_price": round(peak * (1 - trend / 100), 2)})
+    dl = [c["days_to_low"] for c in cycles]
+    return {"cycles": cycles, "min_fall_pct": round(CYCLE_MIN_FALL * 100),
+            "current": {"peak_date": peak_d.isoformat(), "peak": round(peak, 2), "close": round(closes[last], 2), "close_date": last.isoformat(),
+                        "fall_pct": round((closes[last] / peak - 1) * 100, 1), "days": (last - peak_d).days,
+                        "low_so_far": round(closes[lo_d], 2), "low_so_far_date": lo_d.isoformat()},
+            "zone": zone,
+            "window": {"from": (peak_d + dt.timedelta(days=min(dl))).isoformat(), "to": (peak_d + dt.timedelta(days=max(dl))).isoformat()}}
+
+
 def macro_bottom_stats(spx: dict[dt.date, float], vix: dict[dt.date, float], baa: dict[dt.date, float], hy: dict[dt.date, float] | None = None) -> dict:
     """On past days in a sell-off like today (VIX 30+, S&P 8-20% off its high): how much further the S&P fell
     to its low within 3 months, and how many trading days that low took, split by corporate-credit state."""
@@ -1319,6 +1383,8 @@ def main() -> None:
             row["leveraged"]["stress_sim"] = stress_sim(long_history.get(cfg["underlying"], {}), irx, starts_, cfg["leverage"], cfg["fee_drag"], long_history.get(symbol))
             row["leveraged"]["flat_test"] = flat_underlying_test(long_history.get(symbol, {}), long_history.get(cfg["underlying"], {}))
             row["crash_label"] = f"real {symbol} since {cfg['inception'][:4]} only"
+        if row.get("group") == "Crypto":
+            row["cycle"] = crypto_cycle(symbol, long_history.get(symbol) or {})
         built[symbol] = (row, cone, history)
         print(f"built {symbol}: {row['action']} ({row['trend']}, beta {row['beta']})")
     for symbol in symbols:
