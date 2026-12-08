@@ -342,11 +342,11 @@
       "source": "nasdaq"
     },
     "CIEN": {
-      "mean": 490.0,
-      "low": 289.0,
+      "mean": 505.46,
+      "low": 375.0,
       "high": 658.0,
-      "analysts": 14,
-      "buy_pct": 86,
+      "analysts": 13,
+      "buy_pct": 92,
       "last_changed": "2026-12-08",
       "as_of": "2026-12-08",
       "source": "nasdaq"
@@ -362,8 +362,8 @@
       "source": "nasdaq"
     },
     "CME": {
-      "mean": 319.18,
-      "low": 240.0,
+      "mean": 318.0,
+      "low": 227.0,
       "high": 367.0,
       "analysts": 11,
       "buy_pct": 55,
@@ -382,7 +382,7 @@
       "source": "nasdaq"
     },
     "COIN": {
-      "mean": 180.85,
+      "mean": 183.15,
       "low": 85.0,
       "high": 330.0,
       "analysts": 27,
@@ -442,7 +442,7 @@
       "source": "nasdaq"
     },
     "CRWV": {
-      "mean": 106.25,
+      "mean": 106.54,
       "low": 39.0,
       "high": 200.0,
       "analysts": 30,
@@ -651,12 +651,12 @@
       "source": "nasdaq"
     },
     "GOOGL": {
-      "mean": 399.12,
+      "mean": 396.29,
       "low": 300.0,
       "high": 490.0,
       "analysts": 35,
       "buy_pct": 89,
-      "last_changed": null,
+      "last_changed": "2026-12-08",
       "as_of": "2026-12-08",
       "source": "nasdaq"
     },
@@ -1041,11 +1041,11 @@
       "source": "nasdaq"
     },
     "MSFT": {
-      "mean": 632.48,
+      "mean": 634.63,
       "low": 440.0,
       "high": 750.0,
-      "analysts": 38,
-      "buy_pct": 89,
+      "analysts": 39,
+      "buy_pct": 90,
       "last_changed": null,
       "as_of": "2026-12-08",
       "source": "nasdaq"
@@ -1141,12 +1141,12 @@
       "source": "nasdaq"
     },
     "NVDA": {
-      "mean": 229.74,
+      "mean": 228.55,
       "low": 130.0,
       "high": 350.0,
-      "analysts": 43,
+      "analysts": 44,
       "buy_pct": 77,
-      "last_changed": "2026-12-07",
+      "last_changed": "2026-12-08",
       "as_of": "2026-12-08",
       "source": "nasdaq"
     },
@@ -1591,7 +1591,7 @@
       "source": "nasdaq"
     },
     "UBER": {
-      "mean": 98.25,
+      "mean": 97.48,
       "low": 70.0,
       "high": 125.0,
       "analysts": 24,
