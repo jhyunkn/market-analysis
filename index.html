@@ -379,6 +379,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 .pwr table.heat td.l, .pwr table.heat th.l { text-align: left; } .pwr table.heat tr.grp td { text-align: left; font-size: 11px; font-weight: 600; color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .04em; padding-top: 8px; }
 .pwr table.heat td.spk { padding: 0 4px; } .pwr table.heat td.spk svg { display: block; }
 .pwr .cxdocs { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: 14px; align-items: start; }
+.pwr .cxtiles { display: grid; gap: 10px; } .pwr .cxtiles a { color: var(--color-fg); text-decoration: underline; text-decoration-color: var(--color-border-line); text-underline-offset: 3px; }
 @media (max-width: 700px) { .pwr .cxdocs { grid-template-columns: 1fr; } }
 .pwr .cxlist { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
 .pwr .cxlist li { display: grid; grid-template-columns: 48px 108px 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--color-border-line); align-items: baseline; }
@@ -2575,16 +2576,17 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('cxdocs', (el) => {
     el.replaceChildren(); const c = CX(); if (!c) { el.textContent = '—'; return; }
     const wrap = mk('div', 'cxdocs');
+    const tiles = mk('div', 'cxtiles'); wrap.appendChild(tiles);
     const fd = c.fomc_decision, fdate = (s) => d3.utcFormat('%a %b %-d')(new Date(s + 'T00:00:00Z')), rng = (x) => `${d3.format('.2f')(x.low)}–${d3.format('.2f')(x.high)}%`;
     if (fd) { const t = mk('div', 'vtile'); const s1 = mk('small'); s1.textContent = `Latest Fed decision · ${fdate(fd.date)}`;
       const b = mk('b'); b.textContent = fd.action === 'held' ? `Held at ${rng(fd)}` : `${fd.action === 'raised' ? 'Raised' : 'Cut'} ${Math.abs(fd.change_pts * 100)} bp to ${rng(fd)}`;
       const p = mk('p'); p.textContent = (fd.votes_for != null ? `Vote ${fd.votes_for}–${fd.votes_against}. ` : '') + (fd.dissent ? `Against: ${fd.dissent.who}, who preferred to ${fd.dissent.preferred.replace(/ at this meeting$/, '')}. ` : 'No dissents. ');
       const a = mk('a'); a.textContent = 'Statement'; a.href = fd.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a);
       if (fd.projections_link) { const a2 = mk('a'); a2.textContent = 'Projections'; a2.href = fd.projections_link; a2.target = '_blank'; a2.rel = 'noopener noreferrer'; p.append(' · ', a2); }
-      t.append(s1, b, p); wrap.appendChild(t); }
+      t.append(s1, b, p); tiles.appendChild(t); }
     const upcoming = (c.fomc || []).filter((m) => !fd || m.date > fd.date);
     if (upcoming.length) { const t = mk('div', 'vtile'); const s1 = mk('small'); s1.textContent = 'Next Fed rate decision'; const nx = upcoming[0], days = Math.round((new Date(nx.date + 'T19:00:00Z') - Date.now()) / 864e5);
-      const b = mk('b'); b.textContent = fdate(nx.date) + (days > 0 ? ` · in ${days} day${days === 1 ? '' : 's'}` : days === 0 ? ' · today, 2:00 pm ET' : ''); const p = mk('p'); p.textContent = (nx.projections ? 'Includes new Fed projections for rates and the economy. ' : '') + (upcoming.length > 1 ? 'Then: ' + upcoming.slice(1).map((m) => m.label.replace(/, \d{4}$/, '')).join(', ') + '.' : ''); t.append(s1, b, p); wrap.appendChild(t); }
+      const b = mk('b'); b.textContent = fdate(nx.date) + (days > 0 ? ` · in ${days} day${days === 1 ? '' : 's'}` : days === 0 ? ' · today, 2:00 pm ET' : ''); const p = mk('p'); p.textContent = (nx.projections ? 'Includes new Fed projections for rates and the economy. ' : '') + (upcoming.length > 1 ? 'Then: ' + upcoming.slice(1).map((m) => m.label.replace(/, \d{4}$/, '')).join(', ') + '.' : ''); t.append(s1, b, p); tiles.appendChild(t); }
     const list = mk('ul', 'cxlist');
     (c.documents || []).slice(0, 9).forEach((d) => { const li = mk('li'); const dt_ = mk('span', 'cxd'); dt_.textContent = d3.utcFormat('%b %-d')(new Date(d.date + 'T00:00:00Z')); const src = mk('span', 'cxsrc'); src.textContent = d.source;
       const a = mk('a'); a.textContent = d.title; if (/^https:\/\//.test(d.link)) { a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; } li.append(dt_, src, a); list.appendChild(li); });
@@ -2768,6 +2770,10 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       if (r.p.y1 != null) svg.append('text').attr('x', xs(r.p.y1) + 6).attr('y', y + 25).style('font-size', '10.5px').style('fill', 'var(--color-fg-muted)').text(d3.format('.2f')(r.p.y1) + '%'); });
     const ten = pick('10Y'), up = ten && ten.y1 != null ? ten.now - ten.y1 : null;
     const p = mk('p', 'kidcap'); p.textContent = up == null ? '' : `Borrowing costs ${up > 0 ? 'more' : 'less'} than a year ago (10-year rate ${up > 0 ? 'up' : 'down'} ${d3.format('.1f')(Math.abs(up))} pts${yc.mortgage30 && yc.mortgage30.y1 ? `, mortgages ${d3.format('.2f')(yc.mortgage30.now)}% vs ${d3.format('.2f')(yc.mortgage30.y1)}%` : ''}). ${up > 0 ? 'Higher rates make homes, cars and company loans pricier, and make safe bonds more tempting than stocks.' : 'Lower rates make borrowing cheaper, which usually helps stocks.'}` + (yc.asof ? ` Official daily rates (Treasury, Freddie Mac) as of ${dShort(yc.asof)}; the scoreboard above uses the latest market quote.` : ''); el.appendChild(p);
+    const fd = c.fomc_decision;
+    if (fd) { const q = mk('p', 'kidcap'); const b = mk('b'); const rng = `${d3.format('.2f')(fd.low)}–${d3.format('.2f')(fd.high)}%`;
+      b.textContent = `The Fed ${fd.action === 'held' ? 'kept its rate at' : fd.action === 'raised' ? `raised its rate by ${Math.round(Math.abs(fd.change_pts) * 100) / 100} pts to` : `cut its rate by ${Math.round(Math.abs(fd.change_pts) * 100) / 100} pts to`} ${rng} on ${dShort(fd.date)}.`;
+      q.append(b, ` ${fd.action === 'held' ? 'No change in what banks pay to borrow overnight.' : fd.action === 'raised' ? 'Borrowing gets a bit more expensive across the economy.' : 'Borrowing gets a bit cheaper across the economy.'}${fd.votes_against ? ` ${fd.votes_against} of ${fd.votes_for + fd.votes_against} voters disagreed.` : ''}`); el.appendChild(q); }
   });
 
   dash.draw('kiddates', (el) => {
