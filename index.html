@@ -2575,8 +2575,16 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('cxdocs', (el) => {
     el.replaceChildren(); const c = CX(); if (!c) { el.textContent = '—'; return; }
     const wrap = mk('div', 'cxdocs');
-    if (c.fomc && c.fomc.length) { const t = mk('div', 'vtile'); const s1 = mk('small'); s1.textContent = 'Next Fed rate decision'; const nx = c.fomc[0], days = Math.round((new Date(nx.date + 'T19:00:00Z') - Date.now()) / 864e5);
-      const b = mk('b'); b.textContent = d3.utcFormat('%a %b %-d')(new Date(nx.date + 'T00:00:00Z')) + (days >= 0 ? ` · in ${days} days` : ''); const p = mk('p'); p.textContent = (nx.projections ? 'Includes new Fed projections for rates and the economy. ' : '') + 'Then: ' + c.fomc.slice(1).map((m) => m.label.replace(/, \d{4}$/, '')).join(', ') + '.'; t.append(s1, b, p); wrap.appendChild(t); }
+    const fd = c.fomc_decision, fdate = (s) => d3.utcFormat('%a %b %-d')(new Date(s + 'T00:00:00Z')), rng = (x) => `${d3.format('.2f')(x.low)}–${d3.format('.2f')(x.high)}%`;
+    if (fd) { const t = mk('div', 'vtile'); const s1 = mk('small'); s1.textContent = `Latest Fed decision · ${fdate(fd.date)}`;
+      const b = mk('b'); b.textContent = fd.action === 'held' ? `Held at ${rng(fd)}` : `${fd.action === 'raised' ? 'Raised' : 'Cut'} ${Math.abs(fd.change_pts * 100)} bp to ${rng(fd)}`;
+      const p = mk('p'); p.textContent = (fd.votes_for != null ? `Vote ${fd.votes_for}–${fd.votes_against}. ` : '') + (fd.dissent ? `Against: ${fd.dissent.who}, who preferred to ${fd.dissent.preferred.replace(/ at this meeting$/, '')}. ` : 'No dissents. ');
+      const a = mk('a'); a.textContent = 'Statement'; a.href = fd.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a);
+      if (fd.projections_link) { const a2 = mk('a'); a2.textContent = 'Projections'; a2.href = fd.projections_link; a2.target = '_blank'; a2.rel = 'noopener noreferrer'; p.append(' · ', a2); }
+      t.append(s1, b, p); wrap.appendChild(t); }
+    const upcoming = (c.fomc || []).filter((m) => !fd || m.date > fd.date);
+    if (upcoming.length) { const t = mk('div', 'vtile'); const s1 = mk('small'); s1.textContent = 'Next Fed rate decision'; const nx = upcoming[0], days = Math.round((new Date(nx.date + 'T19:00:00Z') - Date.now()) / 864e5);
+      const b = mk('b'); b.textContent = fdate(nx.date) + (days > 0 ? ` · in ${days} day${days === 1 ? '' : 's'}` : days === 0 ? ' · today, 2:00 pm ET' : ''); const p = mk('p'); p.textContent = (nx.projections ? 'Includes new Fed projections for rates and the economy. ' : '') + (upcoming.length > 1 ? 'Then: ' + upcoming.slice(1).map((m) => m.label.replace(/, \d{4}$/, '')).join(', ') + '.' : ''); t.append(s1, b, p); wrap.appendChild(t); }
     const list = mk('ul', 'cxlist');
     (c.documents || []).slice(0, 9).forEach((d) => { const li = mk('li'); const dt_ = mk('span', 'cxd'); dt_.textContent = d3.utcFormat('%b %-d')(new Date(d.date + 'T00:00:00Z')); const src = mk('span', 'cxsrc'); src.textContent = d.source;
       const a = mk('a'); a.textContent = d.title; if (/^https:\/\//.test(d.link)) { a.href = d.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; } li.append(dt_, src, a); list.appendChild(li); });
@@ -2766,7 +2774,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     el.replaceChildren(); const c = CX(), m = MK(); const ul = mk('ul', 'kiddates'), add = (when, what, href) => { const li = mk('li'); const w = mk('span', 'kwhen'); w.textContent = when; const t = href ? mk('a') : mk('span'); t.textContent = what; if (href && /^https:\/\//.test(href)) { t.href = href; t.target = '_blank'; t.rel = 'noopener noreferrer'; } li.append(w, t); ul.appendChild(li); };
     const fmt = (s) => d3.utcFormat('%a %b %-d')(new Date(s + 'T00:00:00Z')), daysTo = (s) => Math.round((new Date(s + 'T12:00:00Z') - Date.now()) / 864e5);
     const items = [];
-    if (c && c.fomc && c.fomc[0]) items.push([c.fomc[0].date, `The Fed decides on interest rates${c.fomc[0].projections ? ', with new forecasts' : ''} (the single biggest scheduled market event)`]);
+    const nf = c && (c.fomc || []).find((m) => !c.fomc_decision || m.date > c.fomc_decision.date);
+    if (nf) items.push([nf.date, `The Fed decides on interest rates${nf.projections ? ', with new forecasts' : ''} (the single biggest scheduled market event)`]);
     if (m && m.earnings_ahead) m.earnings_ahead.slice(0, 4).forEach((e) => items.push([e.date, `${P().tn(e.symbol)} reports earnings (${e.timing})`]));
     items.sort((a, b) => a[0].localeCompare(b[0])).forEach(([d, t]) => { const n = daysTo(d); add(fmt(d) + (n >= 0 ? ` · in ${n} day${n === 1 ? '' : 's'}` : ''), t); });
     el.appendChild(ul);

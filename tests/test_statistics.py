@@ -311,5 +311,20 @@ class CryptoCycle(unittest.TestCase):
         self.assertIsNone(B.crypto_cycle("TEST-USD", {d: v for d, v in closes.items() if d < d0 + dt.timedelta(days=700)}))
 
 
+class FomcStatement(unittest.TestCase):
+    """(r) the FOMC statement parser reads the decision, the size, the range, the vote and the dissents."""
+
+    def test_parse(self):
+        import build_cross_asset as C
+        held = C.parse_statement("approved the following statement for release by a 10 – 2 vote: The Committee decided to maintain the target range for the "
+                                 "federal funds rate at 3-3/4 to 4 percent, in support of ... Voting against the monetary policy action were Lisa D. Cook and "
+                                 "Beth M. Hammack, who preferred to raise the target range for the federal funds rate by 1/4 percentage point at this meeting.")
+        self.assertEqual((held["action"], held["change_pts"], held["low"], held["high"], held["votes_for"], held["votes_against"]), ("held", 0.0, 3.75, 4.0, 10, 2))
+        self.assertEqual(held["dissent"]["who"], "Lisa D. Cook and Beth M. Hammack")
+        cut = C.parse_statement("by a 12 – 0 vote: The Committee decided to lower the target range for the federal funds rate by 1/2 percentage point to 4-3/4 to 5 percent.")
+        self.assertEqual((cut["action"], cut["change_pts"], cut["low"], cut["high"], cut["dissent"]), ("lowered", -0.5, 4.75, 5.0, None))
+        self.assertIsNone(C.parse_statement("Minutes of the Federal Open Market Committee"))
+
+
 if __name__ == "__main__":
     unittest.main()

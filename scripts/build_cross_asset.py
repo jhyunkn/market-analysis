@@ -6,6 +6,7 @@ Writes data/cross_asset.json:
 - fear: implied volatility for stocks (VIX), tech (VXN), Treasuries (MOVE), oil (OVX) and gold (GVZ),
   ranked against the past year and five years (Yahoo Finance).
 - fomc: the next Federal Reserve policy meetings (federalreserve.gov calendar).
+- fomc_decision: the latest FOMC statement's rate decision, vote and dissents (federalreserve.gov press release).
 - documents: the latest Fed policy releases and speeches, and BEA data releases (official RSS feeds).
 Each part is best effort; a part that fails keeps its previous value.
 """
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import datetime as dt
 from zoneinfo import ZoneInfo
+import html
 import json
 import re
 import sys
@@ -117,6 +119,60 @@ def fomc(today: dt.date) -> list | None:
     return upcoming[:4] or None
 
 
+def _pct(txt: str) -> float:
+    """'3-3/4' -> 3.75, '4' -> 4.0, '1/4' -> 0.25."""
+    value = 0.0
+    for part in txt.split("-"):
+        a, _, b = part.partition("/")
+        value += int(a) / int(b) if b else float(a)
+    return value
+
+
+def parse_statement(text: str) -> dict | None:
+    """The rate decision, vote and dissents from the text of an FOMC statement."""
+    t = re.sub(r"\s+", " ", text)
+    m = re.search(r"decided to (raise|lower|maintain) the target range for the federal funds rate (?:by ([\d/\-]+) percentage points? )?(?:to|at) ([\d/\-]+) to ([\d/\-]+) percent", t)
+    if not m:
+        return None
+    action, step, lo, hi = m.group(1), m.group(2), _pct(m.group(3)), _pct(m.group(4))
+    change = round(_pct(step) * (1 if action == "raise" else -1), 2) if step and action != "maintain" else 0.0
+    v = re.search(r"by a (\d+)\s*[–—-]\s*(\d+) vote", t)
+    d = re.search(r"Voting against (?:the|this) (?:monetary policy )?action (?:was|were) (.+?), who preferred (?:to )?(.+?)\.", t)
+    return {"action": {"raise": "raised", "lower": "lowered", "maintain": "held"}[action], "change_pts": change, "low": lo, "high": hi,
+            "votes_for": int(v.group(1)) if v else None, "votes_against": int(v.group(2)) if v else None,
+            "dissent": {"who": d.group(1).strip(), "preferred": d.group(2).strip()} if d else None}
+
+
+def fomc_decision() -> dict | None:
+    """The latest FOMC statement: what was decided, by what vote, and who dissented (federalreserve.gov)."""
+    raw = get("https://www.federalreserve.gov/feeds/press_monetary.xml")
+    if not raw:
+        return None
+    try:
+        items = list(ET.fromstring(raw).iter("item"))
+    except ET.ParseError:
+        return None
+    rows = []
+    for it in items:
+        try:
+            when = parsedate_to_datetime(it.findtext("pubDate")).astimezone(ZoneInfo("America/New_York")).date()
+        except Exception:
+            continue
+        rows.append((when, (it.findtext("title") or "").strip(), (it.findtext("link") or "").strip()))
+    stmt = next((r for r in rows if "fomc statement" in r[1].lower() and r[2].startswith("https://www.federalreserve.gov/")), None)
+    if not stmt:
+        return None
+    page = get(stmt[2])
+    if not page:
+        return None
+    text = html.unescape(re.sub(r"<[^>]+>", " ", page.decode("utf-8", "replace")))
+    out = parse_statement(text)
+    if not out:
+        return None
+    proj = next((r[2] for r in rows if r[0] == stmt[0] and "projections" in r[1].lower() and r[2].startswith("https://")), None)
+    return {"date": stmt[0].isoformat(), "link": stmt[2], "projections_link": proj, **out}
+
+
 def feed(url: str, source: str, keep, n: int) -> list:
     raw = get(url)
     if not raw:
@@ -153,6 +209,7 @@ def main() -> int:
         "fear": fear() or prev_row.get("fear"),
         "fomc": fomc(today) or prev_row.get("fomc"),
         "fomc_past": FOMC_PAST or prev_row.get("fomc_past"),
+        "fomc_decision": fomc_decision() or prev_row.get("fomc_decision"),
         "documents": sorted(docs, key=lambda d: d["date"], reverse=True) or prev_row.get("documents"),
     }
     if not any(row.values()):
@@ -163,7 +220,9 @@ def main() -> int:
     OUT.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
     yc = row["yield_curve"] or {}
     print(f"cross_asset: curve {len(yc.get('points', []))} maturities (2s10s {yc.get('s2_10')}), fear {len(row['fear'] or [])}, "
-          f"next FOMC {(row['fomc'] or [{}])[0].get('label')}, documents {len(row['documents'] or [])}")
+          f"next FOMC {(row['fomc'] or [{}])[0].get('label')}, latest decision {(row['fomc_decision'] or {}).get('date')} "
+          f"{(row['fomc_decision'] or {}).get('action')} {(row['fomc_decision'] or {}).get('low')}-{(row['fomc_decision'] or {}).get('high')}, "
+          f"documents {len(row['documents'] or [])}")
     return 0
 
 
