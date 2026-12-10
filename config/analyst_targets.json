@@ -2,23 +2,33 @@
   "source": "Analyst consensus price targets (Nasdaq public API; earlier entries from a Robinhood snapshot)",
   "synced_at": "2026-12-10",
   "targets": {
+    "AAOI": {
+      "mean": 109.0,
+      "low": 45.0,
+      "high": 165.0,
+      "analysts": 5,
+      "buy_pct": 80,
+      "last_changed": null,
+      "as_of": "2026-12-10",
+      "source": "nasdaq"
+    },
     "AAPL": {
       "mean": 346.66,
       "low": 261.0,
       "high": 425.0,
-      "analysts": 29,
-      "buy_pct": 52,
+      "analysts": 28,
+      "buy_pct": 54,
       "last_changed": "2026-12-06",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "ABBV": {
-      "mean": 313.95,
+      "mean": 317.0,
       "low": 230.0,
       "high": 349.0,
-      "analysts": 23,
-      "buy_pct": 83,
-      "last_changed": null,
+      "analysts": 22,
+      "buy_pct": 82,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -42,8 +52,28 @@
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
+    "ACLS": {
+      "mean": 132.0,
+      "low": 116.0,
+      "high": 140.0,
+      "analysts": 5,
+      "buy_pct": 40,
+      "last_changed": null,
+      "as_of": "2026-12-10",
+      "source": "nasdaq"
+    },
+    "ACMR": {
+      "mean": 100.0,
+      "low": 60.0,
+      "high": 140.0,
+      "analysts": 3,
+      "buy_pct": 67,
+      "last_changed": null,
+      "as_of": "2026-12-10",
+      "source": "nasdaq"
+    },
     "ACN": {
-      "mean": 244.65,
+      "mean": 245.0,
       "low": 175.0,
       "high": 300.0,
       "analysts": 23,
@@ -53,17 +83,17 @@
       "source": "nasdaq"
     },
     "ADBE": {
-      "mean": 255.95,
-      "low": 195.0,
-      "high": 373.0,
+      "mean": 227.77,
+      "low": 180.0,
+      "high": 300.0,
       "analysts": 24,
-      "buy_pct": 21,
-      "last_changed": "2026-12-04",
+      "buy_pct": 17,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "ADI": {
-      "mean": 436.37,
+      "mean": 438.21,
       "low": 323.0,
       "high": 575.0,
       "analysts": 19,
@@ -82,8 +112,28 @@
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
+    "AI": {
+      "mean": 8.38,
+      "low": 6.0,
+      "high": 12.5,
+      "analysts": 9,
+      "buy_pct": 11,
+      "last_changed": null,
+      "as_of": "2026-12-10",
+      "source": "nasdaq"
+    },
+    "ALLR": {
+      "mean": 11.25,
+      "low": 11.25,
+      "high": 11.25,
+      "analysts": 1,
+      "buy_pct": 100,
+      "last_changed": null,
+      "as_of": "2026-12-10",
+      "source": "nasdaq"
+    },
     "AMAT": {
-      "mean": 553.05,
+      "mean": 551.77,
       "low": 375.0,
       "high": 850.0,
       "analysts": 24,
@@ -93,7 +143,7 @@
       "source": "nasdaq"
     },
     "AMD": {
-      "mean": 669.46,
+      "mean": 666.61,
       "low": 540.0,
       "high": 1250.0,
       "analysts": 32,
@@ -103,11 +153,11 @@
       "source": "nasdaq"
     },
     "AMGN": {
-      "mean": 464.33,
+      "mean": 463.76,
       "low": 347.0,
       "high": 550.0,
-      "analysts": 25,
-      "buy_pct": 40,
+      "analysts": 26,
+      "buy_pct": 38,
       "last_changed": "2026-12-02",
       "as_of": "2026-12-10",
       "source": "nasdaq"
@@ -173,11 +223,11 @@
       "source": "nasdaq"
     },
     "AVGO": {
-      "mean": 504.9,
-      "low": 398.0,
-      "high": 630.0,
-      "analysts": 21,
-      "buy_pct": 95,
+      "mean": 489.46,
+      "low": 350.0,
+      "high": 690.0,
+      "analysts": 27,
+      "buy_pct": 93,
       "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
@@ -213,9 +263,9 @@
       "source": "nasdaq"
     },
     "BIIB": {
-      "mean": 286.56,
-      "low": 175.0,
-      "high": 374.0,
+      "mean": 291.19,
+      "low": 225.0,
+      "high": 375.0,
       "analysts": 28,
       "buy_pct": 71,
       "last_changed": "2026-12-10",
@@ -253,7 +303,7 @@
       "source": "nasdaq"
     },
     "BMY": {
-      "mean": 66.1,
+      "mean": 65.85,
       "low": 40.0,
       "high": 80.0,
       "analysts": 21,
@@ -312,17 +362,17 @@
       "source": "nasdaq"
     },
     "CAT": {
-      "mean": 813.5,
+      "mean": 802.4,
       "low": 664.0,
       "high": 1027.0,
       "analysts": 15,
       "buy_pct": 53,
-      "last_changed": null,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "CB": {
-      "mean": 376.2,
+      "mean": 377.47,
       "low": 335.0,
       "high": 410.0,
       "analysts": 16,
@@ -332,12 +382,12 @@
       "source": "nasdaq"
     },
     "CEG": {
-      "mean": 345.71,
-      "low": 293.0,
+      "mean": 342.13,
+      "low": 292.0,
       "high": 393.0,
-      "analysts": 14,
-      "buy_pct": 93,
-      "last_changed": "2026-12-09",
+      "analysts": 15,
+      "buy_pct": 87,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -372,7 +422,7 @@
       "source": "nasdaq"
     },
     "COF": {
-      "mean": 255.63,
+      "mean": 255.0,
       "low": 225.0,
       "high": 290.0,
       "analysts": 16,
@@ -392,17 +442,17 @@
       "source": "nasdaq"
     },
     "COP": {
-      "mean": 155.0,
+      "mean": 155.37,
       "low": 122.0,
       "high": 185.0,
-      "analysts": 20,
-      "buy_pct": 70,
+      "analysts": 19,
+      "buy_pct": 74,
       "last_changed": "2026-12-03",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "COST": {
-      "mean": 1137.5,
+      "mean": 1140.42,
       "low": 781.0,
       "high": 1315.0,
       "analysts": 29,
@@ -432,7 +482,7 @@
       "source": "nasdaq"
     },
     "CRWD": {
-      "mean": 267.7,
+      "mean": 268.97,
       "low": 174.0,
       "high": 350.0,
       "analysts": 35,
@@ -462,22 +512,22 @@
       "source": "nasdaq"
     },
     "CSX": {
-      "mean": 53.5,
+      "mean": 53.59,
       "low": 32.0,
       "high": 60.0,
-      "analysts": 16,
-      "buy_pct": 62,
+      "analysts": 17,
+      "buy_pct": 59,
       "last_changed": "2026-11-07",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "CTAS": {
-      "mean": 223.2,
+      "mean": 225.0,
       "low": 181.0,
       "high": 250.0,
       "analysts": 14,
       "buy_pct": 64,
-      "last_changed": "2026-12-04",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -502,12 +552,12 @@
       "source": "nasdaq"
     },
     "DE": {
-      "mean": 702.56,
+      "mean": 706.73,
       "low": 600.0,
       "high": 853.0,
       "analysts": 15,
       "buy_pct": 53,
-      "last_changed": "2026-12-07",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -522,12 +572,12 @@
       "source": "nasdaq"
     },
     "DHR": {
-      "mean": 258.0,
+      "mean": 260.93,
       "low": 210.0,
-      "high": 275.0,
-      "analysts": 14,
+      "high": 300.0,
+      "analysts": 15,
       "buy_pct": 100,
-      "last_changed": null,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -552,11 +602,11 @@
       "source": "nasdaq"
     },
     "EQIX": {
-      "mean": 1232.0,
+      "mean": 1231.6,
       "low": 1110.0,
       "high": 1350.0,
-      "analysts": 21,
-      "buy_pct": 81,
+      "analysts": 20,
+      "buy_pct": 80,
       "last_changed": null,
       "as_of": "2026-12-10",
       "source": "nasdaq"
@@ -591,22 +641,22 @@
       "source": "nasdaq"
     },
     "FCX": {
-      "mean": 80.07,
+      "mean": 79.73,
       "low": 68.0,
       "high": 90.0,
       "analysts": 16,
-      "buy_pct": 69,
+      "buy_pct": 75,
       "last_changed": "2026-11-24",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "FTNT": {
-      "mean": 156.45,
+      "mean": 157.31,
       "low": 110.0,
       "high": 240.0,
       "analysts": 31,
       "buy_pct": 26,
-      "last_changed": "2026-12-07",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -641,12 +691,12 @@
       "source": "nasdaq"
     },
     "GILD": {
-      "mean": 176.18,
+      "mean": 177.32,
       "low": 131.0,
       "high": 200.0,
       "analysts": 24,
       "buy_pct": 75,
-      "last_changed": "2026-12-06",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -731,12 +781,12 @@
       "source": "nasdaq"
     },
     "HST": {
-      "mean": 26.7,
-      "low": 23.0,
+      "mean": 26.98,
+      "low": 25.0,
       "high": 29.0,
-      "analysts": 13,
-      "buy_pct": 54,
-      "last_changed": "2026-12-09",
+      "analysts": 12,
+      "buy_pct": 58,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -761,7 +811,7 @@
       "source": "nasdaq"
     },
     "INTC": {
-      "mean": 90.07,
+      "mean": 89.73,
       "low": 70.0,
       "high": 145.0,
       "analysts": 32,
@@ -791,12 +841,12 @@
       "source": "nasdaq"
     },
     "JNJ": {
-      "mean": 293.71,
+      "mean": 291.69,
       "low": 260.0,
       "high": 320.0,
-      "analysts": 17,
-      "buy_pct": 71,
-      "last_changed": "2026-12-09",
+      "analysts": 16,
+      "buy_pct": 69,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -811,12 +861,12 @@
       "source": "nasdaq"
     },
     "KLAC": {
-      "mean": 215.06,
+      "mean": 211.0,
       "low": 145.0,
-      "high": 275.0,
+      "high": 260.0,
       "analysts": 18,
       "buy_pct": 78,
-      "last_changed": "2026-12-07",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -831,12 +881,12 @@
       "source": "nasdaq"
     },
     "LEU": {
-      "mean": 165.53,
-      "low": 100.0,
+      "mean": 158.76,
+      "low": 85.0,
       "high": 337.0,
       "analysts": 18,
       "buy_pct": 72,
-      "last_changed": "2026-12-09",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -851,8 +901,8 @@
       "source": "nasdaq"
     },
     "LLY": {
-      "mean": 1563.95,
-      "low": 940.0,
+      "mean": 1571.23,
+      "low": 1100.0,
       "high": 1750.0,
       "analysts": 24,
       "buy_pct": 92,
@@ -871,22 +921,22 @@
       "source": "nasdaq"
     },
     "LOW": {
-      "mean": 244.36,
+      "mean": 246.13,
       "low": 190.0,
       "high": 275.0,
-      "analysts": 23,
-      "buy_pct": 70,
-      "last_changed": "2026-11-18",
+      "analysts": 24,
+      "buy_pct": 71,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "LRCX": {
-      "mean": 364.24,
+      "mean": 359.48,
       "low": 230.0,
       "high": 500.0,
       "analysts": 23,
       "buy_pct": 91,
-      "last_changed": "2026-12-09",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -981,17 +1031,17 @@
       "source": "nasdaq"
     },
     "MPC": {
-      "mean": 465.75,
-      "low": 415.0,
+      "mean": 458.88,
+      "low": 388.0,
       "high": 564.0,
       "analysts": 16,
       "buy_pct": 50,
-      "last_changed": "2026-12-02",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "MRK": {
-      "mean": 162.14,
+      "mean": 161.81,
       "low": 105.0,
       "high": 180.0,
       "analysts": 21,
@@ -1001,12 +1051,12 @@
       "source": "nasdaq"
     },
     "MRNA": {
-      "mean": 156.06,
+      "mean": 159.8,
       "low": 45.0,
       "high": 305.0,
-      "analysts": 18,
+      "analysts": 17,
       "buy_pct": 6,
-      "last_changed": "2026-12-03",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -1061,22 +1111,22 @@
       "source": "nasdaq"
     },
     "MSTR": {
-      "mean": 210.77,
+      "mean": 206.54,
       "low": 59.0,
       "high": 350.0,
       "analysts": 13,
       "buy_pct": 92,
-      "last_changed": "2026-12-06",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "MU": {
-      "mean": 1499.81,
+      "mean": 1467.12,
       "low": 760.0,
       "high": 3000.0,
       "analysts": 28,
       "buy_pct": 93,
-      "last_changed": "2026-12-09",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -1101,12 +1151,12 @@
       "source": "nasdaq"
     },
     "NET": {
-      "mean": 355.76,
+      "mean": 349.76,
       "low": 190.0,
       "high": 430.0,
       "analysts": 27,
       "buy_pct": 81,
-      "last_changed": "2026-12-07",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -1124,7 +1174,7 @@
       "mean": 36.41,
       "low": 19.0,
       "high": 62.0,
-      "analysts": 34,
+      "analysts": 35,
       "buy_pct": 26,
       "last_changed": "2026-11-19",
       "as_of": "2026-12-10",
@@ -1181,27 +1231,27 @@
       "source": "nasdaq"
     },
     "ORCL": {
-      "mean": 227.68,
+      "mean": 225.74,
       "low": 100.0,
       "high": 400.0,
       "analysts": 34,
       "buy_pct": 85,
-      "last_changed": "2026-12-09",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "PANW": {
-      "mean": 439.59,
+      "mean": 441.31,
       "low": 368.0,
       "high": 525.0,
-      "analysts": 36,
+      "analysts": 37,
       "buy_pct": 89,
       "last_changed": "2026-12-07",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "PEP": {
-      "mean": 139.75,
+      "mean": 139.88,
       "low": 126.0,
       "high": 165.0,
       "analysts": 18,
@@ -1211,12 +1261,12 @@
       "source": "nasdaq"
     },
     "PFE": {
-      "mean": 30.33,
+      "mean": 30.61,
       "low": 25.0,
       "high": 37.0,
       "analysts": 20,
-      "buy_pct": 30,
-      "last_changed": "2026-11-21",
+      "buy_pct": 35,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -1281,12 +1331,12 @@
       "source": "nasdaq"
     },
     "PSX": {
-      "mean": 299.67,
-      "low": 258.0,
+      "mean": 296.64,
+      "low": 257.55,
       "high": 346.0,
       "analysts": 14,
       "buy_pct": 50,
-      "last_changed": null,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -1321,12 +1371,12 @@
       "source": "nasdaq"
     },
     "REGN": {
-      "mean": 979.57,
+      "mean": 984.58,
       "low": 770.0,
       "high": 1175.0,
-      "analysts": 23,
-      "buy_pct": 65,
-      "last_changed": "2026-12-04",
+      "analysts": 24,
+      "buy_pct": 67,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -1371,7 +1421,7 @@
       "source": "nasdaq"
     },
     "SHOP": {
-      "mean": 180.24,
+      "mean": 180.22,
       "low": 145.0,
       "high": 220.0,
       "analysts": 34,
@@ -1411,12 +1461,12 @@
       "source": "nasdaq"
     },
     "SNDK": {
-      "mean": 246.95,
+      "mean": 249.22,
       "low": 162.5,
       "high": 375.0,
-      "analysts": 16,
-      "buy_pct": 81,
-      "last_changed": "2026-12-03",
+      "analysts": 17,
+      "buy_pct": 82,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -1491,22 +1541,22 @@
       "source": "nasdaq"
     },
     "TER": {
-      "mean": 421.27,
+      "mean": 423.67,
       "low": 284.0,
       "high": 550.0,
-      "analysts": 12,
-      "buy_pct": 75,
-      "last_changed": "2026-11-27",
+      "analysts": 13,
+      "buy_pct": 77,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "TGT": {
-      "mean": 173.78,
+      "mean": 172.67,
       "low": 132.0,
       "high": 205.0,
       "analysts": 28,
       "buy_pct": 39,
-      "last_changed": "2026-11-23",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -1521,11 +1571,11 @@
       "source": "nasdaq"
     },
     "TMO": {
-      "mean": 769.5,
+      "mean": 770.05,
       "low": 650.0,
       "high": 850.0,
-      "analysts": 18,
-      "buy_pct": 83,
+      "analysts": 19,
+      "buy_pct": 84,
       "last_changed": "2026-10-28",
       "as_of": "2026-12-10",
       "source": "nasdaq"
@@ -1541,7 +1591,7 @@
       "source": "nasdaq"
     },
     "TRV": {
-      "mean": 377.57,
+      "mean": 378.62,
       "low": 297.0,
       "high": 460.0,
       "analysts": 22,
@@ -1561,12 +1611,12 @@
       "source": "nasdaq"
     },
     "TSM": {
-      "mean": 563.75,
-      "low": 500.0,
+      "mean": 550.0,
+      "low": 440.0,
       "high": 670.0,
-      "analysts": 9,
-      "buy_pct": 100,
-      "last_changed": "2026-12-07",
+      "analysts": 10,
+      "buy_pct": 90,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -1601,17 +1651,17 @@
       "source": "nasdaq"
     },
     "UNH": {
-      "mean": 484.67,
-      "low": 427.0,
+      "mean": 478.44,
+      "low": 385.0,
       "high": 531.0,
-      "analysts": 17,
-      "buy_pct": 88,
-      "last_changed": "2026-11-20",
+      "analysts": 18,
+      "buy_pct": 83,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
     "UNP": {
-      "mean": 338.69,
+      "mean": 338.77,
       "low": 310.0,
       "high": 375.0,
       "analysts": 13,
@@ -1621,12 +1671,12 @@
       "source": "nasdaq"
     },
     "UPS": {
-      "mean": 115.44,
+      "mean": 114.81,
       "low": 76.0,
       "high": 135.0,
       "analysts": 16,
       "buy_pct": 50,
-      "last_changed": "2026-10-27",
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
@@ -1731,12 +1781,12 @@
       "source": "nasdaq"
     },
     "WMB": {
-      "mean": 88.17,
+      "mean": 88.68,
       "low": 82.0,
       "high": 104.0,
-      "analysts": 18,
+      "analysts": 19,
       "buy_pct": 100,
-      "last_changed": null,
+      "last_changed": "2026-12-10",
       "as_of": "2026-12-10",
       "source": "nasdaq"
     },
