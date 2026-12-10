@@ -263,6 +263,17 @@ def main() -> int:
     line = statistics.fmean([qqq[d] for d in ds[i - 199:i + 1]])
     now = {"asof": ds[-1].isoformat(), "qqq": round(qqq[ds[-1]], 2), "qqq_200d": round(line, 2), "gap_pct": round((qqq[ds[-1]] / line - 1) * 100, 1),
            "qqq_off_high_pct": round((qqq[ds[-1]] / max(qqq[d] for d in ds) - 1) * 100, 1)}
+    # how often the 200-day signal flips (each flip is a trade for the trend rules), and its latest flips
+    flips, prev = [], None
+    for j in range(199, len(ds)):
+        above = qqq[ds[j]] > statistics.fmean([qqq[d] for d in ds[j - 199:j + 1]])
+        if prev is not None and above != prev:
+            flips.append((ds[j], "in" if above else "out"))
+        prev = above
+    since = [f for f in flips if f[0] >= first]
+    yrs = (ds[-1] - first).days / 365.25
+    now["signal"] = {"above": bool(prev), "switches_per_year": round(len(since) / yrs, 1), "exits_since_launch": sum(1 for f in since if f[1] == "out"),
+                     "recent": [{"date": d.isoformat(), "to": t} for d, t in flips[-6:]]}
     # today's position for each rule, from the real-fund run (the last run of each rule was on the real-fund window)
     for r in out:
         out[r]["post_hoc"] = r in POST_HOC

@@ -74,6 +74,8 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 .pwr .tile.good { border-left: 4px solid var(--color-ok); } .pwr .tile.bad { border-left: 4px solid var(--color-bad); } .pwr .tile.mid { border-left: 4px solid var(--color-warn); } .pwr .pricecheck { margin-bottom: var(--cds-gap-md); }
 .pwr .tile .big { font-family: var(--font-anthropic-serif); font-size: 26px; line-height: 1.15; }
 .pwr .tile .meta { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.pwr .tqplan { display: grid; gap: var(--cds-gap-sm); max-width: 86ch; } .pwr .tqplan .tile .big { font-size: 22px; }
+.pwr .tqsteps { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; line-height: 1.5; } .pwr .tqexpect { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.5; }
 .pwr .up { color: var(--color-ok); } .pwr .down { color: var(--color-bad); } .pwr .warn { color: var(--color-warn); }
 .pwr .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-lg); }
 .pwr .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
@@ -534,6 +536,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <p class="h2sub">Ways to own TQQQ: hold it, rebalance to buy low and sell high, or step aside in bear markets</p>
       <div class="mline" data-draw="tqread" data-source="tqqq_lab">—</div>
       <div class="track" data-draw="tqnow" data-source="tqqq_lab"></div>
+      <h3 class="subh">The strategy, step by step</h3>
+      <div class="tqplan" data-draw="tqplan" data-source="tqqq_lab tqqq_entry" role="region" aria-label="The best-tested TQQQ strategy as a step-by-step plan">—</div>
       <h3 class="subh">Is today's TQQQ price a low one?</h3>
       <div class="mline" data-draw="enread" data-source="tqqq_entry">—</div>
       <details class="nums" open><summary>What TQQQ did next, from days like today</summary>
@@ -1489,6 +1493,46 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     el.append(bb, `QQQ closed ${P().pct(Math.abs(n.gap_pct), 1).replace('+', '')} ${n.gap_pct >= 0 ? 'above' : 'below'} its 200-day average ($${d3.format(',.2f')(n.qqq)} vs $${d3.format(',.2f')(n.qqq_200d)}) on ${dShort(n.asof)}, ${P().pct(n.qqq_off_high_pct, 1)} from its high. ` +
       (bn ? `${b.name} is ${bn.in_market ? `in: ${d3.format('.0f')(bn.tqqq_pct)}% TQQQ, the rest T-bills` : 'out: all T-bills until QQQ closes back above its 200-day average'}. ` : '') +
       `The daily 200-day rule is ${t.rules.d200.now && t.rules.d200.now.in_market ? 'in TQQQ' : 'in T-bills'}; holding TQQQ is, by definition, fully in.`); });
+  // The best-tested rule written out as a plan: the steps, where it stands today, a worked example and what to expect.
+  dash.draw('tqplan', (el) => { const t = TQ(); el.replaceChildren(); if (!t || !t.best) { el.textContent = '—'; return; }
+    const R = t.rules, k = t.best, b = R[k], n = t.now, sg = n.signal || {}, bn = b.now || {}, nine = k.startsWith('ninesig'), trend = k.endsWith('_trend');
+    const $ = (v) => '$' + d3.format(',.2f')(v), pc = (v) => P().pct(v, 1), dd = (v) => P().pct(v, 0), start = nine ? 60 : 50;
+    const head = mk('p', 'mline'), hb = mk('b'); hb.textContent = `${b.name}. `;
+    head.append(hb, `Of the ${TQ_ORDER.filter((x) => R[x] && !['qqq', 'spy'].includes(x)).length} ways tested, this is the one that grew most since 1999 while beating plain QQQ in both halves of that record: ${pc(b.rebuilt.cagr_pct)} a year since 1999 (worst fall ${dd(b.rebuilt.max_dd_pct)}), ${pc(b.real.cagr_pct)} a year since 2010 (worst fall ${dd(b.real.max_dd_pct)}).`);
+    el.appendChild(head);
+    // today's instruction
+    const now = mk('div', 'tile ' + (bn.in_market ? 'good' : 'mid')), nl = mk('span', 'sub'), nb = mk('span', 'big'), nw = mk('span');
+    nl.textContent = `What the rule says today (${dShort(n.asof)} close)`;
+    const need = (n.qqq_200d / n.qqq - 1) * 100;
+    if (trend && !bn.in_market) { nb.textContent = 'Out: hold T-bills, no TQQQ';
+      nw.textContent = `QQQ ${$(n.qqq)} is ${P().pct(Math.abs(n.gap_pct), 1).replace('+', '')} below its 200-day average (${$(n.qqq_200d)}). Get back in the day after QQQ closes above that average (about ${P().pct(need, 1)} from here; the average itself drifts a little each day), starting at ${start}% TQQQ / ${100 - start}% T-bills.`; }
+    else { nb.textContent = `In: ${d3.format('.0f')(bn.tqqq_pct)}% TQQQ, ${d3.format('.0f')(100 - bn.tqqq_pct)}% T-bills`;
+      nw.textContent = `QQQ ${$(n.qqq)} is ${P().pct(n.gap_pct, 1)} vs its 200-day average (${$(n.qqq_200d)}). Leave for T-bills the day after QQQ closes below ${$(n.qqq_200d)} (about ${P().pct(need, 1)} from here).` + (nine && bn.next_target_tqqq_pct ? ` Next quarter-end target: TQQQ side ≈ ${d3.format('.0f')(bn.next_target_tqqq_pct)}% of today's account value.` : ''); }
+    now.append(nl, nb, nw); el.appendChild(now);
+    // the steps
+    const ol = mk('ol', 'tqsteps'), step = (t_, s_) => { const li = mk('li'), lb = mk('b'); lb.textContent = t_ + ' '; li.append(lb, s_); ol.appendChild(li); };
+    if (trend) step('The on/off switch.', 'After each close, compare QQQ with its 200-day average (the mean of its last 200 closes). Above: the rule is on. Below: sell all TQQQ at the next close and hold T-bills (or a Treasury money-market fund) until QQQ closes back above.');
+    step('Getting in.', `When the switch turns on, put ${start}% of the account in TQQQ and ${100 - start}% in T-bills.`);
+    if (nine) {
+      step('Every quarter (last trading day of March, June, September, December).', 'Set the target: the TQQQ side should be 9% bigger than it was at the last quarter-end. If TQQQ is above the target, sell the excess into T-bills. If below, buy the shortfall from T-bills (as far as the T-bills go). The first quarter-end after getting in only sets the target.');
+      step('Crash rule.', 'If at a quarter-end the S&P 500 is 30% or more below its high, skip the next four "sell the excess" steps (keep buying shortfalls).');
+      step('Reset.', 'If T-bills grow past 60% of the account at a quarter-end, rebalance to 60% TQQQ / 40% T-bills.');
+    } else step('Every quarter-end.', 'Rebalance back to 50% TQQQ / 50% T-bills: sell some TQQQ after it rose, buy more after it fell.');
+    if (trend) step('Getting out.', 'Whenever QQQ closes below its 200-day average, everything goes to T-bills at the next close, whatever the quarter. Coming back in starts fresh at step 2.');
+    el.appendChild(ol);
+    if (nine) { const ex = mk('p', 'sub'); ex.textContent = 'Worked example with $10,000: in at $6,000 TQQQ / $4,000 T-bills. Next quarter-end target = $6,000 × 1.09 = $6,540. If TQQQ grew to $7,500, sell $960 into T-bills; if it fell to $5,000, buy $1,540 from T-bills. The new target is then the TQQQ balance after that trade × 1.09.'; el.appendChild(ex); }
+    // what to expect
+    const ul = mk('ul', 'tqexpect'), item = (s_) => { const li = mk('li'); li.textContent = s_; ul.appendChild(li); };
+    if (sg.switches_per_year) item(`Trades: the 200-day switch flipped about ${sg.switches_per_year} times a year since 2010 (${sg.exits_since_launch} exits), often in quick back-and-forths around the line` + (sg.recent && sg.recent.length ? `, e.g. ${sg.recent.slice(-3).map((f) => `${f.to} ${dShort(f.date)}`).join(', ')}` : '') + '. Each round trip costs spreads and, in a taxable account, short-term gains tax.');
+    item(`Gives up upside: since 2010, simply holding TQQQ grew ${pc(R.hold.real.cagr_pct)} a year against ${pc(b.real.cagr_pct)} here. The trade is surviving busts: since 1999 holding TQQQ fell ${dd(R.hold.rebuilt.max_dd_pct)}, this rule ${dd(b.rebuilt.max_dd_pct)}.`);
+    item(`Still deep falls: worst ${dd(b.real.max_dd_pct)} since 2010 and ${dd(b.rebuilt.max_dd_pct)} since 1999 (${b.bears.map((x) => `${x.name} ${dd(x.pct)}`).join(', ')}).`);
+    const alt = t.best_eligible && t.best_eligible.find((x) => x !== k);
+    if (alt) item(`Simpler, calmer alternative that also passed: ${R[alt].name}: ${pc(R[alt].rebuilt.cagr_pct)} a year since 1999, worst fall ${dd(R[alt].rebuilt.max_dd_pct)}.`);
+    const e = EN && EN();
+    if (e && e.now && trend && !bn.in_market && (e.now.zone === 'Low' || e.now.zone === 'Very low')) item(`Why this can disagree with the price check below: that check says TQQQ's price is ${e.now.zone.toLowerCase()} for its history (a value question); this rule waits for the trend to turn back up (a timing question). Low prices have often fallen further first, which is what the switch is built to sit out; the cost is buying back higher.`);
+    el.appendChild(ul);
+    if (b.post_hoc) { const c = mk('p', 'sub'); c.textContent = 'Caution: this rule was added after the first set of rules had been tested, so it was chosen knowing those results; past tests also cannot see future tax, slippage or a different kind of crash. Tested rules, not a recommendation. Not investment advice.'; el.appendChild(c); }
+  });
   // ---- TQQQ price check (data/tqqq_entry.json) ----
   const EN = () => { const d = dash.data('tqqq_entry'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
   const enPct = (v, k = 0) => (v == null ? '—' : P().pct(v, k));
