@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-06",
+ "fetched": "2026-12-13",
  "source": "Wikipedia: List of S&P 500 companies",
  "members": [
   {
@@ -43,12 +43,6 @@
    "name": "Advanced Micro Devices",
    "sector": "Information Technology",
    "industry": "Semiconductors"
-  },
-  {
-   "symbol": "AES",
-   "name": "AES Corporation",
-   "sector": "Utilities",
-   "industry": "Independent Power Producers & Energy Traders"
   },
   {
    "symbol": "AFL",
@@ -373,12 +367,6 @@
    "name": "Best Buy",
    "sector": "Consumer Discretionary",
    "industry": "Computer & Electronics Retail"
-  },
-  {
-   "symbol": "TECH",
-   "name": "Bio-Techne",
-   "sector": "Health Care",
-   "industry": "Life Sciences Tools & Services"
   },
   {
    "symbol": "BIIB",
@@ -2367,6 +2355,12 @@
    "industry": "Investment Banking & Brokerage"
   },
   {
+   "symbol": "RKT",
+   "name": "Rocket Companies",
+   "sector": "Financials",
+   "industry": "Commercial & Residential Mortgage Finance"
+  },
+  {
    "symbol": "ROK",
    "name": "Rockwell Automation",
    "sector": "Industrials",
@@ -2449,6 +2443,12 @@
    "name": "ServiceNow",
    "sector": "Information Technology",
    "industry": "Systems Software"
+  },
+  {
+   "symbol": "SN",
+   "name": "SharkNinja",
+   "sector": "Consumer Discretionary",
+   "industry": "Household Appliances"
   },
   {
    "symbol": "SHW",
