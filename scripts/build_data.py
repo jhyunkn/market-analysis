@@ -777,7 +777,7 @@ def build_symbol(symbol: str, prior: dict, analyst: dict | None, analyst_snapsho
     up_12, base = own.get("own_f12_up_pct"), own["base_f12_up_pct"]
     own["own_edge_pts"] = up_12 - base if up_12 is not None and base is not None else None
     if up_12 is None:
-        reasons.append(f"insufficient independent sample: {own['own_clusters']} separate past setups like this since {own['own_since']} (needs {MIN_CLUSTERS}), so history is not scored")
+        reasons.append(f"insufficient independent sample: {own['own_clusters']} separate past setup{'' if own['own_clusters'] == 1 else 's'} like this since {own['own_since']} (needs {MIN_CLUSTERS}), so history is not scored")
     elif own["own_edge_pts"] is not None and own["own_edge_pts"] >= 10:
         score += 1; reasons.append(f"in past setups like this it was higher a year later {up_12}% of the time, above its normal {base}%")
     elif own["own_edge_pts"] is not None and own["own_edge_pts"] <= -10:

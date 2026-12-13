@@ -735,7 +735,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <div class="track" data-draw="ruletest" data-source="market"></div>
       <div class="lchart" data-draw="rulechart" data-source="market"></div>
       <p class="sub">Stocks with strong checks (in an uptrend or not yet), ranked by how many checks agree, then by how much better they did after past setups like this than in a normal year, then by this month's strength against the S&amp;P. Use it as a map of where trend, history and momentum currently agree, not as a forecast. Click a row to open it. Not advice.</p>
-      <div class="tablewrap"><table class="setups"><thead><tr><th class="l">Stock</th><th class="l">State</th><th>Checks</th><th>Setups like this</th><th class="l">Momentum</th><th>vs S&amp;P, 1 mo</th><th>Nearest support</th><th>Likely 3-month range</th></tr></thead><tbody data-draw="mktsetups" data-source="market"></tbody></table></div>
+      <div class="tablewrap"><table class="setups"><thead><tr><th class="l">Stock</th><th class="l">State</th><th>Checks</th><th>Setups like this</th><th class="l">Momentum</th><th>vs S&amp;P, 1 mo</th><th>Nearest support</th><th>3-month range (2 in 3)</th></tr></thead><tbody data-draw="mktsetups" data-source="market"></tbody></table></div>
     </section>
     </div>
 
@@ -831,11 +831,12 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <h2>All stocks</h2>
       <p class="h2sub">3-month range vs analyst targets</p>
       <div class="legend">
-        <span><i data-swatch="0"></i>Likely 3-month range</span>
+        <span><i data-swatch="0"></i>3-month range, 2 in 3 chance inside (no direction)</span>
         <span><i style="background: var(--color-ok); transform: rotate(45deg); width:9px; height:9px"></i>Analyst average target</span>
+        <span><i style="background: var(--color-fg-muted); opacity: 0.6; transform: rotate(45deg); width:9px; height:9px"></i>Target not counted: under 3 analysts, or stretched beyond a normal year</span>
       </div>
       <div class="stripbox" tabindex="0" role="region" aria-label="All stocks: price ranges and analyst targets"><div class="chart strip" data-draw="strip" data-source="outlook_summary"></div></div>
-      <details class="info"><summary>How to read</summary><p>Each row is one stock, centered on today's price (0%). The bar is where it lands about 2 times in 3 over the next 3 months. The green diamond is the average 12-month analyst target. A diamond far beyond the bar means analysts expect more than a normal year delivers. Click a row to see that stock above.</p></details>
+      <details class="info"><summary>How to read</summary><p>Each row is one stock, centered on today's price (0%). The bar is where it lands about 2 times in 3 over the next 3 months. The green diamond is the average 12-month analyst target. A diamond far beyond the bar means analysts expect more than a normal year delivers. Rows are sorted by that target; grey diamonds (fewer than 3 analysts, or a target more than 1.2 normal years' swings away, the same rule the score uses) are sorted after them, because one bank's target is not a consensus. A falling price with an unchanged target makes the upside look bigger, not better. Click a row to see that stock above.</p></details>
       <details class="info"><summary>Show the numbers</summary>
       <div class="tablewrap">
         <table data-source="outlook_summary" data-row-key="symbol">
@@ -952,7 +953,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   const P = () => window.pwr;
   let pick = null;
   const S = () => { const d = dash.data('outlook_summary'); return d.status === 'ok' ? d.data : []; };
-  const fmtp = (v) => (v == null ? '—' : v === 0 ? '$0' : v < 1 ? '$' + d3.format(',.4f')(v) : v < 10 ? '$' + d3.format(',.2f')(v) : '$' + d3.format(',.0f')(v));
+  const fmtp = (v) => (v == null ? '—' : v === 0 ? '$0' : v < 1 ? '$' + d3.format(',.4f')(v) : v < 100 ? '$' + d3.format(',.2f')(v) : '$' + d3.format(',.0f')(v));
   const tk = (v) => (v === 0 ? '0' : Math.abs(v) < 1 ? d3.format('.3f')(v) : v < 10 ? d3.format('.2f')(v) : d3.format(',.0f')(v));
   function cur() { const rows = S(); if (!rows.length) return null;
     if (!pick || !rows.find((r) => r.symbol === pick)) pick = (rows.find((r) => r.symbol === 'SPY') || rows[0]).symbol;
@@ -1078,9 +1079,9 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const mz0 = (r.bottom_zones || []).find((z) => z.role === 'main');
     if (live) {  // where today's price sits against the levels computed from the last close
       const notes = [], sw = lq.session === 'regular' ? 'today' : lq.session === 'after-hours' ? 'after hours' : lq.session === 'pre-market' ? 'in pre-market trading' : 'since the close';
-      if (r.promote_level != null) notes.push(live >= r.promote_level ? (r.price < r.promote_level ? `crossed above the confirm level ${sw} (counts only if it closes there)` : 'still above the confirm level') : (r.price >= r.promote_level ? `dropped below the confirm level ${sw}` : gap(r.promote_level, live) + ' below the confirm level'));
+      if (r.promote_level != null) notes.push(live >= r.promote_level ? (r.price < r.promote_level ? `crossed above the confirm level ${sw} (counts only if it closes there)` : 'still above the confirm level') : (r.price >= r.promote_level ? `dropped below the confirm level ${sw}` : 'needs +' + gap(r.promote_level, live) + ' to reach the confirm level'));
       if (mz0) notes.push(live < mz0.lo ? 'below the main support zone' : live <= mz0.hi ? 'inside the main support zone' : gap(mz0.hi, live) + ' above the main support zone');
-      if (r.m3_lo != null) notes.push(live < r.m3_lo ? 'already under the 3-month likely range' : live > r.m3_hi ? 'already over the 3-month likely range' : 'inside the 3-month likely range');
+      if (r.m3_lo != null) notes.push(live < r.m3_lo ? 'already under the 3-month range' : live > r.m3_hi ? 'already over the 3-month range' : 'inside the 3-month range');
       const moved = (r.promote_level != null && (live >= r.promote_level) !== (r.price >= r.promote_level)) || (mz0 && ((live < mz0.lo) !== (r.price < mz0.lo) || (live <= mz0.hi) !== (r.price <= mz0.hi)));
       card('Levels vs the price now', moved ? (sw === 'today' ? 'A level changed today' : 'A level changed ' + sw) : 'No level crossed', notes.join(' · ') + '. Levels are from ' + closeDay + "'s close and are recalculated after " + (lq.session === 'regular' ? "today's close." : 'the next close.'), moved ? 'bad' : '');
     }
@@ -1091,10 +1092,10 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     else if (mz) card('Nearest support zone', fmtp(mz.lo) + '–' + fmtp(mz.hi), dist(mz.hi) + ' · ' + mz.score + ' kinds of evidence');
     else if (lv) card('Nearest support zone', 'Hidden', 'no valid underlying zone to translate');
     if (r.own_f12_up_pct != null) card('Setups like this', r.own_f12_up_pct + '% higher', `12 months later: ${r.own_f12_up_n} of ${r.own_clusters} independent clusters (${r.own_episodes} episodes; overlapping windows merged) vs ${r.base_f12_up_pct}% of non-overlapping years · median ${P().pct(r.own_f12_median)}`);
-    else card('Setups like this', 'Insufficient sample', `${r.own_clusters} independent clusters since ${r.own_since} (needs ${r.own_min_clusters}); ${r.own_f12_up_n} of ${r.own_clusters} were higher 12 months later · not scored`);
-    card('Likely in 3 months', fmtp(r.m3_lo) + '–' + fmtp(r.m3_hi), '2 in 3 outcomes · 12 months: ' + fmtp(r.m12_lo) + '–' + fmtp(r.m12_hi));
+    else card('Setups like this', 'Insufficient sample', `${r.own_clusters} independent cluster${r.own_clusters === 1 ? '' : 's'} since ${r.own_since} (needs ${r.own_min_clusters}); ${r.own_f12_up_n} of ${r.own_clusters} were higher 12 months later · not scored`);
+    card('3-month range', fmtp(r.m3_lo) + '–' + fmtp(r.m3_hi), '2 in 3 chance inside; no direction, middle case ' + fmtp(r.price) + ' · 12 months: ' + fmtp(r.m12_lo) + '–' + fmtp(r.m12_hi));
     card((r.spx_setup_active ? 'If the S&P repeats history' : 'Sell-off stress replay') + (lv ? ' (compounded)' : ''), fmtp(r.history_12m), 'in 12 months (' + pctTo(r.history_12m, r.price) + ') · 3 months: ' + fmtp(r.history_3m) + (lv ? ` · daily-compounded on ${lv.underlying} incl. decay and financing (${d3.format('.1f')(lv.drag * 100)}%/yr); before financing ${fmtp(r.history_12m_before_financing)}` : '') + (r.spx_setup_active ? ' · active regime' : ' · scenario only, not scored'));
-    if (r.target_mean != null) card('Analyst consensus', fmtp(r.target_mean) + ' (' + P().pct(r.upside_to_mean_pct) + ')', r.buy_pct + '% buy of ' + r.analysts + ' · range ' + fmtp(r.target_low) + '–' + fmtp(r.target_high) + (r.analyst_snapshot_date ? ' · as of ' + d3.utcFormat('%b %-d')(new Date(r.analyst_snapshot_date + 'T00:00:00Z')) : '') + (r.target_date ? ' · last changed ' + d3.utcFormat('%b %-d')(new Date(r.target_date + 'T00:00:00Z')) : '') + (r.analyst_stale ? ' · stale, not scored' : ''));
+    if (r.target_mean != null) card('Analyst consensus', fmtp(r.target_mean) + ' (' + P().pct(r.upside_to_mean_pct) + ')', (r.analysts < 3 ? r.analysts + ' analyst' + (r.analysts === 1 ? '' : 's') + ' only, not counted' + (r.analysts === 1 ? '' : ' · range ' + fmtp(r.target_low) + '–' + fmtp(r.target_high)) : r.target_sigmas_12m > 1.2 ? r.buy_pct + '% buy of ' + r.analysts + ' · stretched beyond a normal year, not counted · range ' + fmtp(r.target_low) + '–' + fmtp(r.target_high) : r.buy_pct + '% buy of ' + r.analysts + ' · range ' + fmtp(r.target_low) + '–' + fmtp(r.target_high)) + (r.analyst_snapshot_date ? ' · as of ' + d3.utcFormat('%b %-d')(new Date(r.analyst_snapshot_date + 'T00:00:00Z')) : '') + (r.target_date ? ' · last changed ' + d3.utcFormat('%b %-d')(new Date(r.target_date + 'T00:00:00Z')) : '') + (r.analyst_stale ? ' · stale, not scored' : ''));
   });
 
   // Looking ahead: option-implied ranges, the 10-month trend rule, recession odds, GDPNow and the live scorecard.
@@ -1703,10 +1704,10 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   const ST_L = { trend: 'Uptrend', momentum: 'Strong momentum', strength: 'Beat S&P, 1 month', estimates: 'Estimates rising', beat: 'Beat last report', calm: 'No report in 10 days' };
   const goStock = (sym) => { choose(sym); setTimeout(() => document.getElementById('fan')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 120); };
   const chipsFor = (checks, labels) => { const box = mk('span'); Object.entries(labels).forEach(([k, l]) => { if (!(k in checks)) return; const v = checks[k]; const c = mk('span', 'rtchip' + (v === true ? ' ok' : v == null ? ' na' : '')); c.textContent = (v === true ? '✓ ' : v == null ? '? ' : '✗ ') + l; c.title = v == null ? 'no data' : v ? 'passes' : 'fails'; box.appendChild(c); }); return box; };
-  const longWhy = (x) => { const f = x.facts; return [f.cyclical ? 'cyclical: margins swung widely, growth may be a rebound' : '', f.sales_cagr_3y != null ? `sales ${P().pct(f.sales_cagr_3y, 0)} a year over 3 years` : '', f.op_margin != null ? `${f.margin_kind === 'net' ? 'net' : 'operating'} margin ${d3.format('.0f')(f.op_margin)}%` : '', f.gp_assets != null ? `gross profit ${d3.format('.0f')(f.gp_assets)}% of assets` : '', f.peg != null ? `PEG ${d3.format('.2f')(f.peg)}` : '', f.eps_growth_next_fy != null ? `EPS ${P().pct(f.eps_growth_next_fy, 0)} expected next year` : '', f.buy_pct != null ? `${f.buy_pct}% Buy` : '', f.dd_52w_pct != null ? (f.dd_52w_pct > -0.5 ? 'at its 52-week high' : `${P().pct(f.dd_52w_pct, 0)} from its 52-week high`) : ''].filter(Boolean).join(' · '); };
+  const longWhy = (x) => { const f = x.facts; return [f.cyclical ? 'cyclical: margins swung widely, growth may be a rebound' : '', f.sales_cagr_3y != null ? `sales ${P().pct(f.sales_cagr_3y, 0)} a year over 3 years` : '', f.op_margin != null ? `${f.margin_kind === 'net' ? 'net' : 'operating'} margin ${d3.format('.0f')(f.op_margin)}%` : '', f.gp_assets != null ? `gross profit ${d3.format('.0f')(f.gp_assets)}% of assets` : '', f.peg != null ? (f.peg > 0 ? `PEG ${d3.format('.2f')(f.peg)}` : 'PEG n/a (no earnings growth to divide by)') : '', f.eps_growth_next_fy != null ? `EPS ${P().pct(f.eps_growth_next_fy, 0)} expected next year` : '', f.buy_pct != null ? `${f.buy_pct}% Buy` : '', f.dd_52w_pct != null ? (f.dd_52w_pct > -0.5 ? 'at its 52-week high' : `${P().pct(f.dd_52w_pct, 0)} from its 52-week high`) : ''].filter(Boolean).join(' · '); };
   const shortWhy = (x) => { const f = x.facts; return [f.mom12_1 != null ? `12-month ${P().pct(f.mom12_1, 0)}` : '', f.ret_1m != null ? `1 month ${P().pct(f.ret_1m, 0)}` : '', f.est_1m_pct != null ? `estimates ${P().pct(f.est_1m_pct)} in a month (${f.fy_up} up, ${f.fy_down} down)` : '', f.last_surprise_pct != null && f.last_report ? `beat by ${P().pct(f.last_surprise_pct, 0)} on ${dShort(f.last_report)}` : '', f.next_report ? `next report ${dShort(f.next_report)}${f.next_estimated ? ' (estimated)' : ''}` : ''].filter(Boolean).join(' · '); };
   const rtList = (side) => (el) => { const r = RT(); el.replaceChildren(); if (!r) { el.textContent = dash.data('ratings').status === 'loading' ? 'Loading…' : 'Ratings are not available right now.'; return; }
-    const rows = r.rows.filter((x) => x[side].rating === 'Strong').sort(side === 'long' ? (a, b) => (a.facts.peg ?? 9) - (b.facts.peg ?? 9) : (a, b) => (b.facts.mom12_1 ?? -99) - (a.facts.mom12_1 ?? -99));
+    const rows = r.rows.filter((x) => x[side].rating === 'Strong').sort(side === 'long' ? (a, b) => (a.facts.peg > 0 ? a.facts.peg : 9) - (b.facts.peg > 0 ? b.facts.peg : 9) : (a, b) => (b.facts.mom12_1 ?? -99) - (a.facts.mom12_1 ?? -99));
     if (!rows.length) { el.appendChild(mk('p', 'sub', 'No stock passes every check right now. The Good ones (all but one) are in the full table below.')); return; }
     const item = (x) => { const b = mk('button', 'rtitem'); b.type = 'button'; b.setAttribute('aria-label', `Open ${x.symbol} in the stock analysis`); const s = mk('b'); s.textContent = x.symbol; const n = mk('span', 'nm'); n.textContent = x.name + (x.price ? ' · $' + d3.format(',.2f')(x.price) : ''); const w = mk('span', 'why'); w.textContent = side === 'long' ? longWhy(x) : shortWhy(x); b.append(s, n, w); b.onclick = () => goStock(x.symbol); return b; };
     const SHOW = 6; rows.slice(0, SHOW).forEach((x) => el.appendChild(item(x)));
@@ -1817,7 +1818,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     if (c.own_f12_up_pct == null) add(0, 'Too few past setups like today to judge from its own history');
     else add(e >= 10 ? 1 : e <= -10 ? -1 : 0, `Past setups like today: higher a year later ${c.own_f12_up_pct}% of the time, against its normal ${c.base_f12_up_pct}%`);
     if (c.buy_pct != null && !c.analyst_stale) { const ok = c.buy_pct >= 70 && (c.analysts ?? 0) >= 3 && c.target_sigmas_12m != null && c.target_sigmas_12m >= 0.2 && c.target_sigmas_12m <= 1.2;
-      add(ok ? 1 : c.buy_pct < 40 ? -1 : 0, (c.analysts != null && c.analysts < 3 ? `Only ${c.analysts} analyst${c.analysts === 1 ? '' : 's'} cover it (${c.buy_pct}% buy), too few to count` : `${c.buy_pct}% of analysts rate it a buy`) + (c.upside_to_mean_pct != null ? `; average target ${P().pct(c.upside_to_mean_pct, 0)} from here` : '')); }
+      add(ok ? 1 : c.buy_pct < 40 ? -1 : 0, (c.analysts != null && c.analysts < 3 ? `Only ${c.analysts} analyst${c.analysts === 1 ? ' covers' : 's cover'} it (${c.buy_pct}% buy), too few to count` : `${c.buy_pct}% of analysts rate it a buy`) + (c.upside_to_mean_pct != null ? `; average target ${P().pct(c.upside_to_mean_pct, 0)} from here` : '')); }
     const ev = edgeOf(c.symbol); if (ev) add(ev.third === 1 ? 1 : ev.third === 3 ? -1 : 0, `Earnings backed by cash: ${THIRD[ev.third].toLowerCase()} of ${ev.n} (the one check that passed this page's history test)`);
     const r = RT(), x = r && r.rows.find((q) => q.symbol === c.symbol);
     if (x) { const v = (k) => k === 'Strong' || k === 'Good' ? 1 : k === 'Weak' ? -1 : 0;
@@ -3232,7 +3233,9 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const ma200 = W[W.length - 1][h.raw.cols.indexOf('ma200')], up = ma200 ? px >= ma200 : null;
     const low = zone === 'Very low' || zone === 'Low';
     lab.textContent = `Is now a good price to buy ${r.symbol}? (${fmtp(px)})`;
-    big.textContent = low && vword !== 'expensive' ? `By its own history, the price is low` + (vword === 'cheap' ? ' and the business is cheap' : '') : zone === 'High' && vword !== 'cheap' ? 'No: near its high' + (vword === 'expensive' ? ', and expensive' : '') : low ? 'Mixed: the price is low, but the business is expensive' : zone === 'High' ? 'Mixed: near its high, but the business is cheap' : 'About average for its history';
+    // "High" zone = shallower than usual for this stock; only call it "near its high" when it really is (within 15%)
+    const hiw = ddNow > -0.15 ? 'near its high' : 'not low for this stock';
+    big.textContent = low && vword !== 'expensive' ? `By its own history, the price is low` + (vword === 'cheap' ? ' and the business is cheap' : '') : zone === 'High' && vword !== 'cheap' ? 'No: ' + hiw + (vword === 'expensive' ? ', and expensive' : '') : low ? 'Mixed: the price is low, but the business is expensive' : zone === 'High' ? 'Mixed: ' + hiw + ', but the business is cheap' : 'About average for its history';
     why.textContent = `Price: ${d3.format('.0f')(Math.abs(ddNow * 100))}% below its 52-week high; it was further below on ${deeper}% of weeks in the past 5 years (${zone.toLowerCase()}).` +
       (vword ? ` Valuation: ${vword} against its own history since 2012 (cheaper than on ${vpct}% of months).` : '') +
       (up == null ? '' : ` Trend: ${up ? 'above' : 'below'} its 200-day average${up ? '' : ', so the fall may not be over'}.`) +
@@ -3285,7 +3288,10 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const t0 = dt(h[h.length - 1].date), tEnd = dt(cone[cone.length - 1].date);
     const xs = d3.scaleUtc([dt(h[0].date), tEnd], [m.l, W - m.r]);
     const lqc = liveQ(r.symbol);
-    const vals = h.flatMap((x) => [x.close, x.ma50, x.ma200]).concat(cone.flatMap((x) => [x.p05, x.p95, x.history_path]), [r.promote_level, lqc ? lqc.price : null], compact ? [] : [r.target_low, r.target_high]).filter((v) => v != null);
+    const base = h.flatMap((x) => [x.close, x.ma50, x.ma200]).concat(cone.flatMap((x) => [x.p05, x.p95, x.history_path]), [r.promote_level, lqc ? lqc.price : null]).filter((v) => v != null);
+    // a target far above everything else would squash the price to a flat line: leave it off the scale and label it at the top
+    const tgtOn = r.target_mean != null && !compact && r.target_high <= 1.5 * d3.max(base);
+    const vals = base.concat(tgtOn ? [r.target_low, r.target_high] : []);
     const ys = d3.scaleLinear(d3.extent(vals), [H - m.b, m.t]).nice();
     svg.append('g').attr('class', 'gridline').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(ys).ticks(6).tickSize(-(W - m.l - m.r)).tickFormat((v) => '$' + tk(v)));
     svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(span === '5y' && LR ? d3.axisBottom(xs).ticks(d3.utcYear.every(W < 420 ? 2 : 1)).tickFormat(d3.utcFormat('%Y')) : d3.axisBottom(xs).ticks(Math.max(3, Math.floor(W / 110))).tickFormat(d3.utcFormat('%b %y')));
@@ -3311,14 +3317,15 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       svg.append('circle').attr('cx', xN).attr('cy', ys(lqc.price)).attr('r', 5).style('fill', col).style('stroke', 'var(--color-bg)').style('stroke-width', 2);
       svg.append('text').attr('x', xN + 8).attr('y', ys(lqc.price)).attr('dy', lqc.chg >= 0 ? '-0.4em' : '1.1em').style('font-weight', 600).style('font-size', '12px').text('Now ' + fmtp(lqc.price) + ' (' + sgn(lqc.chg) + ')'); }
     const xr = W - m.r;
-    if (r.target_mean != null && !compact) {
+    if (tgtOn) {
       svg.append('line').attr('x1', xr - 6).attr('x2', xr - 6).attr('y1', ys(r.target_low)).attr('y2', ys(r.target_high)).style('stroke', 'var(--color-ok)').style('stroke-width', 4).style('opacity', 0.45);
       svg.append('rect').attr('x', xr - 11).attr('y', ys(r.target_mean) - 5).attr('width', 10).attr('height', 10).attr('transform', `rotate(45 ${xr - 6} ${ys(r.target_mean)})`).style('fill', 'var(--color-ok)');
     }
     const last = cone[cone.length - 1];
     const labs = [[r.promote_level, 'Confirms ' + fmtp(r.promote_level), 'var(--color-ok)'], 
-      [last.history_path, 'History ' + fmtp(last.history_path), 'var(--color-warn)'], [last.p84, 'Likely hi ' + fmtp(last.p84), dash.colors[0]], [last.p16, 'Likely lo ' + fmtp(last.p16), dash.colors[0]]];
-    if (r.target_mean != null) labs.push([r.target_mean, 'Analysts ' + fmtp(r.target_mean), 'var(--color-ok)']);
+      [last.history_path, 'History ' + fmtp(last.history_path), 'var(--color-warn)'], [last.p84, 'Range top ' + fmtp(last.p84), dash.colors[0]], [last.p16, 'Range bottom ' + fmtp(last.p16), dash.colors[0]]];
+    if (tgtOn) labs.push([r.target_mean, 'Analysts ' + fmtp(r.target_mean), 'var(--color-ok)']);
+    else if (r.target_mean != null && !compact) svg.append('text').attr('x', xr).attr('y', m.t + 4).attr('text-anchor', 'end').style('font-size', '11px').style('fill', 'var(--color-fg-muted)').text('Analysts ' + fmtp(r.target_mean) + ' ↑ off the chart' + ((r.analysts ?? 0) < 3 ? ' (' + r.analysts + ' analyst' + (r.analysts === 1 ? '' : 's') + ')' : ''));
     if (!compact) {
       let prev = -1e9;
       labs.map((l) => ({ v: l[0], t: l[1], c: l[2], y: ys(l[0]) })).sort((a, b) => a.y - b.y).forEach((l) => {
@@ -3345,11 +3352,11 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('strip', (el) => {
     el.replaceChildren(); const d = dash.data('outlook_summary');
     if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Outlook failed to load.' : '—'; return; }
-    // Fewer than 3 analysts, or a target beyond the 9-in-10 one-year range, is shown greyed and sorted last: one bank's target is not a consensus.
-    const MINA = 3, weak = (r) => r.up != null && ((r.analysts ?? 0) < MINA || (r.target_sigmas_12m != null && r.target_sigmas_12m > 1.645));
+    // Fewer than 3 analysts, or a target beyond 1.2 one-year swings (the scoring rule), is shown greyed and sorted last: one bank's target is not a consensus.
+    const MINA = 3, weak = (r) => r.up != null && ((r.analysts ?? 0) < MINA || (r.target_sigmas_12m != null && r.target_sigmas_12m > 1.2));
     const rows = d.data.filter(inGrp).map((r) => ({ ...r, lo: (r.m3_lo / r.price - 1) * 100, hi: (r.m3_hi / r.price - 1) * 100, up: r.upside_to_mean_pct }))
       .map((r) => ({ ...r, weak: weak(r) }))
-      .sort((a, b) => (a.weak - b.weak) || ((b.up ?? -999) - (a.up ?? -999)));
+      .sort((a, b) => { const k = (r) => (r.up == null ? 2 : r.weak ? 1 : 0); return (k(a) - k(b)) || ((b.up ?? 0) - (a.up ?? 0)) || a.symbol.localeCompare(b.symbol); });
     if (el.clientWidth < 120) return; // folded away; opening the section redraws it
     const W = el.clientWidth, rh = 20, wideL = W >= 700, m = { t: 22, r: 16, b: 24, l: wideL ? 190 : 56 }, H = m.t + m.b + rows.length * rh;
     const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Each stock: likely 3-month range and average analyst target, as percent from today');
@@ -3367,9 +3374,9 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const dg = g.filter((r) => r.up != null);
     dg.append('rect').attr('x', (r) => xs(Math.min(r.up, CAP)) - 4.5).attr('y', (r) => ys(r.symbol) + ys.bandwidth() / 2 - 4.5).attr('width', 9).attr('height', 9)
       .attr('transform', (r) => `rotate(45 ${xs(Math.min(r.up, CAP))} ${ys(r.symbol) + ys.bandwidth() / 2})`).style('fill', (r) => (r.weak ? 'var(--color-fg-muted)' : 'var(--color-ok)')).style('opacity', (r) => (r.weak ? 0.6 : 1));
-    dg.filter((r) => r.up > CAP).append('text').attr('x', (r) => xs(CAP) - 10).attr('y', (r) => ys(r.symbol) + ys.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '10px').style('fill', 'var(--color-fg)').text((r) => '+' + Math.round(r.up) + '%' + (r.weak ? ((r.analysts ?? 0) < MINA ? ' (' + r.analysts + ' analyst' + (r.analysts === 1 ? '' : 's') + ')' : ' (unrealistic)') : '') + ' →');
+    dg.filter((r) => r.up > CAP).append('text').attr('x', (r) => xs(CAP) - 10).attr('y', (r) => ys(r.symbol) + ys.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '10px').style('fill', 'var(--color-fg)').style('paint-order', 'stroke').style('stroke', 'var(--color-panel)').style('stroke-width', 3).style('stroke-linejoin', 'round').text((r) => '+' + Math.round(r.up) + '%' + (r.weak ? ((r.analysts ?? 0) < MINA ? ' (' + r.analysts + ' analyst' + (r.analysts === 1 ? '' : 's') + ')' : ' (stretched)') : '') + ' →');
     g.on('click', (ev, r) => { choose(r.symbol); document.getElementById('fan')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); })
-      .on('pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, el); tip.show([[P().tn(r.symbol) + (liveQ(r.symbol) ? ' now ' + fmtp(liveQ(r.symbol).price) + ' (' + sgn(liveQ(r.symbol).chg) + ' today)' : ' at ' + fmtp(r.price)), ''], ['Action state:', r.action || '—'], ['3 months, 2 in 3 chance inside:', fmtp(r.m3_lo) + ' – ' + fmtp(r.m3_hi) + ' (no direction; up and down equally likely)'], ['Analyst average:', r.up == null ? 'none' : fmtp(r.target_mean) + ' (' + P().pct(r.up) + ', ' + r.analysts + ' analyst' + (r.analysts === 1 ? '' : 's') + ')' + (r.weak ? ' — too thin or too far to count' : '')]], px, py); })
+      .on('pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, el); tip.show([[P().tn(r.symbol) + (liveQ(r.symbol) ? ' now ' + fmtp(liveQ(r.symbol).price) + ' (' + sgn(liveQ(r.symbol).chg) + ' today)' : ' at ' + fmtp(r.price)), ''], ['Action state:', r.action || '—'], ['3 months, 2 in 3 chance inside:', fmtp(r.m3_lo) + ' – ' + fmtp(r.m3_hi) + ' (no direction; up and down equally likely)'], ['Analyst average:', r.up == null ? 'none' : fmtp(r.target_mean) + ' (' + P().pct(r.up) + ', ' + r.analysts + ' analyst' + (r.analysts === 1 ? '' : 's') + ')' + (r.weak ? ' — not counted (too few analysts or stretched)' : '')]], px, py); })
       .on('pointerleave', () => tip.hide());
   });
 

@@ -14,7 +14,7 @@ Long-term (holding for years), 8 checks on the business, its price for that grow
   debt        long-term debt no more than 3x the latest year's net income
   value       forward PEG ratio (price/earnings over the next 12 months divided by forecast growth) between 0 and 2
   estimates   next fiscal year's consensus EPS above this year's, and more analysts raised than cut it in the last 4 weeks
-  analysts    60%+ of analysts rate it Buy
+  analysts    60%+ of analysts rate it Buy (needs 3+ analysts; fewer is unknown)
 Short-term (weeks to about 3 months), 6 checks on price behaviour and fresh news on earnings:
   trend       price above its 50- and 200-day averages, 50-day above 200-day
   momentum    12-month return (skipping the latest month) in the top 40% of these stocks
@@ -134,11 +134,17 @@ def chk(v) -> bool | None:
     return None if v is None else bool(v)
 
 
-def rate(passed: int, total: int, known: int) -> str:
-    if known < total - 2:
-        return "Not enough data"
+def _grade(passed: int, total: int) -> str:
     miss = total - passed
     return "Strong" if miss == 0 else "Good" if miss == 1 else "Mixed" if passed >= total / 2 else "Weak"
+
+
+def rate(passed: int, total: int, known: int) -> str:
+    if known < total - 2:
+        # too many unknowns, unless the answer is the same whichever way they fall
+        best, worst = _grade(passed + (total - known), total), _grade(passed, total)
+        return worst if best == worst else "Not enough data"
+    return _grade(passed, total)
 
 
 def daily(sym: str) -> dict[str, float]:
@@ -230,7 +236,8 @@ def main() -> int:
             "debt": chk((f.get("lt_debt") or 0) <= 3 * ni[0]) if ni and ni[0] is not None and ni[0] > 0 else (False if ni and ni[0] is not None else None),
             "value": chk(f["peg"] is not None and 0 < f["peg"] <= 2) if "peg" in f and f["peg"] is not None else None,
             "estimates": chk(f["eps_fy"][1] > f["eps_fy"][0] and f["fy_up"][1] >= f["fy_down"][1] and f["fy_up"][0] >= f["fy_down"][0]) if len(f.get("eps_fy") or []) == 2 and None not in f["eps_fy"] else None,
-            "analysts": chk((sm.get("buy_pct") or 0) >= 60) if sm.get("buy_pct") is not None and not sm.get("analyst_stale") else None,
+            # under 3 analysts is one bank's view, not a consensus: unknown, not a pass
+            "analysts": chk((sm.get("buy_pct") or 0) >= 60) if sm.get("buy_pct") is not None and not sm.get("analyst_stale") and (sm.get("analysts") or 0) >= 3 else None,
         }
         if u["group"] not in NO_GP:
             lt["quality"] = chk(gpa[s] >= gcut) if s in gpa and gcut is not None else None
