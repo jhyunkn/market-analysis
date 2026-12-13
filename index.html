@@ -1816,8 +1816,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const e = c.own_edge_pts;
     if (c.own_f12_up_pct == null) add(0, 'Too few past setups like today to judge from its own history');
     else add(e >= 10 ? 1 : e <= -10 ? -1 : 0, `Past setups like today: higher a year later ${c.own_f12_up_pct}% of the time, against its normal ${c.base_f12_up_pct}%`);
-    if (c.buy_pct != null && !c.analyst_stale) { const ok = c.buy_pct >= 70 && c.target_sigmas_12m != null && c.target_sigmas_12m >= 0.2 && c.target_sigmas_12m <= 1.2;
-      add(ok ? 1 : c.buy_pct < 40 ? -1 : 0, `${c.buy_pct}% of analysts rate it a buy` + (c.upside_to_mean_pct != null ? `; average target ${P().pct(c.upside_to_mean_pct, 0)} from here` : '')); }
+    if (c.buy_pct != null && !c.analyst_stale) { const ok = c.buy_pct >= 70 && (c.analysts ?? 0) >= 3 && c.target_sigmas_12m != null && c.target_sigmas_12m >= 0.2 && c.target_sigmas_12m <= 1.2;
+      add(ok ? 1 : c.buy_pct < 40 ? -1 : 0, (c.analysts != null && c.analysts < 3 ? `Only ${c.analysts} analyst${c.analysts === 1 ? '' : 's'} cover it (${c.buy_pct}% buy), too few to count` : `${c.buy_pct}% of analysts rate it a buy`) + (c.upside_to_mean_pct != null ? `; average target ${P().pct(c.upside_to_mean_pct, 0)} from here` : '')); }
     const ev = edgeOf(c.symbol); if (ev) add(ev.third === 1 ? 1 : ev.third === 3 ? -1 : 0, `Earnings backed by cash: ${THIRD[ev.third].toLowerCase()} of ${ev.n} (the one check that passed this page's history test)`);
     const r = RT(), x = r && r.rows.find((q) => q.symbol === c.symbol);
     if (x) { const v = (k) => k === 'Strong' || k === 'Good' ? 1 : k === 'Weak' ? -1 : 0;
@@ -3345,8 +3345,11 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('strip', (el) => {
     el.replaceChildren(); const d = dash.data('outlook_summary');
     if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Outlook failed to load.' : '—'; return; }
+    // Fewer than 3 analysts, or a target beyond the 9-in-10 one-year range, is shown greyed and sorted last: one bank's target is not a consensus.
+    const MINA = 3, weak = (r) => r.up != null && ((r.analysts ?? 0) < MINA || (r.target_sigmas_12m != null && r.target_sigmas_12m > 1.645));
     const rows = d.data.filter(inGrp).map((r) => ({ ...r, lo: (r.m3_lo / r.price - 1) * 100, hi: (r.m3_hi / r.price - 1) * 100, up: r.upside_to_mean_pct }))
-      .sort((a, b) => (b.up ?? -999) - (a.up ?? -999));
+      .map((r) => ({ ...r, weak: weak(r) }))
+      .sort((a, b) => (a.weak - b.weak) || ((b.up ?? -999) - (a.up ?? -999)));
     if (el.clientWidth < 120) return; // folded away; opening the section redraws it
     const W = el.clientWidth, rh = 20, wideL = W >= 700, m = { t: 22, r: 16, b: 24, l: wideL ? 190 : 56 }, H = m.t + m.b + rows.length * rh;
     const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Each stock: likely 3-month range and average analyst target, as percent from today');
@@ -3363,10 +3366,10 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     g.append('rect').attr('x', (r) => xs(r.lo)).attr('width', (r) => Math.max(2, xs(Math.min(r.hi, CAP)) - xs(r.lo))).attr('y', (r) => ys(r.symbol)).attr('height', ys.bandwidth()).attr('rx', 3).style('fill', dash.colors[0]).style('opacity', 0.8);
     const dg = g.filter((r) => r.up != null);
     dg.append('rect').attr('x', (r) => xs(Math.min(r.up, CAP)) - 4.5).attr('y', (r) => ys(r.symbol) + ys.bandwidth() / 2 - 4.5).attr('width', 9).attr('height', 9)
-      .attr('transform', (r) => `rotate(45 ${xs(Math.min(r.up, CAP))} ${ys(r.symbol) + ys.bandwidth() / 2})`).style('fill', 'var(--color-ok)');
-    dg.filter((r) => r.up > CAP).append('text').attr('x', (r) => xs(CAP) - 10).attr('y', (r) => ys(r.symbol) + ys.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '10px').text((r) => '+' + Math.round(r.up) + '% →');
+      .attr('transform', (r) => `rotate(45 ${xs(Math.min(r.up, CAP))} ${ys(r.symbol) + ys.bandwidth() / 2})`).style('fill', (r) => (r.weak ? 'var(--color-fg-muted)' : 'var(--color-ok)')).style('opacity', (r) => (r.weak ? 0.6 : 1));
+    dg.filter((r) => r.up > CAP).append('text').attr('x', (r) => xs(CAP) - 10).attr('y', (r) => ys(r.symbol) + ys.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end').style('font-size', '10px').style('fill', 'var(--color-fg)').text((r) => '+' + Math.round(r.up) + '%' + (r.weak ? ((r.analysts ?? 0) < MINA ? ' (' + r.analysts + ' analyst' + (r.analysts === 1 ? '' : 's') + ')' : ' (unrealistic)') : '') + ' →');
     g.on('click', (ev, r) => { choose(r.symbol); document.getElementById('fan')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); })
-      .on('pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, el); tip.show([[P().tn(r.symbol) + (liveQ(r.symbol) ? ' now ' + fmtp(liveQ(r.symbol).price) + ' (' + sgn(liveQ(r.symbol).chg) + ' today)' : ' at ' + fmtp(r.price)), ''], ['Action state:', r.action || '—'], ['Likely in 3 months:', fmtp(r.m3_lo) + ' – ' + fmtp(r.m3_hi)], ['Analyst average:', r.up == null ? 'none' : fmtp(r.target_mean) + ' (' + P().pct(r.up) + ')']], px, py); })
+      .on('pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, el); tip.show([[P().tn(r.symbol) + (liveQ(r.symbol) ? ' now ' + fmtp(liveQ(r.symbol).price) + ' (' + sgn(liveQ(r.symbol).chg) + ' today)' : ' at ' + fmtp(r.price)), ''], ['Action state:', r.action || '—'], ['3 months, 2 in 3 chance inside:', fmtp(r.m3_lo) + ' – ' + fmtp(r.m3_hi) + ' (no direction; up and down equally likely)'], ['Analyst average:', r.up == null ? 'none' : fmtp(r.target_mean) + ' (' + P().pct(r.up) + ', ' + r.analysts + ' analyst' + (r.analysts === 1 ? '' : 's') + ')' + (r.weak ? ' — too thin or too far to count' : '')]], px, py); })
       .on('pointerleave', () => tip.hide());
   });
 
