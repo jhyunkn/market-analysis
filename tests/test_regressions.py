@@ -4,6 +4,7 @@ comes back. Run: python3 -m unittest discover -s tests -v (no network needed).
 from __future__ import annotations
 
 import datetime as dt
+import json
 import random
 import sys
 import unittest
@@ -12,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import build_buyzone as BZ  # noqa: E402
 import build_data as B  # noqa: E402
 import build_ratings as BR  # noqa: E402
 import macro_regime as MR  # noqa: E402
@@ -101,6 +103,49 @@ class FundIndex(unittest.TestCase):
     def test_impossible_share_count_fails(self):
         with self.assertRaises(AssertionError):
             V.check_fund(self.index({"BROKEN": {"mcap_b": 0.00001, "price": 500.0}}))  # 20 shares
+
+
+class BuyZone(unittest.TestCase):
+    """Dec 2026: buy price vs time odds. The window minimum must be exact, and broken odds must be caught."""
+
+    def test_future_min_matches_brute_force(self):
+        r = random.Random(7)
+        lo = [r.uniform(50, 150) for _ in range(300)]
+        for H in (1, 5, 21):
+            got = BZ.future_min(lo, H)
+            for i in range(len(lo)):
+                want = min(lo[i + 1:i + H + 1]) if i + H < len(lo) else None
+                self.assertEqual(got[i], want, (H, i))
+
+    def sample(self):
+        lv = lambda pct, p: {"pct": pct, "price": 100 * (1 - pct / 100), "p": dict(zip(("5", "10", "21", "42", "63", "126"), p)),
+                             "windows": {"a": p[1], "b": p[2] - p[1], "c": p[4] - p[2], "d": p[5] - p[4], "e": 1 - p[5]}}
+        row = {"close": 100.0, "vol_daily_pct": 2.0, "levels": [lv(3, [.4, .5, .6, .7, .75, .8]), lv(5, [.2, .3, .4, .5, .6, .7])],
+               "odds_price": {"21": {"25": 90.0, "50": 95.0, "75": 98.0}}}
+        cal = [{"predicted": 50.0, "actual": 49.0, "n": 100}]
+        return {"rows": {f"S{i}": json.loads(json.dumps(row)) for i in range(200)},
+                "track_record": {"21": {"calibration": cal, "brier_model": 0.15, "brier_own_history": 0.16}}}
+
+    def test_good_file_passes(self):
+        V.check_buyzone(self.sample())
+
+    def test_odds_falling_with_time_fail(self):
+        d = self.sample()
+        d["rows"]["S0"]["levels"][0]["p"]["126"] = 0.1
+        with self.assertRaises(AssertionError):
+            V.check_buyzone(d)
+
+    def test_deeper_order_with_better_odds_fails(self):
+        d = self.sample()
+        d["rows"]["S0"]["levels"][1]["p"] = d["rows"]["S0"]["levels"][0]["p"] | {"126": 0.9}
+        with self.assertRaises(AssertionError):
+            V.check_buyzone(d)
+
+    def test_miscalibrated_model_fails(self):
+        d = self.sample()
+        d["track_record"]["21"]["calibration"] = [{"predicted": 50.0, "actual": 35.0, "n": 100}]
+        with self.assertRaises(AssertionError):
+            V.check_buyzone(d)
 
 
 if __name__ == "__main__":

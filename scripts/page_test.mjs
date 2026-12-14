@@ -53,6 +53,8 @@ for (const p of picks) {
   const head = await text('[data-draw=olsummary], #fan');
   if (p.dd < -15 && /near its high/i.test(head)) problems.push(`${p.s} is ${p.dd}% below its high but the page says "near its high"`);
   if (p.pinned && !(await text('[data-draw=oldeal]'))) problems.push(`${p.s} looks pinned to a takeover price but shows no takeover note`);
+  const bzRows = await page.locator('[data-draw=olbuy] tbody tr').count(), bzRead = await text('[data-draw=olbuyread]');
+  if (p.pinned ? !/Not applicable/.test(bzRead) : (bzRows !== 5 || !/Even odds/.test(bzRead))) problems.push(`${p.s}: buy price vs time shows ${bzRows} rows ("${bzRead.slice(0, 60)}")`);
   if (p.thin && /\d+% buy of \d/.test(await text('#fan')) && !/not counted/.test(await text('#fan'))) problems.push(`${p.s}: a target from under 3 analysts is shown as if it counts`);
 }
 

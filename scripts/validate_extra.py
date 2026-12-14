@@ -219,6 +219,30 @@ def check_rsi(d: dict) -> None:
         assert all(v["signals"] >= 100 and abs(v["excess_pct"]) < 10 for v in sg.values()), "RSI test implausible"
 
 
+def check_buyzone(d: dict) -> None:
+    """Buy price vs time: odds must be probabilities, rise with time, fall with depth, and the model must stay calibrated."""
+    rows = d["rows"]
+    assert len(rows) >= 200, f"only {len(rows)} stocks"
+    for s, r in rows.items():
+        assert r["close"] > 0 and 0 < r["vol_daily_pct"] < 40, f"{s}: implausible price or volatility"
+        prev = None
+        for lv in r["levels"]:
+            p = [lv["p"][h] for h in ("5", "10", "21", "42", "63", "126")]
+            assert all(0 <= x <= 1 for x in p) and p == sorted(p), f"{s} -{lv['pct']}%: odds not rising with time"
+            assert abs(sum(lv["windows"].values()) - 1) < 0.01, f"{s} -{lv['pct']}%: timing windows do not add to 100%"
+            if prev:
+                assert all(a <= b + 1e-9 for a, b in zip(p, prev)), f"{s}: a deeper order has better odds than a shallower one"
+            prev = p
+        for h, q in r["odds_price"].items():
+            assert q["25"] <= q["50"] <= q["75"] <= r["close"] * 1.0001, f"{s}: even-odds prices out of order ({h} days)"
+    for h, t in d["track_record"].items():
+        c = t["calibration"]
+        n = sum(x["n"] for x in c)
+        gap = sum(abs(x["predicted"] - x["actual"]) * x["n"] for x in c) / n
+        assert gap < 6, f"{h}-day odds miss by {gap:.1f} points on unseen years"
+        assert t["brier_model"] <= t["brier_own_history"] * 1.02, f"{h}-day model no better than each stock's own history"
+
+
 def check_states(d: dict) -> None:
     rows = d["rows"]
     assert rows and all(r.get("date") and r.get("market") for r in rows), "state log rows malformed"
@@ -330,9 +354,9 @@ def main() -> int:
     for problem in check_consistency():
         failed += 1
         print(f"::error::consistency: {problem}")
-    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates), ("tqqq_lab", check_tqqq), ("tqqq_entry", check_entry), ("fund/index", check_fund), ("rsi_backtest", check_rsi)):
+    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates), ("tqqq_lab", check_tqqq), ("tqqq_entry", check_entry), ("fund/index", check_fund), ("rsi_backtest", check_rsi), ("buyzone", check_buyzone)):
         path = ROOT / "data" / f"{name}.json"
-        if name in ("candidates_backtest", "tqqq_lab", "tqqq_entry", "fund/index", "rsi_backtest") and not path.exists():
+        if name in ("candidates_backtest", "tqqq_lab", "tqqq_entry", "fund/index", "rsi_backtest", "buyzone") and not path.exists():
             continue
         try:
             fn(json.loads(path.read_text(encoding="utf-8")))

@@ -762,6 +762,13 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <h3 class="subh" style="margin-top:0">Looking ahead for this stock: what options price in, earnings, and the trend rule</h3>
       <div class="olcards" data-draw="olfwd" data-source="forward outlook_summary live news"></div>
       <div class="olcards" data-draw="olrate" data-source="ratings outlook_summary candidates_backtest"></div>
+      <div class="olbuyz">
+        <h3 class="subh">Buy price vs time: how likely a lower price is, and when</h3>
+        <p class="mline" data-draw="olbuyread" data-source="buyzone outlook_summary">—</p>
+        <div class="tablewrap"><table class="sttable" data-draw="olbuy" data-source="buyzone outlook_summary" aria-label="Chance a buy order below today's price fills, by time"></table></div>
+        <p class="sub" data-draw="olbuynote" data-source="buyzone"></p>
+        <details class="info"><summary>How these odds are made and checked</summary><p data-draw="olbuymethod" data-source="buyzone outlook_summary"></p></details>
+      </div>
       <div class="legend">
         <span><i style="background: var(--color-fg); height: 3px"></i>Price</span>
         <span><i style="background: var(--cds-chart-muted); height: 2px"></i>50-day average</span>
@@ -882,7 +889,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 /* Minimal stand-in for the dashboard runtime the outlook code was written against:
    dash.data(id) reads ../outputs/risk-lab/<id>.json, dash.draw(name, fn) fills every [data-draw=name]. */
 (function () {
-  const SRC = { outlook_summary: './data/outlook_summary.json', outlook_cone: './data/outlook_cone.json', outlook_history: './data/outlook_history.json', market: './data/market.json', news: './data/news.json', drivers: './data/drivers.json', macro_regime: './data/macro_regime.json', market_history: './data/market_history.json', flows: './data/flows.json', cross_asset: './data/cross_asset.json', live: './data/live.json', breadth: './data/breadth.json', forward: './data/forward.json', strategies: './data/strategies.json', valuation: './data/valuation.json', cycles: './data/cycles.json', ratings: './data/ratings.json', states_log: './data/states_log.json', shortterm_backtest: './data/shortterm_backtest.json', candidates_backtest: './data/candidates_backtest.json', tqqq_lab: './data/tqqq_lab.json', tqqq_entry: './data/tqqq_entry.json', fund_index: './data/fund/index.json', rsi_backtest: './data/rsi_backtest.json', ratings_backtest: './data/ratings_backtest.json', health: './data/health.json' };
+  const SRC = { outlook_summary: './data/outlook_summary.json', outlook_cone: './data/outlook_cone.json', outlook_history: './data/outlook_history.json', market: './data/market.json', news: './data/news.json', drivers: './data/drivers.json', macro_regime: './data/macro_regime.json', market_history: './data/market_history.json', flows: './data/flows.json', cross_asset: './data/cross_asset.json', live: './data/live.json', breadth: './data/breadth.json', forward: './data/forward.json', strategies: './data/strategies.json', valuation: './data/valuation.json', cycles: './data/cycles.json', ratings: './data/ratings.json', states_log: './data/states_log.json', shortterm_backtest: './data/shortterm_backtest.json', candidates_backtest: './data/candidates_backtest.json', tqqq_lab: './data/tqqq_lab.json', tqqq_entry: './data/tqqq_entry.json', fund_index: './data/fund/index.json', rsi_backtest: './data/rsi_backtest.json', buyzone: './data/buyzone.json', ratings_backtest: './data/ratings_backtest.json', health: './data/health.json' };
   const store = {}, draws = {}, listeners = [];
   Object.keys(SRC).forEach((k) => { store[k] = { status: 'loading', data: [] }; });
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -959,7 +966,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   function cur() { const rows = S(); if (!rows.length) return null;
     if (!pick || !rows.find((r) => r.symbol === pick)) pick = (rows.find((r) => r.symbol === 'SPY') || rows[0]).symbol;
     return rows.find((r) => r.symbol === pick); }
-  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olverdict', 'olcycle', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'oldeal', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers', 'olprice'].forEach((n) => dash.draw(n));
+  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olverdict', 'olcycle', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'oldeal', 'olbuyread', 'olbuy', 'olbuynote', 'olbuymethod', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers', 'olprice'].forEach((n) => dash.draw(n));
     try { history.replaceState(null, '', '#' + sym); } catch (e) { /* ignore */ } }
   const fromHash = () => { const h = decodeURIComponent((location.hash || '').slice(1)).toUpperCase(); return h && S().some((r) => r.symbol === h) ? h : null; };
   let hashDone = false;
@@ -2219,6 +2226,46 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     if (e.last) { const ld = new Date(e.last.date + 'T00:00:00Z');
       parts.push('Last reported ' + d3.utcFormat('%b %-d')(ld) + (e.last.eps ? `: EPS ${e.last.eps} vs ${e.last.eps_forecast || 'n/a'} expected` + (e.last.surprise_pct != null ? ` (${Number(e.last.surprise_pct) > 0 ? '+' : ''}${e.last.surprise_pct}% surprise)` : '') : '')); }
     el.textContent = parts.join(' · '); el.hidden = false;
+  });
+
+  // Buy price vs time (scripts/build_buyzone.py): chance a buy order below today's close fills within each window.
+  const BZ = () => { const d = dash.data('buyzone'); return d.status === 'ok' && d.raw ? d.raw : null; };
+  const BZR = () => { const b = BZ(), r = cur(); return b && r ? b.rows[r.symbol] || null : null; };
+  const BZH = [['5', '1 week'], ['10', '2 weeks'], ['21', '1 month'], ['63', '3 months'], ['126', '6 months']];
+  const bzp = (v) => (v < 0.01 ? '<1%' : v > 0.99 ? '>99%' : Math.round(v * 100) + '%');
+  dash.draw('olbuyread', (el) => {
+    const x = BZR(), r = cur(); el.replaceChildren(); if (!r) { el.textContent = '—'; return; }
+    if (!x) { el.textContent = 'No daily price history for this one yet.'; return; }
+    if (x.pinned) { el.textContent = 'Not applicable: it trades near a fixed price, likely a takeover offer, so its past swings say little about where it trades next.'; return; }
+    const o = x.odds_price, b = mk('b'); b.textContent = 'Even odds: ';
+    el.append(b, document.createTextNode(`a 50% chance it trades at or below ${fmtp(o['21']['50'])} at some point within 1 month, ${fmtp(o['63']['50'])} within 3 months, ${fmtp(o['126']['50'])} within 6 months. ` +
+      `A 1 in 4 chance it dips as low as ${fmtp(o['21']['25'])}, ${fmtp(o['63']['25'])}, ${fmtp(o['126']['25'])}. From ${fmtp(x.close)} on ${d3.utcFormat('%b %-d')(new Date(x.asof + 'T00:00:00Z'))}; it moves about ${x.vol_daily_pct}% on a typical day lately.` +
+      (x.crypto ? ' Trades every day, so windows are calendar time.' : '')));
+  });
+  dash.draw('olbuy', (tb) => {
+    const x = BZR(); tb.replaceChildren(); if (!x || x.pinned) return; const th = mk('thead'), hr = mk('tr');
+    ['Buy order at', ...BZH.map((h) => (h[0] === '5' ? 'Fills in ' : '') + h[1]), 'Likeliest window', 'Half of fills come by'].forEach((t, i) => { const c = mk('th', i === 0 || i > BZH.length ? 'l' : ''); c.textContent = t; hr.appendChild(c); });
+    th.appendChild(hr); tb.appendChild(th); const body = mk('tbody');
+    x.levels.forEach((l) => { const r = mk('tr'), cell = (v, cls) => { const d = mk('td', cls || ''); d.textContent = v; r.appendChild(d); };
+      cell(`−${l.pct}% · ${fmtp(l.price)}`, 'l'); BZH.forEach((h) => cell(bzp(l.p[h[0]])));
+      cell(`${l.most_likely === 'not within 6 months' ? 'No fill in 6 months' : l.most_likely[0].toUpperCase() + l.most_likely.slice(1)} (${bzp(l.windows[l.most_likely])})`, 'l');
+      cell(l.p['126'] < 0.05 ? '—' : `${l.half_by_days} ${x.crypto ? 'trading-day equivalents' : 'trading days'}`, 'l'); body.appendChild(r); });
+    tb.appendChild(body);
+  });
+  dash.draw('olbuynote', (el) => {
+    const b = BZ(), x = BZR(); el.textContent = ''; if (!b || !x || x.pinned) return; const w = b.waiting['5_63'];
+    const won = Object.entries(w.by_year).filter(([, v]) => v > 0).map(([y]) => y);
+    el.textContent = `Waiting has a cost. Across these stocks since ${b.method.since.slice(0, 4)}, an order 5% below that did not fill within 3 months meant buying at the end instead: on average that did ${Math.abs(w.avg_edge_pct)}% ${w.avg_edge_pct < 0 ? 'worse' : 'better'} than buying at once, and waiting came out ahead in ${w.years_waiting_won} of ${w.years} years${won.length ? ' (' + won.join(', ') + ')' : ''}. A fill means the day's low reached the price. Past odds, not advice.`;
+  });
+  dash.draw('olbuymethod', (el) => {
+    const b = BZ(), x = BZR(); el.textContent = ''; if (!b) return; const m = b.method, t = b.track_record;
+    const gap = (k) => { const c = t[k].calibration, n = d3.sum(c, (q) => q.n); return d3.sum(c, (q) => Math.abs(q.predicted - q.actual) * q.n) / n; };
+    const c25 = t['21'].calibration.find((q) => q.predicted >= 20 && q.predicted < 30);
+    el.textContent = `Built from ${d3.format(',')(m.stock_days)} stock-days (${m.stocks} stocks since ${m.since.slice(0, 4)}): how far each fell below its close within each window, measured in units of its own day-to-day swings (${Math.round(m.vol_weight_last_month * 100)}% weight on the last month, the rest on the last year${x ? '; this one: ' + x.vol_daily_pct + '% a day' : ''}). ` +
+      `Checked one year at a time on ${t['21'].years[0]}–${t['21'].years[1]}, each year using only earlier data: ` + (c25 ? `when it said ${Math.round(c25.predicted)}%, fills happened ${Math.round(c25.actual)}% of the time (1 month). ` : '') +
+      `Average miss: ${gap('21').toFixed(1)} points at 1 month, ${gap('63').toFixed(1)} at 3 months, ${gap('126').toFixed(1)} at 6 months. That beat using each stock's own fill history. ` +
+      `${m.tested_not_used.length} chart-pattern and macro signals were also tested as extra inputs (${m.tested_not_used.join(', ')}). None improved the odds consistently on unseen years, so none are used: macro shocks mostly reach a stock through how much it swings, which the volatility already tracks. ` +
+      `The list holds only today's stocks (none that were dropped), which slightly flatters buying at once.`;
   });
 
   const STATE_COLOR = { 'Leader': 'var(--color-ok)', 'Holding up': 'var(--chart-1)', 'Turning up': 'var(--color-warn)', 'Breaking down': 'var(--color-bad)', 'Weak': 'var(--cds-chart-muted)' };
