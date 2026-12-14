@@ -41,6 +41,21 @@ if (items) {
   if (!/Long-term rating/i.test(await text('[data-draw=olrate]'))) problems.push('clicking a rated stock did not show its rating card');
 }
 
+// Contradictions found in the Dec 13 2026 review: each check reads what a visitor sees, not the data behind it.
+const tq = await text('[data-draw=enzone]');
+if (/yes/i.test(tq.split('\n')[1] || tq) && /Timing:.*is out/.test(tq)) problems.push('TQQQ price card says "yes" while the trend rule it cites is out');
+const picks = await page.evaluate(async () => { const d = await (await fetch('data/outlook_summary.json?t=' + Date.now())).json();
+  const rows = d.rows.filter((r) => r.price);
+  const deep = rows.filter((r) => r.dd_52w_pct < -40).slice(0, 2), thin = rows.filter((r) => r.analysts != null && r.analysts < 3 && r.upside_to_mean_pct > 100).slice(0, 1), pin = rows.filter((r) => r.pinned).slice(0, 1);
+  return [...deep, ...thin, ...pin].map((r) => ({ s: r.symbol, dd: r.dd_52w_pct, pinned: !!r.pinned, thin: r.analysts < 3 })); });
+for (const p of picks) {
+  await page.fill('input[list="qlist"]', p.s); await page.getByRole('button', { name: 'Show', exact: true }).click(); await page.waitForTimeout(1500);
+  const head = await text('[data-draw=olsummary], #fan');
+  if (p.dd < -15 && /near its high/i.test(head)) problems.push(`${p.s} is ${p.dd}% below its high but the page says "near its high"`);
+  if (p.pinned && !(await text('[data-draw=oldeal]'))) problems.push(`${p.s} looks pinned to a takeover price but shows no takeover note`);
+  if (p.thin && /\d+% buy of \d/.test(await text('#fan')) && !/not counted/.test(await text('#fan'))) problems.push(`${p.s}: a target from under 3 analysts is shown as if it counts`);
+}
+
 // open the folded background sections too, so their charts and lazily loaded data get exercised
 await page.evaluate(() => document.querySelectorAll('.bggroup').forEach((g) => window.maOpenGroup && window.maOpenGroup(g.id)));
 await page.waitForTimeout(5000);

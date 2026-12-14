@@ -95,6 +95,32 @@ def cache_path(symbol: str, tag: str = "") -> Path:
     return CACHE / f"{safe}{tag}.json"
 
 
+def pinned_after_jump(closes: list[float]) -> dict | None:
+    """A jump of 20%+ within 2 days in the last month, then 3+ closes all within 1% of each other, each day moving under
+    a third of the stock's usual daily move: the pattern of a stock trading on an agreed takeover price. Checked on
+    every day of 327 stocks' history: 21 stocks were ever flagged, so the page also looks for a deal headline."""
+    if len(closes) < 80:
+        return None
+    n = len(closes)
+    for j in range(n - 3, n - 22, -1):
+        a = closes[j - 2]
+        if a <= 0 or closes[j] / a - 1 < 0.20:
+            continue
+        post = closes[j:]
+        if min(post) <= 0:
+            continue
+        mid = sum(post) / len(post)
+        band = (max(post) - min(post)) / mid
+        before = [abs(closes[i] / closes[i - 1] - 1) for i in range(j - 60, j - 5) if closes[i - 1] > 0]
+        if len(before) < 20:
+            continue
+        typical = sorted(before)[len(before) // 2]
+        after = [abs(post[i] / post[i - 1] - 1) for i in range(1, len(post))]
+        if band <= 0.01 and typical > 0 and max(after) < typical / 3:
+            return {"jump_pct": round((closes[j] / a - 1) * 100, 1), "level": round(mid, 2), "band_pct": round(band * 100, 1), "days": len(post)}
+    return None
+
+
 def fetch_symbol(symbol: str, start: dt.date, tag: str = "") -> dict[dt.date, float]:
     CACHE.mkdir(parents=True, exist_ok=True)
     cached = cache_path(symbol, tag)
@@ -798,6 +824,12 @@ def build_symbol(symbol: str, prior: dict, analyst: dict | None, analyst_snapsho
         score += 1; reasons.append(f"{row['buy_pct']}% of analysts rate it a buy, with a reachable average target")
     action = "Probe" if score >= 2 and trend in ("Uptrend", "Pullback in uptrend") else "Watch: odds good, trend not yet" if score >= 2 else "Watch" if score >= 0 else "Avoid for now"
     explanation = "; ".join(reasons[:5])
+    pin = pinned_after_jump(closes)
+    if pin:  # a stock held near a fixed price after a jump is usually trading on a takeover offer: trend and ranges don't apply
+        action = "Watch"
+        explanation = (f"possible takeover or deal: it jumped {pin['jump_pct']:+.0f}% and has closed within "
+                       f"{pin['band_pct']:.1f}% of ${pin['level']:,.2f} for {pin['days']} days, so trend, ranges and history don't apply; " + explanation)
+    row["pinned"] = pin
     row.update({
         "ma50": rp(current_ma50), "ma200": rp(current_ma200),
         "vs_ma200_pct": round((price / current_ma200 - 1) * 100, 1),

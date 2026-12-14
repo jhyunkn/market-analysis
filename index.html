@@ -503,7 +503,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     <section id="tqbuy" class="card plancard">
       <h2>TQQQ price check</h2>
       <p class="h2sub">Is now a good price to buy TQQQ, judged against its own history since 2010?</p>
-      <div data-draw="enzone" data-source="tqqq_entry"></div>
+      <div data-draw="enzone" data-source="tqqq_entry tqqq_lab"></div>
       <div class="track" data-draw="enprice" data-source="tqqq_entry"></div>
       <p class="sub planlinks">What followed days like today, and whether waiting for a dip has paid: <a href="#tqqq">TQQQ lab</a>. A low price against its history is not a forecast: TQQQ can keep falling, and in a long bust like 2000–2002 a 3x fund can lose almost everything. Not investment advice.</p>
     </section>
@@ -754,6 +754,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         <span class="oltrend" data-draw="oltrend" data-source="outlook_summary live" data-field="trend">—</span>
       </div>
       <div class="olext" data-draw="olext" data-source="live outlook_summary" hidden></div>
+      <div class="earn" data-draw="oldeal" data-source="outlook_summary news" hidden></div>
       <div class="earn" data-draw="olearn" data-source="news" hidden></div>
       <div class="perfs" data-draw="olperf" data-source="outlook_summary live"></div>
       <p class="olwhy" data-draw="olwhy" data-source="outlook_summary" data-field="action_why">—</p>
@@ -958,7 +959,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   function cur() { const rows = S(); if (!rows.length) return null;
     if (!pick || !rows.find((r) => r.symbol === pick)) pick = (rows.find((r) => r.symbol === 'SPY') || rows[0]).symbol;
     return rows.find((r) => r.symbol === pick); }
-  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olverdict', 'olcycle', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers', 'olprice'].forEach((n) => dash.draw(n));
+  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olverdict', 'olcycle', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'oldeal', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers', 'olprice'].forEach((n) => dash.draw(n));
     try { history.replaceState(null, '', '#' + sym); } catch (e) { /* ignore */ } }
   const fromHash = () => { const h = decodeURIComponent((location.hash || '').slice(1)).toUpperCase(); return h && S().some((r) => r.symbol === h) ? h : null; };
   let hashDone = false;
@@ -1547,12 +1548,17 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const top = mk('div', 'tile'), lab = mk('span', 'sub'), big = mk('span', 'big'), why = mk('span');
     const low = n.zone === 'Very low' || n.zone === 'Low', mid = n.zone === 'Middle', rb = (e.buckets.real || []).find((x) => x.is_now);
     lab.textContent = `Is now a good price to buy TQQQ? (${$(n.tqqq_price)} at the ${dShort(n.asof)} close)`;
-    big.textContent = low ? `By its own history, yes: a ${n.zone.toLowerCase()} price` : mid ? 'About average for its history' : 'No: near its high';
+    // Two separate questions: value (is the price low for its history?) and timing (has the tested trend rule turned back in?).
+    // The headline must not say "yes" while the lab's trend rule holds no TQQQ.
+    const t = TQ(), pk = t && t.best_eligible && t.rules[t.best_eligible[0]], tin = pk && pk.now ? pk.now.in_market : null, tn = t && t.now;
+    const timing = pk && tin != null ? ` Timing: ${pk.name} ${tin ? 'holds ' + d3.format('.0f')(pk.now.tqqq_pct) + '% TQQQ' : 'is out (0% TQQQ)'}` + (tn ? `; QQQ is ${d3.format('.1f')(Math.abs(tn.gap_pct))}% ${tn.gap_pct >= 0 ? 'above' : 'below'} its 200-day average.` : '.') : '';
+    big.textContent = low ? (tin === false ? `Price is ${n.zone.toLowerCase()} for its history, but the trend rule is out` : `By its own history, yes: a ${n.zone.toLowerCase()} price`) : mid ? 'About average for its history' : 'No: high for its history';
     const z = Z.find((x) => x.name === n.zone);
     why.textContent = (n.zone === 'New high' ? 'At a new high.' : `TQQQ was further below its high on only ${n.real_days_deeper_pct}% of trading days since 2010.` + (z && z.name !== 'High' ? ` "${z.name}" means under ${$(z.below)} today.` : '')) +
       (rb && rb.y1 ? ` After days like this, TQQQ's median next year was ${P().pct(rb.y1.median_pct, 0)} (it rose ${rb.y1.gained_pct}% of the time), but it usually fell another ${d3.format('.0f')(Math.abs(rb.further_drop_median_pct))}% first.` : '') +
-      enOnce(e) + ' A low price is not a bottom, and waiting for a lower one has not beaten steady buying.';
-    top.classList.add(low ? 'good' : mid ? 'mid' : 'bad');
+      enOnce(e) + ' A low price is not a bottom, and waiting for a lower one has not beaten steady buying.' +
+      ((n.would_buy_today || []).length ? ` Dip rule triggered today (${n.would_buy_today.map((k) => (e.rules[k] && e.rules[k].name) || k).join(', ')}); ${n.would_buy_today.some((k) => e.rules[k] && e.rules[k].beats_monthly) ? '' : 'none of the dip rules beat monthly buying in the backtest.'}` : '') + timing;
+    top.classList.add(low ? (tin === false ? 'mid' : 'good') : mid ? 'mid' : 'bad');
     top.append(lab, big, why); el.appendChild(top);
     // zone bar: dollars from zero to the high, today's price marked
     const W = Math.max(280, el.clientWidth || 600), H = 64, mg = { l: 8, r: 8 }, hi = Z[Z.length - 1].below, x = d3.scaleLinear([0, hi], [mg.l, W - mg.r]);
@@ -1826,7 +1832,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       add(v(x.short.rating), `Short-term checks: ${x.short.rating} (${x.short.passed} of 6 pass)`); }
     const plus = sig.filter((q) => q[0] > 0).length, minus = sig.filter((q) => q[0] < 0).length, net = plus - minus, scored = sig.filter((q) => q[0] !== 0).length;
     let word, cls;
-    if (sig.length < 3) { word = 'Not enough data to lean either way'; cls = ''; }
+    if (c.pinned) { word = 'Not applicable: it trades near a fixed price, likely a takeover offer'; cls = ''; }
+    else if (sig.length < 3) { word = 'Not enough data to lean either way'; cls = ''; }
     else if (net >= 2 && c.trend !== 'Downtrend' && !(lev && c.action === 'Avoid for now')) { word = 'Leans yes: most signals favour it now'; cls = 'yes'; }
     else if (net >= 2) { word = 'Mixed: good signals, but the trend is down'; cls = ''; }
     else if (net <= -2) { word = 'Leans no: most signals point against it now'; cls = 'no'; }
@@ -2189,6 +2196,18 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       [P().tn(x.symbol), AL(x.action), x.evidence_score + ' of 4', own, x.mom_state || '—', sgn(x.rel_1m), sup, fmtp(x.m3_lo) + '–' + fmtp(x.m3_hi)]
         .forEach((v, i) => { const c = tr.insertCell(); c.textContent = v; if (i < 2 || i === 4) c.className = 'l'; if (i === 0) c.style.fontWeight = '600'; });
     });
+  });
+
+  // Takeover check: price pinned after a jump (build_data.pinned_after_jump) plus a deal headline when the feed has one.
+  const DEAL_RE = /buyout|to be acquired|agrees? to be (bought|acquired)|takeover|take[- ]private|merger agreement|definitive agreement|acquisition by|\bbuys?\b.*\bfor \$|\$[\d.]+ ?(billion|bn)\b.*(deal|offer|bid)/i;
+  dash.draw('oldeal', (el) => {
+    const r = cur(); el.replaceChildren(); el.hidden = true; if (!r || !r.pinned) return; const n = NEWS(r.symbol), p = r.pinned;
+    const h = n && (n.headlines || []).find((x) => DEAL_RE.test(x.title));
+    const b = mk('b'); b.textContent = h ? 'Takeover: ' : 'Possible takeover: ';
+    el.append(b, document.createTextNode(`it jumped ${d3.format('+.0f')(p.jump_pct)}% and has closed within ${p.band_pct}% of ${fmtp(p.level)} for ${p.days} days. ` +
+      (h ? `"${h.title}" (${h.publisher || 'news'}, ${d3.utcFormat('%b %-d')(new Date(h.published))}). ` : 'No deal headline found yet; check the news. ') +
+      'A stock trading on an offer price mostly tracks the deal, not the market: the trend, ranges, history and support levels below do not apply.'));
+    el.className = 'earn soon'; el.hidden = false;
   });
 
   dash.draw('olearn', (el) => {

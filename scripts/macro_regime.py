@@ -57,6 +57,16 @@ IDS = ["DFF", "DGS2", "DGS10", "DFII10", "T10Y3M", "T5YIE", "CPIAUCSL", "CPILFES
        "A191RL1Q225SBEA", "INDPRO", "RSAFS", "UMCSENT", "BAA10Y", "NFCI", "WALCL", "M2SL", "DTWEXBGS", "DCOILWTICO", "SAHMREALTIME"]
 
 
+def last_fed_move(daily: dict) -> tuple | None:
+    """Date and size of the latest change in the daily fed funds rate of 0.15 points or more (a target move)."""
+    ks = sorted(daily)
+    for i in range(len(ks) - 1, 0, -1):
+        d = daily[ks[i]] - daily[ks[i - 1]]
+        if abs(d) >= 0.15:
+            return ks[i], round(d, 2)
+    return None
+
+
 def sig(cond_head, cond_tail, why_head, why_mid, why_tail):
     return ("headwind", why_head) if cond_head else ("tailwind", why_tail) if cond_tail else ("neutral", why_mid)
 
@@ -73,6 +83,11 @@ def main() -> None:
          "gdp": M["A191RL1Q225SBEA"], "indpro": yoy(M["INDPRO"]), "retail": yoy(M["RSAFS"]), "sentiment": M["UMCSENT"],
          "baa": M["BAA10Y"], "nfci": M["NFCI"], "fedbs": yoy(M["WALCL"]), "m2": yoy(M["M2SL"]), "dollar": yoy(M["DTWEXBGS"]),
          "oil": M["DCOILWTICO"], "sahm": M["SAHMREALTIME"]}
+    # Fed funds: month-end (latest daily) value, not the month's average. An average mixes days before and after a
+    # mid-month hike and can hide it (Dec 2026: 3.915 average vs 4.14 after the Dec 9 hike).
+    T["fedfunds"] = monthly(raw["DFF"], "last")
+    ff_last = max(raw["DFF"]) if raw["DFF"] else None
+    ff_move = last_fed_move(raw["DFF"])
     # id, area, label, unit, rule(v, change over 3 months, change over 12 months)
     SPEC = [
         ("fedfunds", "Fed & rates", "Fed funds rate", "%", lambda v, c3, c12: sig(c12 > 0.25 or c3 >= 0.2, c12 < -0.25, "the Fed has been raising rates (borrowing gets more expensive)", "rates on hold", "the Fed is cutting (borrowing gets cheaper)")),
@@ -107,8 +122,13 @@ def main() -> None:
         k = max(m); v = m[k]
         c3 = v - m.get(k - 3, v); c12 = v - m.get(k - 12, v)
         s, why = rule(v, c3, c12)
+        asof = month_date(k).isoformat()
+        if iid == "fedfunds" and ff_last is not None:
+            asof = ff_last.isoformat()
+            if ff_move:
+                why += f"; last move {'+' if ff_move[1] > 0 else ''}{ff_move[1]:.2f} on {ff_move[0].strftime('%b %-d, %Y')}"
         rows.append({"id": iid, "area": area, "label": label, "unit": unit, "value": round(v, 3), "chg_3m": round(c3, 3), "chg_12m": round(c12, 3),
-                     "percentile": pct_rank(m.values(), v), "since": month_date(min(m)).year, "asof": month_date(k).isoformat(), "signal": s, "why": why})
+                     "percentile": pct_rank(m.values(), v), "since": month_date(min(m)).year, "asof": asof, "signal": s, "why": why})
     R = {r["id"]: r for r in rows}
     areas = ["Growth", "Jobs", "Credit & liquidity", "Fed & rates", "Inflation", "Dollar & oil"]
     score = [{"area": a, **{t: sum(r["signal"] == t for r in rows if r["area"] == a) for t in ("tailwind", "neutral", "headwind")}} for a in areas]

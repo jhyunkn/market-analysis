@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -188,7 +189,25 @@ def check_fund(d: dict) -> None:
     for s, lo, hi in (("AAPL", 500, 20000), ("MSFT", 500, 20000), ("JPM", 100, 5000)):
         if s in st:
             assert lo < st[s]["mcap_b"] < hi, f"{s} market value implausible ({st[s]['mcap_b']}B): share count or split error"
-    assert sum(1 for v in st.values() if v["mcap_b"] < 1) <= 3, "several market values under $1B: share counts broken"
+    # Small companies are real since the Dec 2026 expansion (ALLR is worth a few million), so a count of small values no
+    # longer proves anything. A broken share count shows instead as an impossible share total, or as a market value
+    # that moved several times more than the price did since the last published version.
+    for s_, v in st.items():
+        if v.get("price"):
+            shares = v["mcap_b"] * 1e9 / v["price"]
+            assert 2e5 < shares < 3e10, f"{s_} implies {shares:,.0f} shares: share count broken"
+    try:
+        old = json.loads(subprocess.run(["git", "show", "HEAD:data/fund/index.json"], cwd=ROOT, capture_output=True, text=True, check=True).stdout)["rows"][0]["stocks"]
+    except Exception:  # noqa: BLE001  (first build, or not in git)
+        old = {}
+    jumps = []
+    for s_, v in st.items():
+        o = old.get(s_)
+        if o and o.get("price") and v.get("price") and o["mcap_b"] > 0 and v["mcap_b"] > 0:
+            shares_ratio = (v["mcap_b"] / v["price"]) / (o["mcap_b"] / o["price"])
+            if not 1 / 3 < shares_ratio < 3:
+                jumps.append(f"{s_} x{shares_ratio:.2f}")
+    assert len(jumps) <= 2, "share counts changed 3x or more since the last version: " + ", ".join(jumps[:6])
     assert "passed" in r["test"] and r["test"]["months"] >= 100, "cheap-vs-own-history test missing"
 
 
@@ -280,6 +299,26 @@ def check_consistency(data_dir: Path | None = None) -> list[str]:
     html = (ROOT / "index.html").read_text(encoding="utf-8")
     if lab and "since 1999" in lab["meta"].get("pick_rule", "") and "let tqWin = 'rebuilt'" not in html:
         out.append("TQQQ lab opens on a different period from the one its best rule is judged on")
+
+    # 4. readings that contradict known facts (added Dec 13 2026 after a review found each one live on the page)
+    mr = load("macro_regime")
+    ff = next((x for x in (mr or {}).get("rows", []) if x["id"] == "fedfunds"), None)
+    if ff and ref:
+        if (ref - day(ff["asof"])).days > 5:  # a daily series; FRED runs 1-2 days behind
+            out.append(f"Fed funds is dated {ff['asof']}, {(ref - day(ff['asof'])).days} days before the market data: a recent move could be missed")
+        mv = re.search(r"last move ([+-]?[\d.]+) on (\w+ \d+, \d{4})", ff["why"])
+        if mv and ff["signal"] == "neutral" and abs(float(mv.group(1))) >= 0.2 and (ref - dt.datetime.strptime(mv.group(2), "%b %d, %Y").date()).days <= 90:
+            out.append(f"Fed funds reads 'on hold' but the Fed moved {mv.group(1)} on {mv.group(2)}")
+    rt, osum = load("ratings"), load("outlook_summary")
+    if rt and osum:
+        na = {r["symbol"]: r.get("analysts") for r in osum["rows"]}
+        thin = [r["symbol"] for r in rt["rows"] if r["long"]["checks"].get("analysts") and (na.get(r["symbol"]) or 0) < 3]
+        if thin:
+            out.append(f"'60%+ analysts Buy' passed with fewer than 3 analysts: {', '.join(thin[:8])}")
+    if osum:
+        bad = [r["symbol"] for r in osum["rows"] if r.get("pinned") and r.get("action") == "Probe"]
+        if bad:
+            out.append(f"possible takeover stocks rated Probe on trend signals: {', '.join(bad)}")
     return out
 
 

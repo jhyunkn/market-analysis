@@ -93,6 +93,18 @@ The "Data sources and freshness" panel at the top of the page shows the age of e
 - Dates are New York dates: builders that stamp "today" use America/New_York, since the evening refresh runs after midnight UTC. The "what moved" attribution must end on the latest close or validation fails.
 - Reliability: each refresh step has a time limit; the analyst step works through the stalest names first within a 9-minute budget and stops early if Nasdaq is not answering, keeping earlier values.
 
+## How errors are kept out
+
+The Dec 13 2026 review found readings that were each computed correctly but told the reader something false (a Fed hike shown as "on hold", one analyst counted as a consensus, "near its high" for a stock 78% below it, a takeover stock analysed for trend). The rules that came out of it:
+
+1. **Every bug found becomes a check that runs on every refresh.** Data-level contradictions go in `check_consistency` (`scripts/validate_extra.py`, blocks publishing), what a visitor reads goes in `scripts/page_test.mjs`, and the computation goes in `tests/test_regressions.py`. Each check is first run against the old, wrong data to prove it would have caught it.
+2. **Check what the page says, not only the numbers.** A headline, label or verdict is tested against the figure it describes ("near its high" needs a drawdown under 15%; "yes" needs the cited rule to agree).
+3. **Thin evidence is shown, never counted.** Fewer than 3 analysts, too few past episodes, or a target beyond a normal year is displayed as "not counted" and left out of scores, charts' rankings and scales.
+4. **Dates travel with values.** A value that can change within the month (a policy rate) uses its latest reading and shows its date; a refresh more than a few days behind the prices is flagged.
+5. **Detectors are backtested before use.** A new rule is run over every stock's full history first; the takeover check flagged 450 stocks in its first form and 21 after tightening, so it pairs the price pattern with a deal headline.
+6. **Validation rules are revisited when the stock list changes.** A check written for large companies rejected real small ones after the Dec 3 expansion and froze valuations for a week.
+7. **Each change is opened in a browser** at desktop and phone width, on the stock it was meant to fix, before publishing.
+
 ## Tests
 
 ```bash
