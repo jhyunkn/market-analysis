@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build_buyzone as BZ  # noqa: E402
 import build_data as B  # noqa: E402
 import build_street as SB  # noqa: E402
+import build_sec_events as SE  # noqa: E402
 import build_ratings as BR  # noqa: E402
 import macro_regime as MR  # noqa: E402
 import validate_extra as V  # noqa: E402
@@ -188,6 +189,32 @@ class Street(unittest.TestCase):
     def test_upgrade_with_ratings(self):
         a = self.p("Morgan Stanley Upgrades Freeport-McMoRan to Overweight From Equalweight, Price Target is $70", "FCX", "Freeport-McMoRan")
         self.assertEqual((a["broker"], a["action"], a["rating"], a["from"], a["target"]), ("Morgan Stanley", "upgrade", "Overweight", "Equalweight", 70.0))
+
+
+class SecEvents(unittest.TestCase):
+    """Dec 2026: Nvidia's CEO left and returned, and its October-quarter 10-Q was not on file by mid-December."""
+
+    def sub(self, forms, dates, items, periods, fye="0125"):
+        return {"fiscalYearEnd": fye, "filings": {"recent": {"form": forms, "filingDate": dates, "items": items, "reportDate": periods,
+                                                             "accessionNumber": [f"0000000000-26-{i:06d}" for i in range(len(forms))]}}}
+
+    def test_late_quarterly_report_and_officer_change_flagged(self):
+        r = SE.events(self.sub(["8-K", "10-Q"], ["2026-11-23", "2026-08-26"], ["5.02,9.01", ""], ["", "2026-07-26"]), 1, dt.date(2026, 12, 13))
+        self.assertIsNotNone(r["late"])
+        self.assertEqual([e["level"] for e in r["events"]], ["red", "watch"])
+
+    def test_on_time_report_not_flagged(self):
+        r = SE.events(self.sub(["10-Q"], ["2026-11-20"], [""], ["2026-10-25"]), 1, dt.date(2026, 12, 13))
+        self.assertIsNone(r["late"])
+
+    def test_annual_report_gets_its_longer_deadline(self):
+        # quarter ended Oct 25 was filed; the next period (Jan 25) is the fiscal year end: 10-K not late on Mar 20
+        r = SE.events(self.sub(["10-Q"], ["2026-11-20"], [""], ["2026-10-25"]), 1, dt.date(2027, 3, 20))
+        self.assertIsNone(r["late"])
+
+    def test_restatement_is_red(self):
+        r = SE.events(self.sub(["8-K"], ["2026-12-01"], ["4.02"], [""]), 1, dt.date(2026, 12, 13))
+        self.assertEqual(r["red"], 1)
 
 
 if __name__ == "__main__":

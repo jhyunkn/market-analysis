@@ -284,6 +284,29 @@ def check_street(d: dict) -> None:
     assert t.get("enough") is False or t["months"] >= 36, "consensus test marked enough on a short history"
 
 
+def check_deepdive(d: dict) -> None:
+    rows = d["rows"]
+    assert len(rows) >= 250, "too few stocks in the full check"
+    leans = {"good", "bad", "mixed", "none"}
+    for s, r in rows.items():
+        assert r["areas"], f"{s}: empty full check"
+        for a in r["areas"]:
+            assert a["lean"] in leans and a["text"] and "nan" not in a["text"].lower().split() and "None" not in a["text"], f"{s} {a['key']}: bad row"
+            # an area must never be labelled a tested edge unless it is one of the two that passed
+            if a["counts"].startswith("tested") and "edge" in a["counts"] and "no edge" not in a["counts"]:
+                assert a["key"] == "chart", f"{s} {a['key']}: labelled a tested edge"
+        t = [a for a in r["areas"] if a["key"] == "trend"]
+        if t:  # wording must agree with the numbers (Dec 13 rule)
+            assert not ("Uptrend" in t[0]["text"] and t[0]["lean"] == "bad"), f"{s}: uptrend marked as hurting"
+
+
+def check_sec_events(d: dict) -> None:
+    for s, r in d["rows"].items():
+        for e in r["events"]:
+            assert e["level"] in ("red", "watch", "info") and e["date"] and e["what"], f"{s}: malformed filing event"
+            assert e["link"] is None or e["link"].startswith("https://www.sec.gov/"), f"{s}: filing link off SEC"
+
+
 def check_states(d: dict) -> None:
     rows = d["rows"]
     assert rows and all(r.get("date") and r.get("market") for r in rows), "state log rows malformed"
@@ -395,9 +418,9 @@ def main() -> int:
     for problem in check_consistency():
         failed += 1
         print(f"::error::consistency: {problem}")
-    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates), ("tqqq_lab", check_tqqq), ("tqqq_entry", check_entry), ("fund/index", check_fund), ("rsi_backtest", check_rsi), ("buyzone", check_buyzone), ("technicals", check_technicals), ("street", check_street)):
+    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates), ("tqqq_lab", check_tqqq), ("tqqq_entry", check_entry), ("fund/index", check_fund), ("rsi_backtest", check_rsi), ("buyzone", check_buyzone), ("technicals", check_technicals), ("street", check_street), ("deepdive", check_deepdive), ("sec_events", check_sec_events)):
         path = ROOT / "data" / f"{name}.json"
-        if name in ("candidates_backtest", "tqqq_lab", "tqqq_entry", "fund/index", "rsi_backtest", "buyzone", "technicals", "street") and not path.exists():
+        if name in ("candidates_backtest", "tqqq_lab", "tqqq_entry", "fund/index", "rsi_backtest", "buyzone", "technicals", "street", "deepdive", "sec_events") and not path.exists():
             continue
         try:
             fn(json.loads(path.read_text(encoding="utf-8")))

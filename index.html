@@ -419,6 +419,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 .pwr table.ftab td, .pwr table.ftab th { padding: 5px 8px; vertical-align: top; } .pwr table.ftab td.wrapc { min-width: 220px; white-space: normal; }
 .pwr table.sttable tbody tr { cursor: pointer; } .pwr table.sttable tbody tr:hover td { background: color-mix(in srgb, var(--color-fg) 5%, transparent); }
 .pwr table.sttable tr.sel td { background: color-mix(in srgb, var(--chart-1) 12%, transparent); } .pwr table.sttable td.hold { white-space: normal; min-width: 11rem; text-align: left; }
+@media (max-width: 640px) { .pwr .fullcheck table thead { display: none; } .pwr .fullcheck table, .pwr .fullcheck tbody, .pwr .fullcheck tr, .pwr .fullcheck td { display: block; width: auto; } .pwr .fullcheck tr { padding: 8px 0; border-bottom: 1px solid var(--color-border-line); } .pwr .fullcheck td { border: 0 !important; padding: 2px 0 !important; text-align: left !important; } .pwr .fullcheck td.hold { min-width: 0; } }
 .pwr table.sttable .m { display: block; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: normal; max-width: 40ch; }
 .pwr .plancard { border: 2px solid var(--chart-1); }
 .pwr .stbeat { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-sm); margin: 8px 0 10px; }
@@ -748,6 +749,10 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       </div>
       <div data-draw="olprice" data-source="outlook_summary live fund_index tqqq_entry"></div>
       <div class="olverdict" data-draw="olverdict" data-source="outlook_summary ratings candidates_backtest" role="region" aria-label="What the analysis says about buying now"></div>
+      <details class="nums fullcheck" open><summary>Full check: every area for this stock, and which ones are a tested edge</summary>
+        <div class="tablewrap"><table class="sttable" data-draw="oldeep" data-source="deepdive outlook_summary" aria-label="Full check of this stock across all areas"></table></div>
+        <p class="sub" data-draw="oldeepnote" data-source="deepdive outlook_summary"></p>
+      </details>
       <div class="olcycle" data-draw="olcycle" data-source="outlook_summary live" role="region" aria-label="Crypto cycles: where past bottoms formed" hidden></div>
       <div class="olhead">
         <span class="olact" data-draw="olaction" data-source="outlook_summary" data-field="action">—</span>
@@ -904,7 +909,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 /* Minimal stand-in for the dashboard runtime the outlook code was written against:
    dash.data(id) reads ../outputs/risk-lab/<id>.json, dash.draw(name, fn) fills every [data-draw=name]. */
 (function () {
-  const SRC = { outlook_summary: './data/outlook_summary.json', outlook_cone: './data/outlook_cone.json', outlook_history: './data/outlook_history.json', market: './data/market.json', news: './data/news.json', drivers: './data/drivers.json', macro_regime: './data/macro_regime.json', market_history: './data/market_history.json', flows: './data/flows.json', cross_asset: './data/cross_asset.json', live: './data/live.json', breadth: './data/breadth.json', forward: './data/forward.json', strategies: './data/strategies.json', valuation: './data/valuation.json', cycles: './data/cycles.json', ratings: './data/ratings.json', states_log: './data/states_log.json', shortterm_backtest: './data/shortterm_backtest.json', candidates_backtest: './data/candidates_backtest.json', tqqq_lab: './data/tqqq_lab.json', tqqq_entry: './data/tqqq_entry.json', fund_index: './data/fund/index.json', rsi_backtest: './data/rsi_backtest.json', buyzone: './data/buyzone.json', technicals: './data/technicals.json', street: './data/street.json', ratings_backtest: './data/ratings_backtest.json', health: './data/health.json' };
+  const SRC = { outlook_summary: './data/outlook_summary.json', outlook_cone: './data/outlook_cone.json', outlook_history: './data/outlook_history.json', market: './data/market.json', news: './data/news.json', drivers: './data/drivers.json', macro_regime: './data/macro_regime.json', market_history: './data/market_history.json', flows: './data/flows.json', cross_asset: './data/cross_asset.json', live: './data/live.json', breadth: './data/breadth.json', forward: './data/forward.json', strategies: './data/strategies.json', valuation: './data/valuation.json', cycles: './data/cycles.json', ratings: './data/ratings.json', states_log: './data/states_log.json', shortterm_backtest: './data/shortterm_backtest.json', candidates_backtest: './data/candidates_backtest.json', tqqq_lab: './data/tqqq_lab.json', tqqq_entry: './data/tqqq_entry.json', fund_index: './data/fund/index.json', rsi_backtest: './data/rsi_backtest.json', buyzone: './data/buyzone.json', technicals: './data/technicals.json', street: './data/street.json', deepdive: './data/deepdive.json', ratings_backtest: './data/ratings_backtest.json', health: './data/health.json' };
   const store = {}, draws = {}, listeners = [];
   Object.keys(SRC).forEach((k) => { store[k] = { status: 'loading', data: [] }; });
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -981,7 +986,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   function cur() { const rows = S(); if (!rows.length) return null;
     if (!pick || !rows.find((r) => r.symbol === pick)) pick = (rows.find((r) => r.symbol === 'SPY') || rows[0]).symbol;
     return rows.find((r) => r.symbol === pick); }
-  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olverdict', 'olcycle', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'oldeal', 'olbuyread', 'olbuy', 'olbuynote', 'olbuymethod', 'olstreet', 'olacts', 'olstreetnote', 'oltech', 'oltechfired', 'oltechsig', 'oltechnote', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers', 'olprice'].forEach((n) => dash.draw(n));
+  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olverdict', 'olcycle', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'oldeal', 'olbuyread', 'olbuy', 'olbuynote', 'olbuymethod', 'oldeep', 'oldeepnote', 'olstreet', 'olacts', 'olstreetnote', 'oltech', 'oltechfired', 'oltechsig', 'oltechnote', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers', 'olprice'].forEach((n) => dash.draw(n));
     try { history.replaceState(null, '', '#' + sym); } catch (e) { /* ignore */ } }
   const fromHash = () => { const h = decodeURIComponent((location.hash || '').slice(1)).toUpperCase(); return h && S().some((r) => r.symbol === h) ? h : null; };
   let hashDone = false;
@@ -2241,6 +2246,29 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     if (e.last) { const ld = new Date(e.last.date + 'T00:00:00Z');
       parts.push('Last reported ' + d3.utcFormat('%b %-d')(ld) + (e.last.eps ? `: EPS ${e.last.eps} vs ${e.last.eps_forecast || 'n/a'} expected` + (e.last.surprise_pct != null ? ` (${Number(e.last.surprise_pct) > 0 ? '+' : ''}${e.last.surprise_pct}% surprise)` : '') : '')); }
     el.textContent = parts.join(' · '); el.hidden = false;
+  });
+
+  // Full check (scripts/build_deepdive.py): one row per area, with its lean and whether it is a tested edge.
+  const DD = () => { const d = dash.data('deepdive'); return d.status === 'ok' && d.raw ? d.raw : null; };
+  const LEAN = { good: '▲ helps', bad: '▼ hurts', mixed: '◆ mixed', none: '– neutral' };
+  dash.draw('oldeep', (tb) => {
+    const d = DD(), r = cur(); tb.replaceChildren(); if (!d || !r) return; const x = d.rows[r.symbol]; if (!x) return;
+    const th = mk('thead'), hr = mk('tr');
+    ['Area', 'What it shows now', 'Lean', 'Counts as'].forEach((t, i) => { const c = mk('th', 'l'); c.textContent = t; hr.appendChild(c); });
+    th.appendChild(hr); tb.appendChild(th); const body = mk('tbody');
+    x.areas.forEach((a) => { const tr = mk('tr'), c1 = mk('td', 'l'), c2 = mk('td', 'hold'), c3 = mk('td', 'l'), c4 = mk('td', 'l');
+      c1.textContent = a.title; c1.style.fontWeight = '600'; c2.textContent = a.text; c3.textContent = LEAN[a.lean] || a.lean;
+      c3.style.color = a.lean === 'good' ? 'var(--color-ok)' : a.lean === 'bad' ? 'var(--color-bad)' : a.lean === 'mixed' ? 'var(--color-warn)' : 'var(--color-fg-muted)';
+      c3.style.whiteSpace = 'nowrap'; c4.textContent = a.counts; c4.className = 'l sub';
+      tr.append(c1, c2, c3, c4); body.appendChild(tr); });
+    tb.appendChild(body);
+  });
+  dash.draw('oldeepnote', (el) => {
+    const d = DD(), r = cur(); el.replaceChildren(); if (!d || !r) return; const x = d.rows[r.symbol]; if (!x) return;
+    const b = mk('b'); b.textContent = 'What would change the picture: ';
+    el.append(b, document.createTextNode((x.watch.length ? x.watch.join('; ') : '—') + `. Leans: ${x.tally.good} help, ${x.tally.bad} hurt, ${x.tally.mixed} mixed. ` +
+      'Only the dip odds are a tested, calibrated edge; the trend and the business rating were tested and showed no edge on their own; analysts, earnings, insiders and filings are context or event flags. The leans describe the setup, they are not a score.' +
+      (d.has_sec ? '' : ' SEC filing events appear after the next cloud refresh.') + ` Refreshed with every data update (as of ${r.asof}). Not advice.`));
   });
 
   // What the street says (scripts/build_street.py): consensus, its trend, and rating changes parsed from headlines.

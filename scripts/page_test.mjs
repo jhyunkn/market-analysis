@@ -56,6 +56,8 @@ for (const p of picks) {
   const tsig = await page.locator('[data-draw=oltechsig] tbody tr').count(), tread = await text('[data-draw=oltech]');
   if (tsig !== 14 || !/RSI|crypto|No daily/.test(tread) || (!/crypto|No daily/.test(tread) && !/Signals in the last 2 weeks/.test(await text('[data-draw=oltechfired]')))) problems.push(`${p.s}: technical check shows ${tsig} signals ("${tread.slice(0, 50)}")`);
   if (!(await text('[data-draw=olstreet]'))) problems.push(`${p.s}: street view is empty`);
+  const ddRows = await page.locator('[data-draw=oldeep] tbody tr').count();
+  if (ddRows < 3 || !/What would change the picture/.test(await text('[data-draw=oldeepnote]'))) problems.push(`${p.s}: full check shows ${ddRows} areas`);
   const bzRows = await page.locator('[data-draw=olbuy] tbody tr').count(), bzRead = await text('[data-draw=olbuyread]');
   if (p.pinned ? !/Not applicable/.test(bzRead) : (bzRows !== 5 || !/Even odds/.test(bzRead))) problems.push(`${p.s}: buy price vs time shows ${bzRows} rows ("${bzRead.slice(0, 60)}")`);
   if (p.thin && /\d+% buy of \d/.test(await text('#fan')) && !/not counted/.test(await text('#fan'))) problems.push(`${p.s}: a target from under 3 analysts is shown as if it counts`);
