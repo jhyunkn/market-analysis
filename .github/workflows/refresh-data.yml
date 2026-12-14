@@ -120,6 +120,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: python scripts/run_step.py buyzone --out data/buyzone.json -- python scripts/build_buyzone.py
+      - name: Technical signals test and today's readings
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python scripts/run_step.py technicals --out data/technicals.json -- python scripts/backtest_technicals.py
       - name: Short-term rating history test from prices
         continue-on-error: true
         timeout-minutes: 3
@@ -137,6 +141,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: python scripts/run_step.py stock_history -- python scripts/build_stock_history.py
+      - name: What the street says (analyst consensus trend and bank rating changes from headlines)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python scripts/run_step.py street --out data/street.json -- python scripts/build_street.py
       - name: Record news themes for the narrative timeline
         continue-on-error: true
         run: python scripts/run_step.py record_narrative -- python scripts/record_narrative.py
@@ -148,7 +156,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/build_status.json data/states_log.json data/shortterm_backtest.json data/candidates_backtest.json data/tqqq_lab.json data/tqqq_entry.json data/rsi_backtest.json data/buyzone.json data/fund data/history 2>/dev/null || true
+          git add data/build_status.json data/states_log.json data/shortterm_backtest.json data/candidates_backtest.json data/tqqq_lab.json data/tqqq_entry.json data/rsi_backtest.json data/buyzone.json data/technicals.json data/street.json data/fund data/history 2>/dev/null || true
           git add config/analyst_targets.json data/outlook_summary.json data/outlook_cone.json data/outlook_history.json data/news.json data/market.json data/drivers.json data/macro_regime.json data/market_history.json data/flows.json data/cross_asset.json data/live.json data/breadth.json config/sp500.json data/narrative.json data/forward.json data/forecast_log.json data/strategies.json data/valuation.json data/cycles.json data/decisions.ics data/ratings.json data/ratings_log.json data/ratings_backtest.json
           if git diff --cached --quiet; then
             echo "No market data changes to commit."

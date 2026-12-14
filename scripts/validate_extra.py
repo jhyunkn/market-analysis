@@ -247,6 +247,43 @@ def check_buyzone(d: dict) -> None:
         assert t["by_band"] and all(b["typical"] < 15 for b in t["by_band"]), f"{h}-day odds miss by 15+ points in a typical year"
 
 
+def check_technicals(d: dict) -> None:
+    sig = d["signals"]
+    assert len(sig) == 14 and all(v["signals"] >= 100 for v in sig.values()), "technical signals missing or too few"
+    for k, v in sig.items():
+        x = v.get("21") or {}
+        assert abs(x.get("excess_pct", 0)) < 10, f"{k}: implausible average"
+        assert not (v["works"] and v["reversed"]), f"{k}: both works and reversed"
+        if v["works"]:  # the verdict must match the numbers shown next to it
+            e = 1 if v["expect"] == "up" else -1
+            assert e * x["first_half_pct"] > 0 and e * x["second_half_pct"] > 0 and e * x["t_stat"] >= 2, f"{k}: 'works' without the numbers"
+    rows = d["rows"]
+    assert len(rows) >= 200, "too few stocks with readings"
+    for s, r in rows.items():
+        assert r["rsi"] is None or 0 <= r["rsi"] <= 100, f"{s}: RSI out of range"
+        assert all(x < r["close"] for x in r["support"]) and all(x > r["close"] for x in r["resistance"]), f"{s}: support/resistance on the wrong side"
+
+
+def check_street(d: dict) -> None:
+    rows = d["rows"]
+    assert len(rows) >= 150, "too few stocks"
+    kinds = {"upgrade", "downgrade", "initiate", "target up", "target down", "target change", "reiterate"}
+    for s, r in rows.items():
+        c = r.get("consensus")
+        if c and c.get("analysts"):
+            assert c["low"] <= c["mean"] <= c["high"], f"{s}: target range out of order"
+            if r.get("trend"):
+                assert r["trend"]["now"] == c["buy_pct"], f"{s}: card shows two different Buy shares for today"
+        for a in r["actions"]:
+            assert a["action"] in kinds and a["broker"] and a["date"], f"{s}: malformed rating action"
+            if a["action"] == "target up" and a.get("target_from") is not None:
+                assert a["target"] > a["target_from"], f"{s}: 'raised' target that went down"
+            if a["action"] == "target down" and a.get("target_from") is not None:
+                assert a["target"] < a["target_from"], f"{s}: 'cut' target that went up"
+    t = d["consensus_test"]
+    assert t.get("enough") is False or t["months"] >= 36, "consensus test marked enough on a short history"
+
+
 def check_states(d: dict) -> None:
     rows = d["rows"]
     assert rows and all(r.get("date") and r.get("market") for r in rows), "state log rows malformed"
@@ -358,9 +395,9 @@ def main() -> int:
     for problem in check_consistency():
         failed += 1
         print(f"::error::consistency: {problem}")
-    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates), ("tqqq_lab", check_tqqq), ("tqqq_entry", check_entry), ("fund/index", check_fund), ("rsi_backtest", check_rsi), ("buyzone", check_buyzone)):
+    for name, fn in (("macro_regime", check_macro), ("market_history", check_history), ("flows", check_flows), ("cross_asset", check_cross), ("live", check_live), ("breadth", check_breadth), ("forward", check_forward), ("strategies", check_strategies), ("ratings", check_ratings), ("ratings_backtest", check_backtest), ("valuation", check_valuation), ("cycles", check_cycles), ("shortterm_backtest", check_shortterm), ("states_log", check_states), ("candidates_backtest", check_candidates), ("tqqq_lab", check_tqqq), ("tqqq_entry", check_entry), ("fund/index", check_fund), ("rsi_backtest", check_rsi), ("buyzone", check_buyzone), ("technicals", check_technicals), ("street", check_street)):
         path = ROOT / "data" / f"{name}.json"
-        if name in ("candidates_backtest", "tqqq_lab", "tqqq_entry", "fund/index", "rsi_backtest", "buyzone") and not path.exists():
+        if name in ("candidates_backtest", "tqqq_lab", "tqqq_entry", "fund/index", "rsi_backtest", "buyzone", "technicals", "street") and not path.exists():
             continue
         try:
             fn(json.loads(path.read_text(encoding="utf-8")))

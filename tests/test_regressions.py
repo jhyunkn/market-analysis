@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_buyzone as BZ  # noqa: E402
 import build_data as B  # noqa: E402
+import build_street as SB  # noqa: E402
 import build_ratings as BR  # noqa: E402
 import macro_regime as MR  # noqa: E402
 import validate_extra as V  # noqa: E402
@@ -158,6 +159,35 @@ class BuyZone(unittest.TestCase):
         d["track_record"]["21"]["calibration"] = [{"predicted": 50.0, "actual": 35.0, "n": 100}]
         with self.assertRaises(AssertionError):
             V.check_buyzone(d)
+
+
+class Street(unittest.TestCase):
+    """Dec 2026: bank rating changes parsed from headlines. Each case is a real headline that was misread at first."""
+
+    def p(self, title, sym, name):
+        return SB.parse(title, sym, name)
+
+    def test_bank_stock_not_credited_with_its_own_calls(self):
+        self.assertIsNone(self.p("JPMorgan Just Cut Its Hims & Hers Target From $24 to $16", "JPM", "JPMorgan Chase & Co."))
+        self.assertIsNone(self.p("Bank of America Raises Its Visa Target to $500", "BAC", "Bank of America Corp"))
+
+    def test_multi_company_headline_uses_this_companys_clause(self):
+        self.assertEqual(self.p("Jefferies cuts CSX, Canadian Pacific Kansas City to Hold, upgrades Landstar", "CSX", "CSX Corp")["action"], "downgrade")
+        a = self.p("JPMorgan cuts FIS to Underweight, upgrades ADP to Neutral", "ADP", "Automatic Data Processing")
+        self.assertEqual((a["action"], a["rating"]), ("upgrade", "Neutral"))
+
+    def test_initiatives_is_not_initiating_coverage(self):
+        self.assertIsNone(self.p("Chipotle Mexican Grill Sales Initiatives Could Lift Growth Next Year, UBS Says", "CMG", "Chipotle Mexican Grill"))
+
+    def test_target_direction_both_word_orders(self):
+        a = self.p("UBS Just Cut Its NuScale Target From $6 to $2.80", "SMR", "NuScale Power")
+        self.assertEqual((a["action"], a["target_from"], a["target"]), ("target down", 6.0, 2.8))
+        a = self.p("Barclays Adjusts Adobe Price Target to $215 From $255", "ADBE", "Adobe Inc")
+        self.assertEqual((a["action"], a["target_from"], a["target"]), ("target down", 255.0, 215.0))
+
+    def test_upgrade_with_ratings(self):
+        a = self.p("Morgan Stanley Upgrades Freeport-McMoRan to Overweight From Equalweight, Price Target is $70", "FCX", "Freeport-McMoRan")
+        self.assertEqual((a["broker"], a["action"], a["rating"], a["from"], a["target"]), ("Morgan Stanley", "upgrade", "Overweight", "Equalweight", 70.0))
 
 
 if __name__ == "__main__":

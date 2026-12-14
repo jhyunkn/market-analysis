@@ -762,6 +762,21 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <h3 class="subh" style="margin-top:0">Looking ahead for this stock: what options price in, earnings, and the trend rule</h3>
       <div class="olcards" data-draw="olfwd" data-source="forward outlook_summary live news"></div>
       <div class="olcards" data-draw="olrate" data-source="ratings outlook_summary candidates_backtest"></div>
+      <div class="olstreet">
+        <h3 class="subh">What the street says: analysts, banks and their latest calls</h3>
+        <p class="mline" data-draw="olstreet" data-source="street outlook_summary">—</p>
+        <ul class="rd sacts" data-draw="olacts" data-source="street outlook_summary"></ul>
+        <p class="sub" data-draw="olstreetnote" data-source="street ratings_backtest"></p>
+      </div>
+      <div class="oltech">
+        <h3 class="subh">Technical check: today's readings, and whether each signal has worked</h3>
+        <p class="mline" data-draw="oltech" data-source="technicals rsi_backtest outlook_summary">—</p>
+        <p class="mline" data-draw="oltechfired" data-source="technicals outlook_summary"></p>
+        <details class="nums"><summary>All 14 textbook signals and their track record</summary>
+          <div class="tablewrap"><table class="sttable" data-draw="oltechsig" data-source="technicals outlook_summary" aria-label="Technical signals: recent ones for this stock and their tested track record"></table></div>
+          <p class="sub" data-draw="oltechnote" data-source="technicals"></p>
+        </details>
+      </div>
       <div class="olbuyz">
         <h3 class="subh">Buy price vs time: how likely a lower price is, and when</h3>
         <p class="mline" data-draw="olbuyread" data-source="buyzone outlook_summary">—</p>
@@ -889,7 +904,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 /* Minimal stand-in for the dashboard runtime the outlook code was written against:
    dash.data(id) reads ../outputs/risk-lab/<id>.json, dash.draw(name, fn) fills every [data-draw=name]. */
 (function () {
-  const SRC = { outlook_summary: './data/outlook_summary.json', outlook_cone: './data/outlook_cone.json', outlook_history: './data/outlook_history.json', market: './data/market.json', news: './data/news.json', drivers: './data/drivers.json', macro_regime: './data/macro_regime.json', market_history: './data/market_history.json', flows: './data/flows.json', cross_asset: './data/cross_asset.json', live: './data/live.json', breadth: './data/breadth.json', forward: './data/forward.json', strategies: './data/strategies.json', valuation: './data/valuation.json', cycles: './data/cycles.json', ratings: './data/ratings.json', states_log: './data/states_log.json', shortterm_backtest: './data/shortterm_backtest.json', candidates_backtest: './data/candidates_backtest.json', tqqq_lab: './data/tqqq_lab.json', tqqq_entry: './data/tqqq_entry.json', fund_index: './data/fund/index.json', rsi_backtest: './data/rsi_backtest.json', buyzone: './data/buyzone.json', ratings_backtest: './data/ratings_backtest.json', health: './data/health.json' };
+  const SRC = { outlook_summary: './data/outlook_summary.json', outlook_cone: './data/outlook_cone.json', outlook_history: './data/outlook_history.json', market: './data/market.json', news: './data/news.json', drivers: './data/drivers.json', macro_regime: './data/macro_regime.json', market_history: './data/market_history.json', flows: './data/flows.json', cross_asset: './data/cross_asset.json', live: './data/live.json', breadth: './data/breadth.json', forward: './data/forward.json', strategies: './data/strategies.json', valuation: './data/valuation.json', cycles: './data/cycles.json', ratings: './data/ratings.json', states_log: './data/states_log.json', shortterm_backtest: './data/shortterm_backtest.json', candidates_backtest: './data/candidates_backtest.json', tqqq_lab: './data/tqqq_lab.json', tqqq_entry: './data/tqqq_entry.json', fund_index: './data/fund/index.json', rsi_backtest: './data/rsi_backtest.json', buyzone: './data/buyzone.json', technicals: './data/technicals.json', street: './data/street.json', ratings_backtest: './data/ratings_backtest.json', health: './data/health.json' };
   const store = {}, draws = {}, listeners = [];
   Object.keys(SRC).forEach((k) => { store[k] = { status: 'loading', data: [] }; });
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -966,7 +981,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   function cur() { const rows = S(); if (!rows.length) return null;
     if (!pick || !rows.find((r) => r.symbol === pick)) pick = (rows.find((r) => r.symbol === 'SPY') || rows[0]).symbol;
     return rows.find((r) => r.symbol === pick); }
-  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olverdict', 'olcycle', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'oldeal', 'olbuyread', 'olbuy', 'olbuynote', 'olbuymethod', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers', 'olprice'].forEach((n) => dash.draw(n));
+  function choose(sym) { pick = sym; if (window.maOpenGroup) window.maOpenGroup('bgstocks'); ['olsel', 'olverdict', 'olcycle', 'olaction', 'oltrend', 'olwhy', 'olcards', 'olchart', 'olboard', 'strip', 'oltbody', 'olperf', 'olcrash', 'crashchart', 'olstress', 'olcone', 'bottommacro', 'bottomtrack', 'bottomchart', 'bottomtable', 'olearn', 'oldeal', 'olbuyread', 'olbuy', 'olbuynote', 'olbuymethod', 'olstreet', 'olacts', 'olstreetnote', 'oltech', 'oltechfired', 'oltechsig', 'oltechnote', 'olext', 'stockdrivers', 'olflows', 'olfwd', 'olrate', 'olspan', 'ol5y', 'ctools', 'olval', 'olbiz', 'olpeers', 'olprice'].forEach((n) => dash.draw(n));
     try { history.replaceState(null, '', '#' + sym); } catch (e) { /* ignore */ } }
   const fromHash = () => { const h = decodeURIComponent((location.hash || '').slice(1)).toUpperCase(); return h && S().some((r) => r.symbol === h) ? h : null; };
   let hashDone = false;
@@ -2226,6 +2241,84 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     if (e.last) { const ld = new Date(e.last.date + 'T00:00:00Z');
       parts.push('Last reported ' + d3.utcFormat('%b %-d')(ld) + (e.last.eps ? `: EPS ${e.last.eps} vs ${e.last.eps_forecast || 'n/a'} expected` + (e.last.surprise_pct != null ? ` (${Number(e.last.surprise_pct) > 0 ? '+' : ''}${e.last.surprise_pct}% surprise)` : '') : '')); }
     el.textContent = parts.join(' · '); el.hidden = false;
+  });
+
+  // What the street says (scripts/build_street.py): consensus, its trend, and rating changes parsed from headlines.
+  const SV = () => { const d = dash.data('street'); return d.status === 'ok' && d.raw ? d.raw : null; };
+  const STR = () => { const d = SV(), r = cur(); return d && r ? d.rows[r.symbol] || null : null; };
+  const sdate = (s) => d3.utcFormat('%b %-d')(new Date(s + 'T00:00:00Z'));
+  dash.draw('olstreet', (el) => {
+    const x = STR(), r = cur(); el.replaceChildren(); if (!r) { el.textContent = '—'; return; }
+    const c = x && x.consensus; if (!c || !c.analysts) { el.textContent = 'No analyst coverage found for this one.'; return; }
+    const b = mk('b'); b.textContent = `${c.analysts} analyst${c.analysts === 1 ? '' : 's'}: `;
+    const px = r.price || x.price, up = px && c.mean ? (c.mean / px - 1) * 100 : null;
+    let t = (c.buy != null ? `${c.buy} Buy, ${c.hold} Hold, ${c.sell} Sell (${c.buy_pct}% Buy). ` : `${c.buy_pct}% rate it Buy. `) + `Average target ${fmtp(c.mean)}` + (up != null ? ` (${up >= 0 ? '+' : ''}${Math.round(up)}% from ${fmtp(px)})` : '') + `, range ${fmtp(c.low)} to ${fmtp(c.high)}.`;
+    const tr = x.trend; if (tr && tr.m12 != null) t += ` Share rating it Buy: ${tr.m12}% in ${d3.utcFormat('%b %Y')(new Date(tr.from + 'T00:00:00Z'))}, ${tr.m3}% three months ago, ${tr.now}% now` + (tr.now - tr.m3 >= 5 ? ' (rising).' : tr.m3 - tr.now >= 5 ? ' (falling).' : ' (steady).');
+    if (c.analysts < 3) t += ' Too few analysts to count.';
+    el.append(b, document.createTextNode(t));
+  });
+  const ACTW = { 'upgrade': 'upgraded', 'downgrade': 'downgraded', 'initiate': 'started coverage', 'target up': 'raised its target', 'target down': 'cut its target', 'target change': 'set its target', 'reiterate': 'kept its rating' };
+  dash.draw('olacts', (el) => {
+    const x = STR(); el.replaceChildren(); if (!x || !x.actions || !x.actions.length) { el.hidden = true; return; } el.hidden = false;
+    x.actions.forEach((a) => { const li = mk('li'), w = mk('b');
+      w.textContent = `${sdate(a.date)} · ${a.broker} ${ACTW[a.action] || a.action}`;
+      let t = (a.rating ? (a.action === 'initiate' ? ' at ' : ' to ') + a.rating : '') + (a.from ? ' from ' + a.from : '') +
+        (a.target != null ? (a.action.startsWith('target') ? '' : ', target') + (a.target_from != null ? ` ${fmtp(a.target_from)} → ${fmtp(a.target)}` : ` ${fmtp(a.target)}`) : '') + '. ';
+      li.append(w, document.createTextNode(t));
+      if (a.link) { const l = mk('a'); l.href = a.link; l.target = '_blank'; l.rel = 'noopener'; l.textContent = a.publisher || 'source'; li.appendChild(l); }
+      el.appendChild(li); });
+  });
+  dash.draw('olstreetnote', (el) => {
+    const d = SV(), x = STR(); el.textContent = ''; if (!d) return; const ct = d.consensus_test || {};
+    el.textContent = (x && x.actions && x.actions.length ? `Rating changes come from the last few weeks of headlines (${x.recent_up} positive, ${x.recent_down} negative here); the banks' full reports are paywalled and not read. ` : 'No bank rating change in the last few weeks of headlines. ') +
+      `Does it count? Analyst targets feed one of the eight checks in the long-term rating, and only with 3+ analysts. Whether a rising share of Buy ratings comes before beating the average stock has ${ct.months || 0} month${ct.months === 1 ? '' : 's'} of history here` +
+      (ct.enough ? `: ${ct.spread_pct > 0 ? '+' : ''}${ct.spread_pct}% a month (t ${ct.t_stat}).` : ', too short to test (needs 36), so it is shown, not counted.');
+  });
+
+  // Technical check (scripts/backtest_technicals.py): today's readings plus each textbook signal's track record.
+  const RSIBT = () => { const d = dash.data('rsi_backtest'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
+  const TC = () => { const d = dash.data('technicals'); return d.status === 'ok' && d.raw ? d.raw : null; };
+  const TCR = () => { const d = TC(), r = cur(); return d && r ? d.rows[r.symbol] || null : null; };
+  const tverdict = (s) => (s.works ? 'Works' : s.reversed ? 'Opposite of the textbook' : 'No edge');
+  const lc1 = (t) => (/^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+  const tpct = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1) + '%');
+  dash.draw('oltech', (el) => {
+    const x = TCR(), r = cur(); el.replaceChildren(); if (!r) { el.textContent = '—'; return; }
+    if (!x) { el.textContent = r.group === 'Crypto' ? 'Not run for crypto (different trading calendar).' : 'No daily price history for this one yet.'; return; }
+    const parts = [];
+    parts.push(`Trend: ${tpct(x.vs_ma50_pct)} vs the 50-day average and ${tpct(x.vs_ma200_pct)} vs the 200-day; the 50-day is ${x.ma50_above_ma200 ? 'above' : 'below'} the 200-day.`);
+    const rd = RSIBT() && RSIBT().daily && RSIBT().daily.signals.oversold;
+    parts.push(`Momentum: RSI ${x.rsi} (${x.rsi < 30 ? 'oversold' : x.rsi > 70 ? 'overbought' : 'neutral'}${x.rsi < 30 && rd ? `; oversold readings were followed by ${tpct(rd.excess_pct)} vs the average stock next month, a small tested edge` : ''}); MACD ${x.macd_above_signal ? 'above' : 'below'} its signal line.`);
+    if (x.bb_pos != null) parts.push(`Bollinger band: ${x.bb_pos < 0 ? 'below the lower band' : x.bb_pos > 1 ? 'above the upper band' : x.bb_pos < 0.35 ? 'lower part' : x.bb_pos > 0.65 ? 'upper part' : 'middle'}.`);
+    if (x.adx != null) parts.push(`Trend strength: ADX ${x.adx} (${x.adx > 25 ? 'strong, ' + (x.buyers_in_control ? 'buyers' : 'sellers') + ' in control' : 'no strong trend'}).`);
+    if (x.vol_ratio != null) parts.push(`Volume: ${x.vol_ratio}× normal on ${sdate(x.asof)}.`);
+    parts.push(`Recent turning points (6 months): ${x.support.length ? 'support ' + x.support.map(fmtp).join(', ') : 'no support below (under every recent low)'}; ${x.resistance.length ? 'resistance ' + x.resistance.map(fmtp).join(', ') : 'no resistance above (over every recent high)'}.`);
+    el.textContent = parts.join(' ');
+  });
+  dash.draw('oltechsig', (tb) => {
+    const d = TC(), x = TCR(); tb.replaceChildren(); if (!d) return; const th = mk('thead'), hr = mk('tr');
+    ['Signal', 'This stock (last 2 weeks)', 'Textbook says', 'Next month vs average stock', '3 months', 'Both halves', 'Verdict'].forEach((t, i) => { const c = mk('th', i === 0 || i === 1 || i === 6 ? 'l' : ''); c.textContent = t; hr.appendChild(c); });
+    th.appendChild(hr); tb.appendChild(th); const body = mk('tbody');
+    const fired = {}; (x && x.recent || []).forEach((q) => { fired[q.signal] = q.date; });
+    Object.entries(d.signals).sort((a, b) => (fired[b[0]] ? 1 : 0) - (fired[a[0]] ? 1 : 0)).forEach(([k, s]) => {
+      const r = mk('tr', fired[k] ? 'sel' : ''), cell = (v, cls) => { const c = mk('td', cls || ''); c.textContent = v; r.appendChild(c); }, a = s['21'] || {}, b = s['63'] || {};
+      cell(s.name, 'l'); cell(fired[k] ? 'Fired ' + sdate(fired[k]) : '—', 'l'); cell(s.expect === 'up' ? 'Rise' : 'Fall');
+      cell(`${tpct(a.excess_pct)} (t ${a.t_stat ?? '—'})`); cell(tpct(b.excess_pct));
+      cell(a.first_half_pct == null ? '—' : `${tpct(a.first_half_pct)} / ${tpct(a.second_half_pct)}`); cell(tverdict(s), 'l'); body.appendChild(r); });
+    tb.appendChild(body);
+  });
+  dash.draw('oltechfired', (el) => {
+    const d = TC(), x = TCR(); el.replaceChildren(); if (!d || !x) return; const rec = x.recent || [];
+    const b = mk('b'); b.textContent = 'Signals in the last 2 weeks: ';
+    if (!rec.length) { el.append(b, document.createTextNode('none of the 14.')); return; }
+    const seen = new Set(), items = rec.slice().reverse().filter((q) => !seen.has(q.signal) && seen.add(q.signal)).map((q) => { const s = d.signals[q.signal], a = s['21'] || {};
+      return `${lc1(s.name)} (${sdate(q.date)}): ${s.works ? 'works in testing' : s.reversed ? 'went the opposite way in testing' : 'no edge in testing'}, ${tpct(a.excess_pct)} vs the average stock next month`; });
+    el.append(b, document.createTextNode(items.join('; ') + '.'));
+  });
+  dash.draw('oltechnote', (el) => {
+    const d = TC(); el.textContent = ''; if (!d) return; const S = Object.values(d.signals), w = S.filter((s) => s.works).length, rv = S.filter((s) => s.reversed);
+    el.textContent = `Tested on ${d.stocks} stocks and funds since 2017: return over the next month (and 3 months) minus the average stock over the same days, grouped by month. "Works" means ahead in the textbook direction in both 2017–2021 and 2022–2026 with t ≥ 2. ${w} of ${S.length} pass` +
+      (rv.length ? `; ${rv.map((s) => lc1(s.name)).join(', ')} went the opposite way in both halves (big-news days tend to keep drifting up for stocks still listed today, so part of that may be survivorship)` : '') + '. Readings are shown for context; none is counted as a reason to buy or sell unless it says Works.';
   });
 
   // Buy price vs time (scripts/build_buyzone.py): chance a buy order below today's close fills within each window.

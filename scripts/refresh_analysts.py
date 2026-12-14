@@ -35,7 +35,16 @@ def fetch(symbol: str) -> dict | None:
             n = buy + hold + sell
             if not mean or not lo or not hi or n == 0 or not (lo <= mean <= hi):
                 return None
-            return {"mean": round(float(mean), 2), "low": float(lo), "high": float(hi), "analysts": n, "buy_pct": round(100 * buy / n)}
+            hist = []
+            for h in data.get("historicalConsensus") or []:  # monthly Buy / Hold / Sell counts, about a year back
+                z = h.get("z") or {}
+                try:
+                    m, d_, y = (z.get("date") or "").split("/")
+                    hist.append({"date": f"{y}-{m}-{d_}", "buy": int(z.get("buy") or 0), "hold": int(z.get("hold") or 0), "sell": int(z.get("sell") or 0)})
+                except ValueError:
+                    continue
+            return {"mean": round(float(mean), 2), "low": float(lo), "high": float(hi), "analysts": n, "buy_pct": round(100 * buy / n),
+                    "buy": buy, "hold": hold, "sell": sell, "history": sorted(hist, key=lambda x: x["date"])}
         except Exception:
             time.sleep(2 * (attempt + 1))
     return None
