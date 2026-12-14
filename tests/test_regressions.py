@@ -212,6 +212,16 @@ class SecEvents(unittest.TestCase):
         r = SE.events(self.sub(["10-Q"], ["2026-11-20"], [""], ["2026-10-25"]), 1, dt.date(2027, 3, 20))
         self.assertIsNone(r["late"])
 
+    def test_late_notice_then_report_is_not_an_open_red_flag(self):
+        # Nvidia: NT 10-Q on Dec 4, the 10-Q itself on Dec 9
+        r = SE.events(self.sub(["10-Q", "NT 10-Q"], ["2026-12-09", "2026-12-04"], ["", ""], ["2026-10-25", ""]), 1, dt.date(2026, 12, 14))
+        self.assertEqual((r["red"], r["events"][0]["level"]), (0, "watch"))
+        self.assertIn("late", r["events"][0]["what"])
+
+    def test_listing_notice_is_watch_not_red(self):
+        r = SE.events(self.sub(["8-K"], ["2026-12-01"], ["3.01"], [""]), 1, dt.date(2026, 12, 13))
+        self.assertEqual((r["red"], r["watch"]), (0, 1))
+
     def test_restatement_is_red(self):
         r = SE.events(self.sub(["8-K"], ["2026-12-01"], ["4.02"], [""]), 1, dt.date(2026, 12, 13))
         self.assertEqual(r["red"], 1)

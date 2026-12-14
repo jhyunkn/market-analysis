@@ -7,8 +7,9 @@ SEC_CONTACT (see sec_facts.py); without it the step skips and the last file stay
 dates and links are used, never the filing text, so nothing is copied.
 
 Flags (fixed list; these are events, not a tested signal):
-  red     4.02 earlier financials can no longer be relied on (restatement), NT 10-Q / NT 10-K (late filing notice),
-          4.01 auditor change, 3.01 delisting notice, 1.03 bankruptcy, a 10-Q or 10-K past its usual deadline
+  red     4.02 earlier financials can no longer be relied on (restatement), NT 10-Q / NT 10-K (late filing notice) not
+          yet followed by the report, 4.01 auditor change, 1.03 bankruptcy, a 10-Q or 10-K past its usual deadline
+          (3.01 is only 'watch': it covers both listing-rule warnings and routine moves such as adding an exchange)
   watch   5.02 director or officer change, 2.05 restructuring costs, 2.06 impairment, share offerings (S-1, S-3,
           424B prospectuses), SC 13D / 13D-A (a holder of 5%+ who may push for change), 1.01 major agreement,
           2.01 acquisition or sale completed
@@ -31,7 +32,7 @@ ITEMS = {
     "1.01": ("watch", "signed a major agreement"), "1.02": ("watch", "ended a major agreement"), "1.03": ("red", "bankruptcy or receivership"),
     "2.01": ("watch", "completed an acquisition or sale"), "2.02": ("info", "reported results"), "2.03": ("info", "took on a debt obligation"),
     "2.05": ("watch", "announced restructuring or exit costs"), "2.06": ("watch", "took an impairment charge"),
-    "3.01": ("red", "got a delisting or listing-rule notice"), "3.02": ("watch", "sold unregistered shares"),
+    "3.01": ("watch", "filed a listing notice (a rule-breach warning or a routine listing move; see the filing)"), "3.02": ("watch", "sold unregistered shares"),
     "4.01": ("red", "changed auditor"), "4.02": ("red", "said earlier financial statements can no longer be relied on"),
     "5.01": ("red", "change in control"), "5.02": ("watch", "director or officer change"), "5.03": ("info", "changed bylaws or fiscal year"),
     "5.07": ("info", "held a shareholder vote"), "7.01": ("info", "made an announcement (Reg FD)"), "8.01": ("info", "other event"),
@@ -48,6 +49,16 @@ RANK = {"red": 0, "watch": 1, "info": 2}
 
 def link(cik: int, acc: str) -> str:
     return f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc.replace('-', '')}/"
+
+
+def settle(out: list[dict], last: dict) -> None:
+    """A late-filing notice followed by the report itself is a 'filed late' note, not an open red flag."""
+    for e in out:
+        if e.get("form") in ("NT 10-Q", "NT 10-K"):
+            rep = last.get(e["form"][3:])
+            if rep and rep["filed"] > e["date"]:
+                e["level"] = "watch"
+                e["what"] = f"filed its {'quarterly' if e['form'] == 'NT 10-Q' else 'annual'} report late ({rep['filed'][5:]}, after a late notice on {e['date'][5:]})"
 
 
 def events(sub: dict, cik: int, today: dt.date) -> dict:
@@ -93,6 +104,7 @@ def events(sub: dict, cik: int, today: dt.date) -> dict:
                     late = {"period_end": nxt_end.isoformat(), "last_filed": newest["filed"], "days_since_period": (today - nxt_end).days}
                     out.append({"date": today.isoformat(), "form": "10-Q" if not is_fy else "10-K", "level": "red",
                                 "what": f"no {'annual' if is_fy else 'quarterly'} report yet for the period ended about {nxt_end:%b %-d}, past the usual deadline", "link": None})
+    settle(out, last)
     out.sort(key=lambda e: e["date"], reverse=True)
     out.sort(key=lambda e: RANK[e["level"]])
     return {"events": out[:12], "last_10q": last.get("10-Q"), "last_10k": last.get("10-K"), "late": late,
