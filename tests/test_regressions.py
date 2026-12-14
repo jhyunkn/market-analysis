@@ -119,12 +119,14 @@ class BuyZone(unittest.TestCase):
 
     def sample(self):
         lv = lambda pct, p: {"pct": pct, "price": 100 * (1 - pct / 100), "p": dict(zip(("5", "10", "21", "42", "63", "126"), p)),
-                             "windows": {"a": p[1], "b": p[2] - p[1], "c": p[4] - p[2], "d": p[5] - p[4], "e": 1 - p[5]}}
+                             "windows": {"a": p[1], "b": p[2] - p[1], "c": p[4] - p[2], "d": p[5] - p[4], "e": 1 - p[5]},
+                             "range": {"21": [max(p[2] - .05, 0), min(p[2] + .05, 1)]}}
         row = {"close": 100.0, "vol_daily_pct": 2.0, "levels": [lv(3, [.4, .5, .6, .7, .75, .8]), lv(5, [.2, .3, .4, .5, .6, .7])],
                "odds_price": {"21": {"25": 90.0, "50": 95.0, "75": 98.0}}}
         cal = [{"predicted": 50.0, "actual": 49.0, "n": 100}]
         return {"rows": {f"S{i}": json.loads(json.dumps(row)) for i in range(200)},
-                "track_record": {"21": {"calibration": cal, "brier_model": 0.15, "brier_own_history": 0.16}}}
+                "track_record": {"21": {"calibration": cal, "brier_model": 0.15, "brier_own_history": 0.16,
+                                        "by_band": [{"from": 40, "to": 60, "low": -5.0, "high": 5.0, "typical": 4.0}]}}}
 
     def test_good_file_passes(self):
         V.check_buyzone(self.sample())
@@ -140,6 +142,16 @@ class BuyZone(unittest.TestCase):
         d["rows"]["S0"]["levels"][1]["p"] = d["rows"]["S0"]["levels"][0]["p"] | {"126": 0.9}
         with self.assertRaises(AssertionError):
             V.check_buyzone(d)
+
+    def test_broken_confidence_range_fails(self):
+        d = self.sample()
+        d["rows"]["S0"]["levels"][0]["range"]["21"] = [0.7, 0.5]
+        with self.assertRaises(AssertionError):
+            V.check_buyzone(d)
+
+    def test_band_lookup_keeps_odds_inside_0_1(self):
+        track = {"21": {"by_band": [{"from": 80, "to": 100, "low": -3.0, "high": 6.0}]}}
+        self.assertEqual(BZ.band_range(track, 21, 0.97), [0.94, 1.0])
 
     def test_miscalibrated_model_fails(self):
         d = self.sample()

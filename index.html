@@ -766,7 +766,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         <h3 class="subh">Buy price vs time: how likely a lower price is, and when</h3>
         <p class="mline" data-draw="olbuyread" data-source="buyzone outlook_summary">—</p>
         <div class="tablewrap"><table class="sttable" data-draw="olbuy" data-source="buyzone outlook_summary" aria-label="Chance a buy order below today's price fills, by time"></table></div>
-        <p class="sub" data-draw="olbuynote" data-source="buyzone"></p>
+        <p class="sub" data-draw="olbuynote" data-source="buyzone news outlook_summary"></p>
         <details class="info"><summary>How these odds are made and checked</summary><p data-draw="olbuymethod" data-source="buyzone outlook_summary"></p></details>
       </div>
       <div class="legend">
@@ -2241,13 +2241,19 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     el.append(b, document.createTextNode(`a 50% chance it trades at or below ${fmtp(o['21']['50'])} at some point within 1 month, ${fmtp(o['63']['50'])} within 3 months, ${fmtp(o['126']['50'])} within 6 months. ` +
       `A 1 in 4 chance it dips as low as ${fmtp(o['21']['25'])}, ${fmtp(o['63']['25'])}, ${fmtp(o['126']['25'])}. From ${fmtp(x.close)} on ${d3.utcFormat('%b %-d')(new Date(x.asof + 'T00:00:00Z'))}; it moves about ${x.vol_daily_pct}% on a typical day lately.` +
       (x.crypto ? ' Trades every day, so windows are calendar time.' : '')));
+    const bz = BZ(), t3 = bz && bz.track_record['63'], mid = t3 && t3.by_band.find((q) => q.from === 40);
+    if (mid) { const c = mk('span', 'sub'); c.style.display = 'block';
+      c.textContent = `How sure: odds are right on average over 2020–2026, but a single year can differ. For a "50%" at 3 months, the real chance ran from ${Math.round(50 + mid.low)}% to ${Math.round(50 + mid.high)}% in 5 of 7 years, and ${mid.worst > 0 ? '+' : ''}${Math.round(mid.worst)} points off in ${mid.worst_year}. The small range under each number below shows that spread.` +
+        (() => { const k = bz.track_record['63'].by_kind[x.kind]; return k && Math.abs(k.gap) >= 2 ? ` For ${x.kind === 'Leveraged ETFs' ? 'leveraged funds' : x.kind === 'Crypto' ? 'crypto' : 'stocks that move ' + x.kind.replace('moves ', '').replace('-', '–')}, fills ran ${Math.abs(k.gap).toFixed(0)} points ${k.gap > 0 ? 'more' : 'less'} often than shown at 3 months.` : ''; })(); el.appendChild(c); }
   });
   dash.draw('olbuy', (tb) => {
     const x = BZR(); tb.replaceChildren(); if (!x || x.pinned) return; const th = mk('thead'), hr = mk('tr');
     ['Buy order at', ...BZH.map((h) => (h[0] === '5' ? 'Fills in ' : '') + h[1]), 'Likeliest window', 'Half of fills come by'].forEach((t, i) => { const c = mk('th', i === 0 || i > BZH.length ? 'l' : ''); c.textContent = t; hr.appendChild(c); });
     th.appendChild(hr); tb.appendChild(th); const body = mk('tbody');
     x.levels.forEach((l) => { const r = mk('tr'), cell = (v, cls) => { const d = mk('td', cls || ''); d.textContent = v; r.appendChild(d); };
-      cell(`−${l.pct}% · ${fmtp(l.price)}`, 'l'); BZH.forEach((h) => cell(bzp(l.p[h[0]])));
+      cell(`−${l.pct}% · ${fmtp(l.price)}`, 'l');
+      BZH.forEach((h) => { const d = mk('td'), g = l.range && l.range[h[0]], m = mk('span', 'm'); d.textContent = bzp(l.p[h[0]]);
+        if (g) { m.textContent = Math.round(g[0] * 100) + '–' + Math.round(g[1] * 100) + '%'; d.title = `In 5 of 7 test years the real chance was between ${m.textContent}`; d.appendChild(m); } r.appendChild(d); });
       cell(`${l.most_likely === 'not within 6 months' ? 'No fill in 6 months' : l.most_likely[0].toUpperCase() + l.most_likely.slice(1)} (${bzp(l.windows[l.most_likely])})`, 'l');
       cell(l.p['126'] < 0.05 ? '—' : `${l.half_by_days} ${x.crypto ? 'trading-day equivalents' : 'trading days'}`, 'l'); body.appendChild(r); });
     tb.appendChild(body);
@@ -2255,15 +2261,20 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('olbuynote', (el) => {
     const b = BZ(), x = BZR(); el.textContent = ''; if (!b || !x || x.pinned) return; const w = b.waiting['5_63'];
     const won = Object.entries(w.by_year).filter(([, v]) => v > 0).map(([y]) => y);
-    el.textContent = `Waiting has a cost. Across these stocks since ${b.method.since.slice(0, 4)}, an order 5% below that did not fill within 3 months meant buying at the end instead: on average that did ${Math.abs(w.avg_edge_pct)}% ${w.avg_edge_pct < 0 ? 'worse' : 'better'} than buying at once, and waiting came out ahead in ${w.years_waiting_won} of ${w.years} years${won.length ? ' (' + won.join(', ') + ')' : ''}. A fill means the day's low reached the price. Past odds, not advice.`;
+    const n = NEWS(x && cur() ? cur().symbol : ''), e = n && n.earnings && n.earnings.date ? Math.round((new Date(n.earnings.date + 'T00:00:00Z') - Date.now()) / 864e5) : null;
+    const earn = e != null && e >= 0 && e <= 45 ? `Earnings in ${e} days: a report day can gap well past a normal move, and these odds average over all days, so this date is not built in. ` : '';
+    el.textContent = earn + `Waiting has a cost. Across these stocks since ${b.method.since.slice(0, 4)}, an order 5% below that did not fill within 3 months meant buying at the end instead: on average that did ${Math.abs(w.avg_edge_pct)}% ${w.avg_edge_pct < 0 ? 'worse' : 'better'} than buying at once, and waiting came out ahead in ${w.years_waiting_won} of ${w.years} years${won.length ? ' (' + won.join(', ') + ')' : ''}. A fill means the day's low reached the price. Past odds, not advice.`;
   });
+  const kindLine = (t, k) => { const g = (h) => t[h] && t[h].by_kind && t[h].by_kind[k]; if (!g('21')) return '';
+    const f = (h) => (g(h).gap > 0 ? '+' : '') + g(h).gap.toFixed(1);
+    return `For ${k === 'Leveraged ETFs' ? 'leveraged funds' : k === 'Crypto' ? 'crypto' : 'stocks that move ' + k.replace('moves ', '').replace('-', '–')}, like this one, fills ran ${f('21')} points versus the odds at 1 month, ${f('63')} at 3 months and ${f('126')} at 6 months over 2020–2026 (+ means more fills than shown).`; };
   dash.draw('olbuymethod', (el) => {
     const b = BZ(), x = BZR(); el.textContent = ''; if (!b) return; const m = b.method, t = b.track_record;
     const gap = (k) => { const c = t[k].calibration, n = d3.sum(c, (q) => q.n); return d3.sum(c, (q) => Math.abs(q.predicted - q.actual) * q.n) / n; };
     const c25 = t['21'].calibration.find((q) => q.predicted >= 20 && q.predicted < 30);
-    el.textContent = `Built from ${d3.format(',')(m.stock_days)} stock-days (${m.stocks} stocks since ${m.since.slice(0, 4)}): how far each fell below its close within each window, measured in units of its own day-to-day swings (${Math.round(m.vol_weight_last_month * 100)}% weight on the last month, the rest on the last year${x ? '; this one: ' + x.vol_daily_pct + '% a day' : ''}). ` +
+    el.textContent = `Built from ${d3.format(',')(m.stock_days)} stock-days (${m.stocks} stocks since ${m.since.slice(0, 4)}): how far each fell below its close within each window, measured in units of its own day-to-day swings, slightly damped for very jumpy stocks (${Math.round(m.vol_weight_last_month * 100)}% weight on the last month, the rest on the last year${x ? '; this one: ' + x.vol_daily_pct + '% a day' : ''}). ` +
       `Checked one year at a time on ${t['21'].years[0]}–${t['21'].years[1]}, each year using only earlier data: ` + (c25 ? `when it said ${Math.round(c25.predicted)}%, fills happened ${Math.round(c25.actual)}% of the time (1 month). ` : '') +
-      `Average miss: ${gap('21').toFixed(1)} points at 1 month, ${gap('63').toFixed(1)} at 3 months, ${gap('126').toFixed(1)} at 6 months. That beat using each stock's own fill history. ` +
+      `Over all years together the miss is ${gap('21').toFixed(1)} points at 1 month, ${gap('63').toFixed(1)} at 3 months and ${gap('126').toFixed(1)} at 6 months, better than each stock's own fill history. Single years are the real uncertainty: typically ${d3.mean(t['21'].by_band, (q) => q.typical).toFixed(0)} points off at 1 month and ${d3.mean(t['126'].by_band, (q) => q.typical).toFixed(0)} at 6 months, worst in the ${t['126'].by_band.map((q) => q.worst_year).filter((v, i, a) => a.indexOf(v) === i).sort().join(' and ')} markets (crashes and fast rebounds). The range under each number is what happened in 5 of 7 years. Correcting the odds with earlier years' misses made them worse, so the ranges are shown instead of adjusting the numbers. ` + (x && x.kind ? kindLine(t, x.kind) + ' ' : '') + `Correcting by type of stock, or by each stock's own past misses, also made later years worse (a stock's miss one year does not predict the next), so nothing is adjusted. ` +
       `${m.tested_not_used.length} chart-pattern and macro signals were also tested as extra inputs (${m.tested_not_used.join(', ')}). None improved the odds consistently on unseen years, so none are used: macro shocks mostly reach a stock through how much it swings, which the volatility already tracks. ` +
       `The list holds only today's stocks (none that were dropped), which slightly flatters buying at once.`;
   });

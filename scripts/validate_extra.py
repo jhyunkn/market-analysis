@@ -233,6 +233,9 @@ def check_buyzone(d: dict) -> None:
             if prev:
                 assert all(a <= b + 1e-9 for a, b in zip(p, prev)), f"{s}: a deeper order has better odds than a shallower one"
             prev = p
+        for lv in r["levels"]:
+            for h, (lo, hi) in lv["range"].items():
+                assert 0 <= lo <= hi <= 1, f"{s} -{lv['pct']}%: confidence range broken ({h} days)"
         for h, q in r["odds_price"].items():
             assert q["25"] <= q["50"] <= q["75"] <= r["close"] * 1.0001, f"{s}: even-odds prices out of order ({h} days)"
     for h, t in d["track_record"].items():
@@ -241,6 +244,7 @@ def check_buyzone(d: dict) -> None:
         gap = sum(abs(x["predicted"] - x["actual"]) * x["n"] for x in c) / n
         assert gap < 6, f"{h}-day odds miss by {gap:.1f} points on unseen years"
         assert t["brier_model"] <= t["brier_own_history"] * 1.02, f"{h}-day model no better than each stock's own history"
+        assert t["by_band"] and all(b["typical"] < 15 for b in t["by_band"]), f"{h}-day odds miss by 15+ points in a typical year"
 
 
 def check_states(d: dict) -> None:
