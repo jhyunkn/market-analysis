@@ -6336,7 +6336,7 @@
       "source": "nasdaq"
     },
     "DDOG": {
-      "mean": 277.92,
+      "mean": 276.79,
       "low": 171.0,
       "high": 335.0,
       "analysts": 33,
@@ -6711,9 +6711,9 @@
       "mean": 141.81,
       "low": 123.0,
       "high": 195.0,
-      "analysts": 21,
+      "analysts": 22,
       "buy_pct": 95,
-      "buy": 20,
+      "buy": 21,
       "hold": 1,
       "sell": 0,
       "history": [
@@ -7554,8 +7554,8 @@
       "source": "nasdaq"
     },
     "FAST": {
-      "mean": 52.57,
-      "low": 46.0,
+      "mean": 53.43,
+      "low": 47.0,
       "high": 59.0,
       "analysts": 11,
       "buy_pct": 27,
@@ -8703,8 +8703,8 @@
       "source": "nasdaq"
     },
     "GWW": {
-      "mean": 1486.89,
-      "low": 1355.0,
+      "mean": 1479.22,
+      "low": 1286.0,
       "high": 1645.0,
       "analysts": 12,
       "buy_pct": 25,
@@ -8791,7 +8791,7 @@
           "sell": 2
         }
       ],
-      "last_changed": "2026-11-04",
+      "last_changed": "2026-12-16",
       "as_of": "2026-12-16",
       "source": "nasdaq"
     },
@@ -8889,7 +8889,7 @@
       "source": "nasdaq"
     },
     "HCA": {
-      "mean": 472.08,
+      "mean": 473.5,
       "low": 401.0,
       "high": 570.0,
       "analysts": 16,
@@ -10098,7 +10098,7 @@
       "source": "nasdaq"
     },
     "JNJ": {
-      "mean": 297.17,
+      "mean": 296.91,
       "low": 260.0,
       "high": 320.0,
       "analysts": 15,
@@ -10191,7 +10191,7 @@
       "source": "nasdaq"
     },
     "JPM": {
-      "mean": 374.38,
+      "mean": 372.06,
       "low": 312.0,
       "high": 425.0,
       "analysts": 17,
@@ -10279,7 +10279,7 @@
           "sell": 0
         }
       ],
-      "last_changed": null,
+      "last_changed": "2026-12-16",
       "as_of": "2026-12-16",
       "source": "nasdaq"
     },
@@ -11124,10 +11124,10 @@
       "mean": 428.29,
       "low": 376.0,
       "high": 479.0,
-      "analysts": 18,
-      "buy_pct": 39,
+      "analysts": 19,
+      "buy_pct": 37,
       "buy": 7,
-      "hold": 11,
+      "hold": 12,
       "sell": 0,
       "history": [
         {
@@ -11217,9 +11217,9 @@
       "mean": 298.91,
       "low": 230.0,
       "high": 360.0,
-      "analysts": 23,
-      "buy_pct": 52,
-      "buy": 12,
+      "analysts": 24,
+      "buy_pct": 54,
+      "buy": 13,
       "hold": 10,
       "sell": 1,
       "history": [
@@ -11400,7 +11400,7 @@
       "source": "nasdaq"
     },
     "MDB": {
-      "mean": 423.0,
+      "mean": 420.86,
       "low": 335.0,
       "high": 525.0,
       "analysts": 29,
@@ -11488,7 +11488,7 @@
           "sell": 0
         }
       ],
-      "last_changed": "2026-12-07",
+      "last_changed": "2026-12-16",
       "as_of": "2026-12-16",
       "source": "nasdaq"
     },
@@ -12423,7 +12423,7 @@
       "source": "nasdaq"
     },
     "MSFT": {
-      "mean": 632.89,
+      "mean": 632.97,
       "low": 440.0,
       "high": 750.0,
       "analysts": 39,
@@ -14004,13 +14004,13 @@
       "source": "nasdaq"
     },
     "PFE": {
-      "mean": 29.95,
+      "mean": 29.85,
       "low": 24.0,
       "high": 37.0,
-      "analysts": 20,
-      "buy_pct": 35,
+      "analysts": 21,
+      "buy_pct": 33,
       "buy": 7,
-      "hold": 12,
+      "hold": 13,
       "sell": 1,
       "history": [
         {
@@ -14469,7 +14469,7 @@
       "source": "nasdaq"
     },
     "PLTR": {
-      "mean": 229.09,
+      "mean": 228.43,
       "low": 80.0,
       "high": 274.0,
       "analysts": 26,
@@ -15492,7 +15492,7 @@
       "source": "nasdaq"
     },
     "SHOP": {
-      "mean": 180.17,
+      "mean": 180.81,
       "low": 145.0,
       "high": 220.0,
       "analysts": 34,
@@ -17631,12 +17631,12 @@
       "source": "nasdaq"
     },
     "UNH": {
-      "mean": 477.28,
+      "mean": 478.79,
       "low": 385.0,
       "high": 531.0,
-      "analysts": 19,
-      "buy_pct": 84,
-      "buy": 16,
+      "analysts": 20,
+      "buy_pct": 85,
+      "buy": 17,
       "hold": 3,
       "sell": 0,
       "history": [
@@ -18654,7 +18654,7 @@
       "source": "nasdaq"
     },
     "WFC": {
-      "mean": 96.67,
+      "mean": 96.72,
       "low": 79.0,
       "high": 108.0,
       "analysts": 19,
