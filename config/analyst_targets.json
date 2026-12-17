@@ -654,7 +654,7 @@
       "source": "nasdaq"
     },
     "ACN": {
-      "mean": 247.19,
+      "mean": 247.95,
       "low": 175.0,
       "high": 300.0,
       "analysts": 23,
@@ -2421,7 +2421,7 @@
       "source": "nasdaq"
     },
     "AXP": {
-      "mean": 365.63,
+      "mean": 363.53,
       "low": 300.0,
       "high": 425.0,
       "analysts": 18,
@@ -2509,7 +2509,7 @@
           "sell": 0
         }
       ],
-      "last_changed": null,
+      "last_changed": "2026-12-16",
       "as_of": "2026-12-16",
       "source": "nasdaq"
     },
