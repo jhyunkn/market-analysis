@@ -72,6 +72,12 @@ INSTANT = {"cash": ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalent
            "st_borrow": ["ShortTermBorrowings", "CommercialPaper"], "equity": ["StockholdersEquity"]}
 
 
+
+def billions(v: float) -> float:
+    """Dollars to billions at 4 places. At 1 place a $20M company (AIFC, Dec 2026) saved as 0.0, implied zero shares and
+    failed validation, which froze the whole business-figures file from Dec 11 to Dec 17."""
+    return round(v / 1e9, 4)
+
 def _d(s: str) -> dt.date:
     return dt.date.fromisoformat(s)
 
@@ -306,7 +312,7 @@ def one(s: str, grp: str, u: dict, cik: dict):
         r_prev = ttm(Q["revenue"], pe[0], 0)
     op_now, ni_now, cfo_now, cap_now = (ttm(Q[k], e_last, 0) for k in ("op_income", "net_income", "cfo", "capex"))
     summary = {"group": grp, "name": u.get("name"), "quarter": e_last.isoformat(), "price_at": last["m"].isoformat(), "price": round(last["price"], 2),
-               "mcap_b": round(last["mcap"] / 1e9, 1), "ev_b": round(last["ev"] / 1e9, 1),
+               "mcap_b": billions(last["mcap"]), "ev_b": billions(last["ev"]),
                "rev_ttm_b": round(r_now / 1e9, 2) if r_now else None,
                "rev_growth_pct": round((r_now / r_prev - 1) * 100, 1) if r_now and r_prev and r_prev > 0 else None,
                "op_margin_pct": round(op_now / r_now * 100, 1) if op_now is not None and r_now else None,

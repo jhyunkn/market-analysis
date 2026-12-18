@@ -23,6 +23,10 @@ const body = await page.locator('body').innerText();
 for (const bad of ['undefined', 'NaN', '[object Object]', 'Infinity']) if (body.includes(bad)) problems.push(`page text contains "${bad}"`);
 const raw = body.match(/\d\.\d{6,}/); if (raw) problems.push(`unrounded number on the page: ${raw[0]}`);
 const negZero = body.match(/[−-]0(\.0+)?%/); if (negZero) problems.push(`"${negZero[0]}" on the page (should read 0%)`);
+{ // Contribution card math: never sells, spends exactly the contribution, fills the biggest dollar gap first.
+  const al = await page.evaluate(() => window.__mmAllocate && [window.__mmAllocate([{ t: 60, b: 52000 }, { t: 40, b: 30000 }], 1000), window.__mmAllocate([{ t: 50, b: 0 }, { t: 50, b: 0 }], 1001), window.__mmAllocate([{ t: 90, b: 100 }, { t: 10, b: 900 }], 100)]);
+  if (!al) problems.push('contribution card missing (__mmAllocate)');
+  else if (JSON.stringify(al.map((x) => x.give)) !== '[[0,1000],[501,500],[100,0]]') problems.push('contribution card math wrong: ' + JSON.stringify(al.map((x) => x.give))); }
 const failedParts = await page.locator('.drawfail').count(); if (failedParts) problems.push(`${failedParts} part(s) of the page could not be drawn (see console errors)`);
 if (/failed to load/i.test(await text('[data-draw=freshness]'))) problems.push('freshness line says data failed to load');
 for (const d of ['rtread', 'desksum', 'livestrip', 'stread', 'stbeat', 'valread', 'cyread']) {

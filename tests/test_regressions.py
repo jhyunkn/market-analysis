@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_buyzone as BZ  # noqa: E402
+import build_fundamentals as BF  # noqa: E402
 import build_data as B  # noqa: E402
 import build_street as SB  # noqa: E402
 import build_sec_events as SE  # noqa: E402
@@ -225,6 +226,37 @@ class SecEvents(unittest.TestCase):
     def test_restatement_is_red(self):
         r = SE.events(self.sub(["8-K"], ["2026-12-01"], ["4.02"], [""]), 1, dt.date(2026, 12, 13))
         self.assertEqual(r["red"], 1)
+
+
+class TinyCompanyValue(unittest.TestCase):
+    """Dec 11-17 2026: AIFC (about $20M) saved as mcap_b 0.0, implied 0 shares and froze the business-figures file."""
+
+    def test_small_company_keeps_a_market_value(self):
+        mc = BF.billions(2.04e7)
+        self.assertGreater(mc, 0)
+        shares = mc * 1e9 / 1.75
+        self.assertTrue(2e5 < shares < 3e10)
+
+    def test_validator_accepts_it(self):
+        st = {s: {"mcap_b": 3000.0, "price": 200.0} for s in ("AAPL", "MSFT")}
+        st.update({f"X{i}": {"mcap_b": 50.0, "price": 50.0} for i in range(150)})
+        st["AIFC"] = {"mcap_b": BF.billions(2.04e7), "price": 1.75}
+        V.check_fund({"rows": [{"stocks": st, "test": {"passed": False, "months": 120}}]})
+        st["AIFC"]["mcap_b"] = round(2.04e7 / 1e9, 1)  # the old rounding must still be caught
+        with self.assertRaises(AssertionError):
+            V.check_fund({"rows": [{"stocks": st, "test": {"passed": False, "months": 120}}]})
+
+
+class ExtraBuyNeedsBothHalves(unittest.TestCase):
+    """The extra-buy card says yes only on beats_monthly; a rule that lost one half (dip10: -25.7% in 2013-26) must not get it."""
+
+    def test_flag_without_both_halves_fails(self):
+        d = json.loads((ROOT / "data" / "tqqq_entry.json").read_text())
+        V.check_entry(d)
+        d["rows"][0]["rules"]["dip10"]["beats_monthly"] = True
+        d["rows"][0]["rules"]["dip10"]["half2"]["vs_monthly_pct"] = -25.7
+        with self.assertRaises(AssertionError):
+            V.check_entry(d)
 
 
 if __name__ == "__main__":

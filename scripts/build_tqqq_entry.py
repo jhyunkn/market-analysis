@@ -40,6 +40,7 @@ from backtest_rsi import rsi  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "tqqq_entry.json"
 COST = bs.COST
+LIVE_SINCE = "2026-11-29"  # the dip rules were written and first published on this date; the live record starts here
 BUCKETS = [("Under 5% off its high", 0.0, 0.05), ("5–10% off", 0.05, 0.10), ("10–20% off", 0.10, 0.20), ("20–30% off", 0.20, 0.30), ("30% or more off", 0.30, 9.0)]
 RULES = {"monthly": "Buy every month", "dip10": "Wait for QQQ 10% off its high", "dip20": "Wait for QQQ 20% off its high",
          "dip30": "Wait for QQQ 30% off its high", "rsi30": "Wait for TQQQ's RSI under 30", "trend": "Buy only above the 200-day average",
@@ -224,7 +225,8 @@ def main() -> int:
         res[k]["beats_monthly"] = bool(k != "hindsight" and x and all(res[k][w]["vs_monthly_pct"] > 0 for w in ("real", "half1", "half2"))
                                        and res[k]["rolling5"]["ahead_pct"] >= 60)
     rules = {k: {"name": RULES[k], **res[k]} for k in RULES}
-    payload = {"rows": [{"now": now, "buckets": buckets, "rules": rules, "launch": launch.isoformat(), "start": ds[0].isoformat(), "mid": mid.isoformat()}],
+    payload = {"rows": [{"now": now, "buckets": buckets, "rules": rules, "launch": launch.isoformat(), "start": ds[0].isoformat(), "mid": mid.isoformat(),
+                         "live_since": LIVE_SINCE}],
                "meta": {"generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
                         "generator": "scripts/build_tqqq_entry.py",
                         "rule": "ahead of monthly buying in the real fund's life, in both halves of the rebuilt record and in at least 60% of rolling 5-year windows",

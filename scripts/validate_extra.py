@@ -180,6 +180,11 @@ def check_entry(d: dict) -> None:
     assert abs(n["tqqq_high_price"] * (1 + n["tqqq_off_high_pct"] / 100) - n["tqqq_price"]) < 0.02 * n["tqqq_price"], "TQQQ fall from high inconsistent"
     assert len(r["buckets"]["real"]) == 5 and sum(b["is_now"] for b in r["buckets"]["real"]) == 1, "TQQQ buckets malformed"
     assert r["rules"]["hindsight"]["rolling5"]["median_vs_monthly_pct"] >= 0, "perfect hindsight trailed monthly buying: simulation broken"
+    # The extra-buy card says yes only on beats_monthly, so that flag must never be set without winning both halves.
+    for k, v in r["rules"].items():
+        if v.get("beats_monthly"):
+            assert v["half1"]["vs_monthly_pct"] > 0 and v["half2"]["vs_monthly_pct"] > 0, f"dip rule {k} marked as beating monthly buying without winning both halves"
+    assert r.get("live_since", "2026-11-29") <= r["now"]["asof"], "dip rules' live date is after the data date"
 
 
 def check_fund(d: dict) -> None:
