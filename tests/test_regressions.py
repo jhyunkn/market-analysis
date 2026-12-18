@@ -247,6 +247,15 @@ class TinyCompanyValue(unittest.TestCase):
             V.check_fund({"rows": [{"stocks": st, "test": {"passed": False, "months": 120}}]})
 
 
+class OneBadShareCount(unittest.TestCase):
+    """Dec 18 2026: LOAR's SEC share count was ~1000x too big; the builder must drop that stock, not ship it."""
+
+    def test_flags_loar_like_count(self):
+        self.assertIsNotNone(BF.implausible_shares({"mcap_b": 7_700_000.0, "price": 80.4}))
+        self.assertIsNone(BF.implausible_shares({"mcap_b": 7.7, "price": 80.4}))
+        self.assertIsNone(BF.implausible_shares({"mcap_b": BF.billions(2.04e7), "price": 1.75}))
+
+
 class ExtraBuyNeedsBothHalves(unittest.TestCase):
     """The extra-buy card says yes only on beats_monthly; a rule that lost one half (dip10: -25.7% in 2013-26) must not get it."""
 

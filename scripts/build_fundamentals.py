@@ -73,6 +73,14 @@ INSTANT = {"cash": ["CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalent
 
 
 
+def implausible_shares(summary: dict) -> str | None:
+    """The same bound validate_extra.check_fund enforces; returns why a stock's share count is impossible, else None."""
+    if not summary.get("price"):
+        return None
+    shares = summary["mcap_b"] * 1e9 / summary["price"]
+    return None if 2e5 < shares < 3e10 else f"implies {shares:,.0f} shares"
+
+
 def billions(v: float) -> float:
     """Dollars to billions at 4 places. At 1 place a $20M company (AIFC, Dec 2026) saved as 0.0, implied zero shares and
     failed validation, which froze the whole business-figures file from Dec 11 to Dec 17."""
@@ -350,7 +358,7 @@ def main() -> int:
         print("fundamentals: SEC ticker list unavailable; skipping")
         return 0
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    index, monthly_val, monthly_ret, banks = {}, {}, {}, {}
+    index, monthly_val, monthly_ret, banks, dropped = {}, {}, {}, {}, {}
     for u in uni:
         s, grp = u["symbol"], u["group"]
         if s not in cik:
@@ -361,6 +369,11 @@ def main() -> int:
             print(f"fundamentals: {s} failed: {type(ex).__name__}: {ex}")
             continue
         if built:
+            bad = implausible_shares(built[0])
+            if bad:  # one broken SEC share count must not freeze every other stock's figures (LOAR, Dec 2026)
+                print(f"fundamentals: {s} dropped: {bad}")
+                dropped[s] = bad
+                continue
             index[s], monthly_val[s], monthly_ret[s] = built
             banks[s] = built[0]["bank"]
 
@@ -420,7 +433,7 @@ def main() -> int:
             p.unlink()
     payload = {"rows": [{"stocks": index, "test": test, "split": SPLIT.isoformat(), "start": START_TEST.isoformat()}],
                "meta": {"generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
-                        "generator": "scripts/build_fundamentals.py", "method": __doc__.split("\n", 2)[2].strip()}}
+                        "generator": "scripts/build_fundamentals.py", "dropped": dropped, "method": __doc__.split("\n", 2)[2].strip()}}
     tmp = INDEX.with_suffix(".tmp")
     tmp.write_text(json.dumps(payload, separators=(",", ":"), allow_nan=False))
     tmp.replace(INDEX)
