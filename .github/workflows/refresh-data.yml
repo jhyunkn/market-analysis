@@ -2,7 +2,7 @@ name: Refresh market analysis data
 
 on:
   schedule:
-    - cron: "17 */2 * * *"
+    - cron: "17 * * * *"   # hourly; each run refreshes what it can and keeps the last good copy of the rest
   push:
     branches: [main]
     paths: ["triggers/refresh"]   # written by the scheduled Claude routine; GitHub's own cron is unreliable
@@ -37,6 +37,12 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Restore the last good copy of FRED series (used when FRED is unreachable)
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/fred
+          key: fred-${{ github.run_id }}
+          restore-keys: fred-
       - name: Refresh analyst consensus (Nasdaq)
         continue-on-error: true
         timeout-minutes: 12
@@ -167,7 +173,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/build_status.json data/states_log.json data/shortterm_backtest.json data/candidates_backtest.json data/tqqq_lab.json data/tqqq_entry.json data/rsi_backtest.json data/buyzone.json data/technicals.json data/street.json data/sec_events.json data/deepdive.json data/fund data/history 2>/dev/null || true
-          git add config/analyst_targets.json data/outlook_summary.json data/outlook_cone.json data/outlook_history.json data/news.json data/market.json data/drivers.json data/macro_regime.json data/market_history.json data/flows.json data/cross_asset.json data/live.json data/breadth.json config/sp500.json data/narrative.json data/forward.json data/forecast_log.json data/strategies.json data/valuation.json data/cycles.json data/decisions.ics data/ratings.json data/ratings_log.json data/ratings_backtest.json
+          git add config/analyst_targets.json data/outlook_summary.json data/outlook_cone.json data/outlook_history.json data/news.json data/market.json data/drivers.json data/macro_regime.json data/market_history.json data/flows.json data/cross_asset.json data/live.json data/breadth.json config/sp500.json data/narrative.json data/forward.json data/forecast_log.json data/strategies.json data/valuation.json data/cycles.json data/decisions.ics data/ratings.json data/ratings_log.json data/ratings_backtest.json data/rates_status.json
           if git diff --cached --quiet; then
             echo "No market data changes to commit."
           else
@@ -177,6 +183,12 @@ jobs:
               sleep 5
             done
           fi
+      - name: Keep the FRED copies for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/fred
+          key: fred-${{ github.run_id }}
       - name: Report stale news, drivers and macro
         if: steps.drivers.outcome == 'failure'
         run: |

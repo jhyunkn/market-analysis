@@ -191,6 +191,9 @@ def main() -> int:
     now.update({"zones": zones, "zone": zone})
     now.update({"tqqq_price": round(px, 2), "tqqq_high_price": round(tq[hi_d] / k, 2), "tqqq_high_date": hi_d.isoformat(),
                 "tqqq_52w_low_price": round(min(tl[i - 251:]) / k, 2), "qqq_price": round(qqq[t], 2), "qqq_52w_high": round(q52, 2), "levels": levels})
+    # the T-bill rate that waiting cash earns, frozen into each logged decision on the page (FRED TB3MS or Treasury's own rate)
+    tb_month = max(tb)
+    now.update({"tbill_pct": tb[tb_month], "tbill_month": tb_month})
 
     # 3) saving for a dip vs monthly buying
     mid = ds[len(ds) // 2]

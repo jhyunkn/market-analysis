@@ -78,15 +78,8 @@ OLD_DIV_YIELD = 0.035  # flat dividend yield added to the 1951-1992 index, a lit
 
 
 def fred(series: str) -> dict[str, float]:
-    req = urllib.request.Request(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}", headers={"User-Agent": "curl/8.7.1"})
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(req, timeout=40) as r:
-                rows = r.read().decode().splitlines()[1:]
-            return {d[:7]: float(v) for d, _, v in (x.partition(",") for x in rows) if v not in (".", "")}
-        except Exception:  # noqa: BLE001
-            time.sleep(2 * (attempt + 1))
-    return {}
+    import fred_store
+    return {d[:7]: v for d, v in sorted(fred_store.get(series).items())}
 
 
 def daily(sym: str) -> dict[dt.date, float]:

@@ -16,9 +16,12 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+RETRY_IF_FASTER_THAN_S = 180
+RETRY_WAIT_S = 20
 STATUS = Path(os.environ.get("BUILD_STATUS_FILE", ROOT / "data" / "build_status.json"))
 
 
@@ -68,7 +71,14 @@ def main(argv: list[str]) -> int:
             i += 1
     started = dt.datetime.now().timestamp() - 1
     try:
+        t0 = time.time()
         code = subprocess.call(cmd)
+        # One retry for a quick failure (a dropped connection or a source that answered late); a slow failure is not
+        # retried, so the step stays inside its workflow time limit.
+        if code != 0 and time.time() - t0 < RETRY_IF_FASTER_THAN_S:
+            print(f"{component}: failed (exit code {code}); retrying once in {RETRY_WAIT_S}s")
+            time.sleep(RETRY_WAIT_S)
+            code = subprocess.call(cmd)
     except OSError as exc:
         code, note = 127, f"could not start: {exc}"
         record(component, code, outs, started, note)

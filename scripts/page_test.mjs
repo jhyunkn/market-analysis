@@ -30,7 +30,7 @@ const negZero = body.match(/[−-]0(\.0+)?%/); if (negZero) problems.push(`"${ne
 const failedParts = await page.locator('.drawfail').count(); if (failedParts) problems.push(`${failedParts} part(s) of the page could not be drawn (see console errors)`);
 if (/failed to load/i.test(await text('[data-draw=freshness]'))) problems.push('freshness line says data failed to load');
 for (const d of ['rtread', 'desksum', 'livestrip', 'stread', 'stbeat', 'valread', 'cyread']) {
-  const t = await text(`[data-draw=${d}]`);
+  const t = d === 'desksum' ? ((await page.locator('[data-draw=desksum]').first().textContent().catch(() => '')) || '').trim() : await text(`[data-draw=${d}]`);
   if (!t || t === '—' || /^Loading/.test(t)) problems.push(`section "${d}" is empty`);
 }
 const items = await page.locator('[data-draw=rtlong] .rtitem, [data-draw=rtshort] .rtitem').count();
@@ -93,6 +93,59 @@ try {
 const phone = await load(390);
 const over = await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 if (over > 1) problems.push(`page is ${over}px wider than a 390px phone screen`);
+
+// Acceptance tests for Today in brief, on the real data files with only the dates and one rule flag changed:
+//  - missed-refresh day: the contribution is still sized, the extra-buy card refuses a verdict and names the stale input, nothing is logged
+//  - fresh-data day: a rule that won its backtest but has a thin live record says "Research only" (never a buy)
+//  - stale positions: the card asks for a refresh instead of sizing; and the scorecard arithmetic on a fixed example
+{
+  const base = url.replace(/[?#].*$/, '').replace(/\/?$/, '/');
+  const entry0 = await (await fetch(base + 'data/tqqq_entry.json?t=' + Date.now())).json(), asof = entry0.rows[0].now.asof;
+  const plus = (iso, n) => new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
+  const scenario = async (label, { today, expected, beats, posAsof }) => {
+    const pg = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    pg.on('pageerror', (e) => problems.push(`${label}: page error: ${e.message}`));
+    await pg.addInitScript(([t, p]) => { window.__mmToday = t; try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); sessionStorage.setItem('seeded', '1'); }
+      localStorage.setItem('ma-mymoney', JSON.stringify({ rows: [{ n: 'Stocks', t: 60, b: 5500, c: null }, { n: 'Bonds', t: 40, b: 4500, c: null }], amt: 1000, asof: p, day: 1 })); } catch (e) { /* */ } }, [today, posAsof]);
+    await pg.route('**/data/tqqq_entry.json*', async (route) => { const r = await route.fetch(), j = await r.json(), row = j.rows[0];
+      row.now.would_buy_today = ['dip10']; row.rules.dip10.beats_monthly = beats; row.now.tbill_month = today.slice(0, 7); row.now.tbill_pct = row.now.tbill_pct ?? 4.3; row.live_since = plus(today, -20);
+      await route.fulfill({ response: r, json: j }); });
+    await pg.route('**/data/health.json*', async (route) => { const r = await route.fetch(), j = await r.json(), h = j.rows[0];
+      h.expected_session = expected; h.datasets = { ...(h.datasets || {}), tqqq_lab: asof, tqqq_entry: asof }; await route.fulfill({ response: r, json: j }); });
+    await pg.goto(base + '?t=' + Date.now(), { waitUntil: 'networkidle', timeout: 60000 }); await pg.waitForTimeout(2500);
+    const tiles = await pg.locator('.brief .btile').allInnerTexts();
+    return { pg, tiles, call: await pg.evaluate(() => window.__mmCall && window.__mmCall()) };
+  };
+  { // missed refresh: the TQQQ prices are a session behind
+    const { pg, tiles, call } = await scenario('missed-refresh day', { today: plus(asof, 1), expected: plus(asof, 1), beats: true, posAsof: plus(asof, 1) });
+    const t = tiles.join('\n');
+    if (!/Where it goes:\s*\$1,000 → Stocks \$1,000/.test(t) || !/Stocks 59\.1%/.test(t)) problems.push('missed-refresh day: contribution not sized correctly: ' + (tiles[0] || '').replace(/\s+/g, ' ').slice(0, 160));
+    if (!/Can't assess/.test(tiles[1] || '') || !/TQQQ and QQQ prices/.test(tiles[1] || '')) problems.push('missed-refresh day: extra-buy card does not refuse and name the stale input: ' + (tiles[1] || '').replace(/\s+/g, ' ').slice(0, 160));
+    if (/Research only|Evidence/.test(tiles[1] || '')) problems.push('missed-refresh day: extra-buy card still gives a verdict');
+    await pg.evaluate(() => { document.getElementById('mymoney').open = true; const b = document.querySelector('.mmsave'); if (b) b.click(); });
+    const logged = await pg.evaluate(() => JSON.parse(localStorage.getItem('ma-decisions') || '[]').length), dis = await pg.evaluate(() => document.querySelector('.mmsave')?.disabled);
+    if (logged || !dis || !call || call.kind !== 'cant') problems.push(`missed-refresh day: a call could be logged (logged ${logged}, button disabled ${dis}, kind ${call && call.kind})`);
+    await pg.close();
+  }
+  { // fresh data, a rule that won its backtest, 20 days of live record
+    const { pg, tiles } = await scenario('fresh-data day', { today: asof, expected: asof, beats: true, posAsof: asof });
+    if (!/Research only/.test(tiles[1] || '') || /Evidence-backed|Can't assess/.test(tiles[1] || '')) problems.push('fresh-data day: thin live record does not say "Research only": ' + (tiles[1] || '').replace(/\s+/g, ' ').slice(0, 160));
+    await pg.evaluate(() => { document.getElementById('mymoney').open = true; document.querySelector('.mmsave').click(); });
+    const L = await pg.evaluate(() => JSON.parse(localStorage.getItem('ma-decisions') || '[]'));
+    if (L.length !== 1 || !L[0].terms || L[0].terms.amt !== 1000 || L[0].terms.end !== plus(asof, 90) || L[0].terms.fee !== 0.001) problems.push('fresh-data day: logged call is missing its frozen terms: ' + JSON.stringify(L).slice(0, 200));
+    const sc = await pg.evaluate(() => { const W = [['2026-01-09', 0, 52, 45, 50], ['2026-02-06', 0, 61, 58, 60], ['2026-04-03', 0, 71, 40, 70]].map((r) => [...r, 0, 0, 0]);
+      return window.__mmScore({ d: '2026-01-02', terms: { d: '2026-01-02', amt: 1000, px: 50, fee: 0.001, tbill: 4, regular: '2026-02-01', end: '2026-04-02' } }, { cols: ['date', 'open', 'high', 'low', 'close', 'volume', 'ma50', 'ma200'], weeks: W }); });
+    // extra buy: 1000*0.999/50*70 = 1398.60; plan: 1000*(1+0.04*30/365) = 1003.29 in T-bills, *0.999/60*70 = 1169.33; worst: 40 low after a 61 high = -34.4%
+    if (!sc || sc.state !== 'miss' || Math.abs(sc.diff - 229.27) > 0.05 || Math.abs(sc.worst + 0.3443) > 0.001) problems.push('scorecard arithmetic wrong: ' + JSON.stringify(sc));
+    await pg.close();
+  }
+  { // positions snapshot a month old
+    const { pg, tiles } = await scenario('stale positions', { today: asof, expected: asof, beats: false, posAsof: plus(asof, -30) });
+    if (!/Refresh positions before sizing/.test(tiles[0] || '')) problems.push('stale positions: the card sized the contribution anyway: ' + (tiles[0] || '').replace(/\s+/g, ' ').slice(0, 120));
+    if (!/No reason to deviate/.test(tiles[1] || '')) problems.push('a failed rule should give "No reason to deviate": ' + (tiles[1] || '').replace(/\s+/g, ' ').slice(0, 120));
+    await pg.close();
+  }
+}
 
 await browser.close();
 if (problems.length) { console.log(`page test: ${problems.length} problem(s)\n- ` + [...new Set(problems)].join('\n- ')); process.exit(1); }

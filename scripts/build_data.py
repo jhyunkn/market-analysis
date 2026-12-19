@@ -305,25 +305,9 @@ def load_ohlc(symbol: str) -> dict[dt.date, list[float]]:
 
 
 def fetch_fred(series: str) -> dict[dt.date, float]:
-    """Daily FRED series (no key needed). Cached like prices; empty on failure so the build still runs."""
-    CACHE.mkdir(parents=True, exist_ok=True)
-    cached = CACHE / f"fred_{series}.json"
-    if cached.exists() and time.time() - cached.stat().st_mtime < 12 * 3600:
-        return {dt.date.fromisoformat(k): v for k, v in json.loads(cached.read_text(encoding="utf-8")).items()}
-    request = urllib.request.Request(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}", headers={"User-Agent": "curl/8.7.1"})
-    try:
-        with urllib.request.urlopen(request, timeout=40) as response:
-            lines = response.read().decode().splitlines()[1:]
-    except (OSError, urllib.error.URLError) as exc:
-        print(f"FRED {series} unavailable: {exc}")
-        return {}
-    out = {}
-    for line in lines:
-        day, _, value = line.partition(",")
-        if value not in (".", ""):
-            out[dt.date.fromisoformat(day)] = float(value)
-    cached.write_text(json.dumps({k.isoformat(): v for k, v in out.items()}), encoding="utf-8")
-    return out
+    """Daily FRED series through scripts/fred_store.py (FRED, then Treasury's own files for rates, then the last good copy)."""
+    import fred_store
+    return {dt.date.fromisoformat(k): v for k, v in fred_store.get(series).items()}
 
 
 MACRO_META: dict = {}

@@ -449,6 +449,13 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 .pwr .mmline { margin: 6px 0; line-height: 1.5; } .pwr .mmline .dtag { margin-right: 6px; }
 .pwr .mmrule dl { margin: 4px 0 8px; } .pwr .mmrule dt { font-weight: 600; margin-top: 4px; } .pwr .mmrule dd { margin: 0 0 0 12px; }
 .pwr .mmlist { padding-left: 18px; margin: 4px 0; } .pwr .mmlist li { margin: 4px 0; line-height: 1.45; }
+.pwr .brief { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0 10px; }
+@media (max-width: 860px) { .pwr .brief { grid-template-columns: 1fr; } }
+.pwr .btile { border: 1px solid var(--color-border-line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pwr .btile h3 { margin: 0; font-size: 1em; } .pwr .btile p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; } .pwr .btile .dtag { align-self: flex-start; }
+.pwr .btile .blink { margin-top: auto; align-self: flex-start; font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: transparent; border: 1px solid var(--color-border-line); border-radius: 6px; padding: 4px 10px; cursor: pointer; min-height: 28px; }
+.pwr h2 .pbadge { margin-left: 8px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; border-left: 3px solid; padding-left: 6px; }
+.pwr h2 .pbadge.ok { color: var(--color-ok); border-color: var(--color-ok); } .pwr h2 .pbadge.behind { color: var(--color-warn); border-color: var(--color-warn); }
 .pwr .planwarn { border-left: 3px solid var(--color-bad); background: color-mix(in srgb, var(--color-bad) 10%, transparent); padding: 8px 12px; border-radius: 6px; margin: 4px 0 10px; font-size: var(--cds-font-size-caption); line-height: 1.5; } .pwr .planwarn b { color: var(--color-fg); }
 .pwr .taxctl { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } .pwr .taxctl select { font-size: 12px; padding: 3px 22px 3px 6px; max-width: 100%; }
 .pwr .plangrid .olc ul.planchecks b { font-family: inherit; font-size: inherit; line-height: inherit; font-weight: 600; }
@@ -497,7 +504,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     <p>Today's market in brief, strategies tested against holding the S&amp;P 500, stock ratings, and 150 years of history. Prices refresh three times each weekday; the analysis rebuilds after each close. Not investment advice. <a href="https://github.com/jhyunkn/market-analysis">Source</a></p>
     <span class="freshness" data-draw="freshness" data-source="outlook_summary live" role="status">Loading data status</span>
     <details class="datastatus howto"><summary>New here? How to use this page</summary><ol class="howto">
-      <li><b>Today in brief</b> is the one-minute read: what moved, how nervous the market is, and where things stand. Each line links to the detail behind it.</li>
+      <li><b>Today in brief</b> answers three things: where your next contribution goes and your mix afterward, whether an extra buy is warranted (it never says buy on a backtest alone), and what changed. The market detail and your inputs are one tap below; each panel is marked Current or Behind.</li>
       <li><b>Strategy lab</b> tests published, rules-only ways to invest against simply holding the S&amp;P 500, with their worst falls shown next to their gains.</li>
       <li><b>Stock ratings</b> list the stocks that pass every one of a fixed set of checks, for holding years or for a few weeks. Search any covered stock (ticker or name) for its full analysis. The checks have not beaten other large stocks on history, so read them as a screen, not a forecast.</li>
       <li><b>Looking ahead</b> and the <b>Century view</b> show what the market is pricing in and how today compares with 150 years of history, each with a note on how far it can be trusted.</li>
@@ -518,11 +525,15 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <h2>Today in brief</h2>
       <div class="planwarn" id="topstale" data-draw="topstale" data-source="health market" role="status" hidden></div>
       <p class="sub deskasof" data-draw="deskasof" data-source="market outlook_summary health"></p>
-      <details class="mymoney" id="mymoney"><summary>Your money: where the next contribution goes, and whether to make an extra buy</summary>
+      <div class="brief" data-draw="brief" data-source="health tqqq_entry tqqq_lab market states_log strategies valuation"></div>
+      <span data-draw="panelbadges" data-source="health" hidden></span>
+      <details class="mymoney" id="mymoney"><summary>Your holdings, the extra-buy reasoning and the decision log</summary>
         <div data-draw="contrib" data-source="health tqqq_entry tqqq_lab market"></div>
       </details>
-      <ul class="desk" data-draw="desksum" data-source="market macro_regime drivers live outlook_summary forward strategies valuation states_log ratings_backtest candidates_backtest tqqq_entry"></ul>
-      <p class="sub">Written from the data on this page each refresh; every line links to the section behind it. Analysis, not investment advice.</p>
+      <details class="mymoney briefmore" id="briefmore"><summary>The market in detail: today's move, stress, breadth, macro, history, rotation, leaders, the outlook, the strategy lab and TQQQ</summary>
+        <ul class="desk" data-draw="desksum" data-source="market macro_regime drivers live outlook_summary forward strategies valuation states_log ratings_backtest candidates_backtest tqqq_entry"></ul>
+        <p class="sub">Written from the data on this page each refresh; every line links to the section behind it. Analysis, not investment advice.</p>
+      </details>
     </section>
 
     <section id="tqbuy" class="card plancard">
@@ -1724,12 +1735,15 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   });
 
   // ---- Top of Today in brief: stale-data banner and the dates every reading below was observed ----
-  const STEP_NAMES = { validate_extra: 'business figures (a data check failed, so the older copy is kept)', stock_history: '5-year stock charts', refresh_analysts: 'analyst targets', flows: 'insider and fund flows', forward: 'looking-ahead data', drivers: 'what-moved attribution', ratings: 'stock ratings', strategies: 'strategy lab' };
+  const STEP_NAMES = { validate_extra: 'business figures (a data check failed, so the older copy is kept)', stock_history: '5-year stock charts', refresh_analysts: 'analyst targets', flows: 'Insiders and big money', forward: 'Looking ahead', drivers: 'what-moved attribution', ratings: 'Stock ratings', strategies: 'Strategy lab', tqqq_entry: 'TQQQ price check and the extra-buy check', tqqq_lab: 'TQQQ lab', macro_regime: 'Macro' };
+  const DATA_NAMES = { forward: 'Looking ahead', strategies: 'Strategy lab', tqqq_entry: 'TQQQ price check and the extra-buy check', tqqq_lab: 'TQQQ lab', market: 'prices', outlook_summary: 'stock analysis', breadth: 'Breadth and Momentum', macro_regime: 'Macro', market_history: 'History', ratings: 'Stock ratings', flows: 'Insiders and big money' };
   const plainProblem = (p, exp) => {
     let m = p.match(/^degraded: (\w+) failed at .*?; the copy from (\d{4}-\d{2}-\d{2}) is still shown/);
     if (m) return m[2] >= exp ? null : `${STEP_NAMES[m[1]] || m[1].replace(/_/g, ' ')}: not updated since ${dShort(m[2])}`;  // a failed refresh of today's copy is not stale
     m = p.match(/^(\w+): on the (\d{4}-\d{2}-\d{2}) close, expected (\d{4}-\d{2}-\d{2})/);
-    if (m) return `${m[1].replace(/_/g, ' ')}: on the ${dShort(m[2])} close, a session behind (expected ${dShort(m[3])})`;
+    if (m) return `${DATA_NAMES[m[1]] || m[1].replace(/_/g, ' ')}: on the ${dShort(m[2])} close, a session behind (expected ${dShort(m[3])})`;
+    m = p.match(/^(\w+): last built (\d+) hours ago/);
+    if (m) return `${DATA_NAMES[m[1]] || m[1].replace(/_/g, ' ')}: last updated ${Math.round(+m[2] / 24 * 10) / 10 >= 2 ? Math.round(+m[2] / 24) + ' days' : m[2] + ' hours'} ago`;
     return p.replace(/_/g, ' ');
   };
   const healthRow = () => { const d = dash.data('health'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
@@ -1739,9 +1753,9 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const late = hrs > (['Sat', 'Sun', 'Mon'].includes(wd) ? 80 : 30), probs = (h.problems || []).map((p) => plainProblem(p, h.expected_session)).filter(Boolean);
     if (late) probs.unshift(`the data check last ran ${dShort(h.checked_at.slice(0, 10))}, so everything may be behind`);
     if (!probs.length) return;
-    const b = mk('b'); b.textContent = 'Stale data: check before acting. ';
-    const ul = mk('ul'); probs.forEach((p) => { const li = mk('li'); li.textContent = p; ul.appendChild(li); });
-    el.append(b, `Readings below that use these datasets show the older copy:`, ul); el.hidden = false;
+    const b = mk('b'); b.textContent = 'Behind today: use with care. ';
+    const ul = mk('ul'); [...new Set(probs)].forEach((p) => { const li = mk('li'); li.textContent = p; ul.appendChild(li); });
+    el.append(b, `These panels show an older copy (each is marked "Behind"); everything else is current:`, ul); el.hidden = false;
   });
   dash.draw('deskasof', (el) => {
     const m = MK(), mb = macroMeta(), h = healthRow(), bits = []; el.replaceChildren();
@@ -1751,17 +1765,20 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     el.textContent = bits.length ? 'Observed: ' + bits.join(' · ') + '.' : '';
   });
 
-  // ---- Your money (v1 contribution card, v2 extra-buy check, v3 decision log). Inputs stay in this browser only. ----
-  const MM_KEY = 'ma-mymoney', LOG_KEY = 'ma-decisions', STALE_POS_DAYS = 7, GRADE_DAYS = 30, DIP_LIVE_SINCE = '2026-11-29';
-  const MM_DEFAULT = () => ({ rows: [{ n: 'US stocks', t: 60, b: null, c: null }, { n: 'Bonds', t: 30, b: null, c: null }, { n: 'Cash', t: 10, b: null, c: null }], amt: null, asof: '' });
-  const mmLoad = () => { try { const v = JSON.parse(localStorage.getItem(MM_KEY) || 'null'); if (v && Array.isArray(v.rows) && v.rows.length) return v; } catch (e) { /* private mode */ } return MM_DEFAULT(); };
+  // ---- Your money: the contribution calculator, the extra-buy check and the decision log. Inputs stay in this browser. ----
+  const MM_KEY = 'ma-mymoney', LOG_KEY = 'ma-decisions', SEEN_KEY = 'ma-lastseen', STALE_POS_DAYS = 7, DIP_LIVE_SINCE = '2026-11-29';
+  const LIVE_MIN_DAYS = 365, HORIZON_DAYS = 90, FEE = 0.001;  // a live record under a year is not graded; logged calls are scored 90 days on
+  const MM_DEFAULT = () => ({ rows: [{ n: 'US stocks', t: 60, b: null, c: null }, { n: 'Bonds', t: 30, b: null, c: null }, { n: 'Cash', t: 10, b: null, c: null }], amt: null, asof: '', day: 1 });
+  const mmLoad = () => { try { const v = JSON.parse(localStorage.getItem(MM_KEY) || 'null'); if (v && Array.isArray(v.rows) && v.rows.length) return { day: 1, ...v }; } catch (e) { /* private mode */ } return MM_DEFAULT(); };
   const mmSave = (v) => { try { localStorage.setItem(MM_KEY, JSON.stringify(v)); } catch (e) { /* private mode */ } };
   const logLoad = () => { try { const v = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
   const logSave = (v) => { try { localStorage.setItem(LOG_KEY, JSON.stringify(v)); return true; } catch (e) { return false; } };
-  const usd = (v) => '$' + d3.format(',.0f')(v);
-  const etToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const usd = (v) => (v < 0 ? '−' : '') + '$' + d3.format(',.0f')(Math.abs(v));
+  const etToday = () => (window.__mmToday || new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }));
   const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5);
+  const addDays = (iso, n) => new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
   const pct1 = (v) => d3.format('.1f')(v) + '%';
+  const dLong = (iso) => `${dShort(iso)} ${iso.slice(0, 4)}`;
   // Pure calculation, never a sale: the money goes to whatever is furthest below its target in dollars (after this
   // contribution), topping up the biggest gaps first until they are level with the next one.
   const mmAllocate = (rows, amt) => {
@@ -1783,106 +1800,205 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     if (!(v.amt > 0)) errs.push('the contribution amount is missing');
     return errs;
   };
+  // The contribution plan, used by the tile and the editor alike. Market data never enters it, so it works on a missed-refresh day.
+  const mmPlan = (v) => {
+    const errs = mmCheck(v), age = v.asof ? dayDiff(v.asof, etToday()) : null, name = (r, i) => r.n || `Holding ${i + 1}`;
+    if (errs.length) return { state: 'setup', errs };
+    if (age == null || age > STALE_POS_DAYS || age < 0) return { state: 'stale', why: age == null ? 'no snapshot date entered' : age < 0 ? 'the snapshot date is in the future' : `the snapshot is ${age} days old (from ${dShort(v.asof)})` };
+    const rows = v.rows.map((r) => ({ ...r, b: +r.b, t: +r.t, c: r.c == null || r.c === '' ? null : +r.c })), al = mmAllocate(rows, v.amt);
+    const nb = rows.map((r, i) => r.b + al.give[i]), gets = rows.map((r, i) => [name(r, i), al.give[i]]).filter((x) => x[1] > 0);
+    const caps = rows.map((r, i) => { if (r.c == null) return null; const share = nb[i] / al.after; if (share <= r.c / 100 + 1e-9) return null;
+      return { n: name(r, i), share, cap: r.c, gap: nb[i] - (r.c / 100) * al.after, k: Math.ceil((nb[i] / (r.c / 100) - al.after) / al.A) }; }).filter(Boolean);
+    return { state: 'ok', rows, al, nb, gets, caps, name,
+      where: `${usd(al.A)} → ` + gets.map(([n, g]) => `${n} ${usd(g)}`).join(', '),
+      mix: rows.map((r, i) => `${name(r, i)} ${pct1((nb[i] / al.after) * 100)} (target ${d3.format('.4~f')(r.t)}%)`).join(', ') };
+  };
+  const nextRegular = (from, day) => { const d = Math.min(28, Math.max(1, Math.round(+day || 1))), [y, m] = from.split('-').map(Number);
+    let c = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; if (c <= from) { const n = new Date(Date.UTC(y, m, d)); c = n.toISOString().slice(0, 10); } return c; };
 
-  // v2: an extra buy only gets a yes when the rule behind it beat steady buying after costs, in both halves of its history.
+  // The extra-buy check gives one of three answers, never "buy": Can't assess (an input it uses is behind), Research only
+  // (a rule firing today won its backtest but its live record is too short to grade), or No reason to deviate.
+  const xbStale = () => {
+    const e = EN(), h = healthRow(), exp = h && h.expected_session, ds = (h && h.datasets) || {}, out = [];
+    if (!e) return dash.data('tqqq_entry').status === 'loading' ? null : ['TQQQ dip-rule results (the file did not load)'];
+    if (exp && e.now.asof < exp) out.push(`TQQQ and QQQ prices and the dip-rule readings (from the ${dShort(e.now.asof)} close; the ${dShort(exp)} close is out)`);
+    if (!e.now.tbill_month) out.push('T-bill rate (not in the latest dip-rule file)');
+    else { const [y, m] = e.now.tbill_month.split('-').map(Number), [ty, tm] = etToday().split('-').map(Number); if ((ty - y) * 12 + (tm - m) > 1) out.push(`T-bill rate (latest is for ${e.now.tbill_month})`); }
+    if (exp && ds.tqqq_lab && ds.tqqq_lab.slice(0, 10) < exp) out.push(`TQQQ worst-drawdown figures (from the ${dShort(ds.tqqq_lab.slice(0, 10))} close)`);
+    if (dash.data('tqqq_lab').status === 'error') out.push('TQQQ worst-drawdown figures (the file did not load)');
+    return out;
+  };
   const extraBuy = () => {
-    const e = EN(), tl = TQ(), h = healthRow();
-    if (!e) return { kind: 'cant', head: "Can't assess: the dip-rule test data did not load. Missing input: TQQQ dip-rule results.", rules: [] };
-    if (h && h.expected_session && e.now.asof < h.expected_session) return { kind: 'cant', head: `Can't assess: TQQQ prices are from ${dShort(e.now.asof)}, but the ${dShort(h.expected_session)} close is out. Missing input: the latest TQQQ and QQQ prices.`, rules: [] };
-    const live = e.live_since || DIP_LIVE_SINCE, liveDays = dayDiff(live, etToday()), dd = tl && tl.rules.hold && tl.rules.hold.real;
+    const e = EN(), tl = TQ(), stale = xbStale();
+    if (stale == null) return { kind: 'loading', tag: 'Loading', head: 'Loading the dip-rule data…', why: '', rules: [] };
+    if (stale.length) return { kind: 'cant', tag: "Can't assess", head: "Can't assess today. No verdict, and no call is logged.", why: 'Behind: ' + stale.join('; ') + '. The contribution plan does not use these and is unaffected.', stale, rules: [] };
+    const live = e.live_since || DIP_LIVE_SINCE, liveDays = Math.max(0, dayDiff(live, etToday())), dd = tl && tl.rules.hold && tl.rules.hold.real;
     const fire = (e.now.would_buy_today || []).filter((k) => e.rules[k] && !['monthly', 'hindsight'].includes(k));
-    const rules = fire.map((k) => { const r = e.rules[k], f = (x) => (x && x.vs_monthly_pct != null ? sgn(x.vs_monthly_pct) : '—');
+    const f = (x) => (x && x.vs_monthly_pct != null ? sgn(x.vs_monthly_pct) : '—');
+    const rules = fire.map((k) => { const r = e.rules[k];
       return { k, name: r.name, proven: !!r.beats_monthly, real: r.real.vs_monthly_pct, h1: r.half1.vs_monthly_pct, h2: r.half2.vs_monthly_pct,
         qa: [
-          ['Beat ordinary scheduled buying, after costs?', (r.beats_monthly ? 'Yes' : 'No') + `: ${f(r.real)} vs buying every month on the real fund; ${f(r.half1)} in ${r.half1.from.slice(0, 4)}–${r.half1.to.slice(0, 4)}, ${f(r.half2)} in ${r.half2.from.slice(0, 4)}–${r.half2.to.slice(0, 4)} (must win both halves). Costs: 0.10% per purchase; waiting cash earns T-bill interest.`],
+          ['Beat ordinary scheduled buying, after costs (backtest)?', (r.beats_monthly ? 'Yes' : 'No') + `: ${f(r.real)} vs buying every month on the real fund; ${f(r.half1)} in ${r.half1.from.slice(0, 4)}–${r.half1.to.slice(0, 4)}, ${f(r.half2)} in ${r.half2.from.slice(0, 4)}–${r.half2.to.slice(0, 4)} (must win both halves). Costs: 0.10% per purchase; waiting cash earns T-bill interest.`],
           ['Over what period?', `Real fund ${r.real.from.slice(0, 4)}–${r.real.to.slice(0, 4)}; rebuilt from QQQ back to ${r.rebuilt.from.slice(0, 4)}.`],
-          ['Worst drawdown?', dd ? `What it buys, TQQQ, fell ${P().pct(dd.max_dd_pct, 0).replace('+', '')} (${dShort(dd.dd_from)} ${dd.dd_from.slice(0, 4)} to ${dShort(dd.dd_to)} ${dd.dd_to.slice(0, 4)}). The rule only times purchases, so it owns the same fall.` : 'Not available.'],
-          ['Since it went live?', `Live since ${dShort(live)} ${live.slice(0, 4)}: ${liveDays} days, ${liveDays < 365 ? 'too short to grade' : 'see the TQQQ lab for the record'}.`]] }; });
-    const proven = rules.filter((x) => x.proven);
-    const head = !rules.length ? 'No tested dip rule is firing today. Keep the regular plan.'
-      : proven.length ? `Evidence-backed: ${proven.map((x) => x.name).join(', ')} beat scheduled buying in every period tested. An extra buy fits its record; keep it within your mix and caps.`
-        : 'No evidence-backed reason for an extra buy; keep the regular plan.';
-    return { kind: !rules.length ? 'none' : proven.length ? 'yes' : 'no', head, rules, asof: e.now.asof, px: { TQQQ: e.now.tqqq_price, QQQ: e.now.qqq_price } };
+          ['Worst drawdown?', dd ? `What it buys, TQQQ, fell ${P().pct(dd.max_dd_pct, 0).replace('+', '')} (${dLong(dd.dd_from)} to ${dLong(dd.dd_to)}). The rule only times purchases, so it owns the same fall.` : 'Not available.'],
+          ['Live record?', `Tracked live since ${dLong(live)}: ${liveDays} days. ${liveDays < LIVE_MIN_DAYS ? `Under a year, too short to grade.` : 'Not yet graded against its backtest.'}`]] }; });
+    const won = rules.filter((x) => x.proven), base = { rules, asof: e.now.asof, px: { TQQQ: e.now.tqqq_price, QQQ: e.now.qqq_price }, tbill: e.now.tbill_pct, liveDays };
+    if (won.length) return { ...base, kind: 'research', tag: 'Research only', head: 'Research only: keep the regular plan.',
+      why: `${won.map((x) => x.name).join(', ')} is firing and won its backtest in both halves, but it has been tracked live for only ${liveDays} days, too short to grade. A backtest alone is not a buy signal.` };
+    return { ...base, kind: 'noreason', tag: 'No reason to deviate', head: 'No reason to deviate: keep the regular plan.',
+      why: !rules.length ? 'No tested dip rule is firing today.' : `${rules.map((x) => `${x.name} is firing, but it did not beat steady buying in its backtest (${sgn(x.h1)} and ${sgn(x.h2)} in the two halves)`).join('; ')}.` };
   };
 
-  // v3: grade each saved decision against the rule exactly as stored that day (30+ days later, first weekly TQQQ close).
+  // Scorecard for a logged call: the same cash either buys TQQQ that day (the extra buy) or waits in T-bills and buys at the
+  // next regular date (the plan), both measured at the same end date, after the 0.10% fee. The terms are frozen in the log.
   let tqHist = null; const loadTqHist = () => tqHist || (tqHist = fetch('./data/history/TQQQ.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
-  const gradeEntry = (x, hist) => {
-    if (x.kind === 'cant' || !x.px || !x.px.TQQQ) return { state: 'none', text: 'No assessment that day, so nothing to grade.' };
-    const due = new Date(new Date(x.d + 'T00:00:00Z').getTime() + GRADE_DAYS * 864e5).toISOString().slice(0, 10);
-    const ci = hist ? hist.cols.indexOf('close') : -1, w = hist && hist.weeks.find((r) => r[0] >= due);
-    if (!w) return { state: 'pending', text: `Grade due ${dShort(due)} ${due.slice(0, 4)}.` };
-    const later = w[ci], chg = (later / x.px.TQQQ - 1) * 100, saidBuy = x.kind === 'yes', right = saidBuy ? later > x.px.TQQQ : later <= x.px.TQQQ;
-    return { state: right ? 'hit' : 'miss', text: `TQQQ $${fx(x.px.TQQQ)} then, $${fx(later)} on ${dShort(w[0])} (${sgn(chg)}): ${saidBuy ? 'buying early' : 'waiting for the regular date'} was ${right ? 'right' : 'wrong'}.` };
+  const scoreEntry = (x, hist) => {
+    if (!x.terms) return { state: 'none', text: 'Logged before the scorecard had fixed terms; not scored.' };
+    const t = x.terms, C = hist ? (k) => hist.cols.indexOf(k) : null, W = hist ? hist.weeks : [];
+    const at = (iso) => W.find((r) => r[0] >= iso), end = at(t.end);
+    if (!end) return { state: 'pending', text: `Scored on ${dLong(t.end)} (${HORIZON_DAYS} days on).` };
+    const buyNow = (t.amt * (1 - t.fee)) / t.px, valA = buyNow * end[C('close')];
+    let valB; if (t.regular >= t.end) valB = t.amt * (1 + (t.tbill / 100) * dayDiff(t.d, t.end) / 365);
+    else { const reg = at(t.regular), cash = t.amt * (1 + (t.tbill / 100) * dayDiff(t.d, t.regular) / 365); valB = ((cash * (1 - t.fee)) / reg[C('close')]) * end[C('close')]; }
+    let peak = t.px, worst = 0; W.filter((r) => r[0] > t.d && r[0] <= end[0]).forEach((r) => { worst = Math.min(worst, r[C('low')] / peak - 1); peak = Math.max(peak, r[C('high')]); });
+    const diff = valA - valB, right = diff <= 0;  // every logged answer said keep the regular plan
+    return { state: right ? 'hit' : 'miss', diff, worst,
+      text: `Extra buy ${usd(valA)} vs regular plan ${usd(valB)} on ${dLong(end[0])}: ${diff >= 0 ? 'the extra buy was ahead by ' + usd(diff) : 'the regular plan was ahead by ' + usd(-diff)}; worst fall along the way ${pct1(worst * 100)} (weekly lows). Keeping the plan was ${right ? 'right' : 'wrong'}.` };
   };
+  window.__mmScore = scoreEntry;  // exposed for the page test
+
+  const todayCall = () => { const v = mmLoad(), plan = mmPlan(v), x = extraBuy(), d = etToday();
+    const amt = plan.state === 'ok' ? plan.al.A : 1000;
+    const terms = x.kind === 'research' || x.kind === 'noreason' ? { d, amt, px: x.px.TQQQ, fee: FEE, tbill: x.tbill, regular: nextRegular(d, v.day), end: addDays(d, HORIZON_DAYS), horizon: HORIZON_DAYS, amt_is_plan: plan.state === 'ok' } : null;
+    return { v, plan, x, entry: { d, at: new Date().toISOString(), kind: x.kind, head: x.head, why: x.why, rules: (x.rules || []).map(({ k, name, proven, real, h1, h2 }) => ({ k, name, proven, real, h1, h2 })), asof: x.asof || null, terms,
+      amt: plan.state === 'ok' ? plan.al.A : null, plan: plan.state === 'ok' ? plan.gets.map(([n, g]) => ({ n, g })) : null } }; };
+  window.__mmCall = () => todayCall().entry;  // exposed for the page test
+
+  // What changed since the previous close: market state (daily log), the extra-buy answer, and data that fell behind.
+  const changes = (x) => {
+    const sl = dash.data('states_log'), L = sl.status === 'ok' && sl.raw ? sl.raw.rows || [] : [], cur = L[L.length - 1], prev = L.length > 1 ? L[L.length - 2] : null, ch = [];
+    const list = (a) => a.slice(0, 4).join(', ') + (a.length > 4 ? ` and ${a.length - 4} more` : '');
+    if (cur && prev) {
+      if (prev.market && cur.market && prev.market !== cur.market) ch.push(`the S&P 500 went from ${prev.market} to ${cur.market}`);
+      if (prev.vix && cur.vix && prev.vix !== cur.vix) ch.push(`the fear gauge went from ${prev.vix} to ${cur.vix}`);
+      if (prev.breadth_up != null && cur.breadth_up != null && prev.breadth_up !== cur.breadth_up) ch.push(cur.breadth_up ? 'most S&P 500 stocks are back above their 200-day average' : 'fewer than half of S&P 500 stocks are now above their 200-day average');
+      Object.entries(cur.daily || {}).forEach(([k, v]) => { const p = (prev.daily || {})[k]; if (p && p.in !== v.in) ch.push(`${v.name} ${v.in ? 'moved back into its fund' : 'moved to T-bills'}`); });
+      const tin = [], tout = []; Object.entries(cur.trend || {}).forEach(([k, v]) => { const p = (prev.trend || {})[k]; if (p && p !== v) (v === 'in' ? tin : tout).push(k); });
+      if (tin.length) ch.push(`month-end trend rule now in for ${list(tin)}`); if (tout.length) ch.push(`month-end trend rule now out for ${list(tout)}`);
+      [['strong_long', 'long-term'], ['strong_short', 'short-term']].forEach(([k, n]) => { if (!prev[k] || !cur[k]) return; const a = cur[k].filter((y) => !prev[k].includes(y)), d = prev[k].filter((y) => !cur[k].includes(y));
+        if (a.length || d.length) ch.push(`${n} rating` + (a.length ? `: now Strong for ${list(a)}` : '') + (d.length ? `${a.length ? ';' : ':'} no longer Strong for ${list(d)}` : '')); });
+    }
+    if (x && x.kind !== 'loading') { // remember the answer per day in this browser, so a change shows up next time
+      let s = {}; try { s = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; } catch (e) { /* private mode */ }
+      const save = (o) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(o)); } catch (e) { /* private mode */ } };
+      if (s.d !== etToday()) { s = { d: etToday(), kind: x.kind, tag: x.tag, prev: s.d ? { d: s.d, kind: s.kind, tag: s.tag } : null }; save(s); }
+      else if (s.kind !== x.kind) { s.kind = x.kind; s.tag = x.tag; save(s); }
+      if (s.prev && s.prev.kind !== x.kind) ch.unshift(`the extra-buy answer changed from "${s.prev.tag}" (${dShort(s.prev.d)}) to "${x.tag}"`); }
+    return { since: prev ? prev.date : null, ch };
+  };
+  // Where things stand, in one sentence (descriptive, built from the same data as the market lines).
+  const bottomLine = () => { const m = MK(); if (!m) return null;
+    const off = m.spx_off_high_pct, stt = ST(), cs = stt ? contenders(stt) : [], dn = cs.length ? dailyNow(stt, cs[0]) : null, vl = VAL(), v = m.vol || {};
+    let tx = `S&P 500 ${d3.format(',.0f')(m.spx)}, ${off <= -20 ? 'in a bear market' : off <= -10 ? 'in a correction' : off <= -5 ? 'in a pullback' : 'near its high'} (${sgn(off)} from its high, ${sgn(m.spx_ret_1m)} in a month)`;
+    if (dn) tx += `, ${dn.gap_pct >= 0 ? 'above' : 'below'} its 200-day average`;
+    if (v.vix) tx += `; fear gauge ${d3.format('.1f')(v.vix)} (${v.vix >= 25 ? 'high' : v.vix >= 18 ? 'elevated' : 'low'})`;
+    return tx + (vl && vl.cape_pctile != null ? `; valuation above ${vl.cape_pctile}% of months since 1881.` : '.'); };
+
+  // Is each panel usable today? Daily datasets must be on the latest close; flows on a read from the last two days.
+  const PANEL_DATA = { tqbuy: ['tqqq_entry'], strategy: ['strategies'], tqqq: ['tqqq_lab'], ratings: ['ratings'], ahead: ['forward'], regime: ['macro_regime'], history: ['market_history'], market: ['breadth'], momentum: ['breadth'], flows: ['flows'], fan: ['outlook_summary'], olboardbox: ['outlook_summary'], oltable: ['outlook_summary'] };
+  const dataCurrent = (k, h) => { const v = (h.datasets || {})[k], exp = h.expected_session; if (!v || !exp) return null;
+    if (v.length === 10) return { ok: v >= exp, label: `${dShort(v)} close` };
+    const t = new Date(v), etDay = t.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), hrs = (Date.now() - t) / 36e5;
+    if (k === 'flows') return { ok: hrs < 48, label: `read ${dShort(etDay)}` };
+    return { ok: t >= new Date(exp + 'T21:00:00Z'), label: `built ${dShort(etDay)}` }; };
+  const panelStatus = () => { const h = healthRow(); if (!h) return null; const out = {};
+    Object.entries(PANEL_DATA).forEach(([id, ks]) => { const st = ks.map((k) => dataCurrent(k, h)).filter(Boolean); if (st.length) out[id] = { ok: st.every((s) => s.ok), label: st.map((s) => s.label).join(', ') }; });
+    return out; };
+  dash.draw('panelbadges', (el) => { el.hidden = true; const ps = panelStatus(); if (!ps) return;
+    Object.entries(ps).forEach(([id, s]) => { const h2 = document.querySelector(`#${id} h2`); if (!h2) return; let b = h2.querySelector('.pbadge'); if (!b) { b = mk('span', 'pbadge'); h2.appendChild(b); }
+      b.className = 'pbadge ' + (s.ok ? 'ok' : 'behind'); b.textContent = s.ok ? 'Current' : 'Behind'; b.title = (s.ok ? 'Usable today: ' : 'Not usable today, a session behind: ') + s.label; }); });
+
+  // Today in brief: three tiles (where the contribution goes, the extra-buy answer, what changed) and one line on data.
+  dash.draw('brief', (root) => {
+    root.replaceChildren(); const { plan, x } = todayCall();
+    const tile = (title, tag, cls, lines, act) => { const t = mk('div', 'btile'), h = mk('h3'), s = mk('span', 'dtag ' + cls); h.textContent = title; s.textContent = tag; t.append(h, s);
+      lines.filter(Boolean).forEach((l) => { const p = mk('p'); if (Array.isArray(l)) { const b = mk('b'); b.textContent = l[0]; p.append(b, ' ' + l[1]); } else p.textContent = l; t.appendChild(p); });
+      if (act) { const a = mk('button', 'blink'); a.type = 'button'; a.textContent = act[0]; a.onclick = act[1]; t.appendChild(a); } root.appendChild(t); return t; };
+    const openEditor = (focus) => () => { const d = document.getElementById('mymoney'); if (!d) return; d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); if (focus) setTimeout(() => { const i = d.querySelector(focus); if (i) i.focus(); }, 300); };
+    if (plan.state === 'ok') tile('Next contribution', 'Plan', 'up', [['Where it goes:', plan.where + '.'], ['Mix after:', plan.mix + '. No selling.'], plan.caps.length ? ['Over cap:', plan.caps.map((c) => `${c.n} ${pct1(c.share * 100)} vs ${c.cap}% cap`).join('; ') + ' (contributions alone close it; see details).'] : null], ['Edit holdings', openEditor()]);
+    else if (plan.state === 'stale') tile('Next contribution', 'Refresh positions', 'warn', [`Refresh positions before sizing: ${plan.why}.`], ['Update balances', openEditor('.mmtab input[type=number]')]);
+    else tile('Next contribution', 'Set up', 'muted', ['Enter your target mix, balances and contribution once (kept in this browser only) and this shows where the money goes and your mix afterward.'], ['Set up', openEditor('.mmtab input')]);
+    tile('Extra buy?', x.tag, x.kind === 'cant' ? 'warn' : x.kind === 'research' ? 'warn' : 'muted', [x.head, x.why], x.kind === 'loading' ? null : ['Why, and the record', openEditor('.mmxb')]);
+    const c = changes(x), bl = bottomLine();
+    tile('What changed', c.ch.length ? `${c.ch.length} change${c.ch.length > 1 ? 's' : ''}` : 'No change', c.ch.length ? 'warn' : 'muted',
+      [c.since ? (c.ch.length ? `Since ${dShort(c.since)}'s close: ` + c.ch.join('; ') + '.' : `Nothing changed since ${dShort(c.since)}'s close in market state, fear level, breadth, trend rules or Strong lists.`) : null, bl ? ['Where things stand:', bl] : null],
+      ['The market in detail', () => { const d = document.getElementById('briefmore'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }]);
+  });
 
   dash.draw('contrib', (root) => {
     root.replaceChildren(); const v = mmLoad();
-    const intro = mk('p', 'sub'); intro.textContent = 'Two separate questions. Where the next contribution goes is a calculation against your target mix, not a forecast. An extra buy only gets a yes if the rule behind it has beaten steady buying. Your numbers stay in this browser; nothing is sent anywhere. Neither answer ever means sell.';
+    const intro = mk('p', 'sub'); intro.textContent = 'Where the next contribution goes is arithmetic against your target mix, not a forecast, and it never means sell. Your numbers stay in this browser; nothing is sent anywhere.';
     root.appendChild(intro);
-    const form = mk('div', 'mmform'), out = mk('div', 'mmout'), xb = mk('div', 'mmxb'), lg = mk('div', 'mmlog'); root.append(form, out, xb, lg);
+    const form = mk('div', 'mmform'), out = mk('div', 'mmout'), xb = mk('div', 'mmxb'), lg = mk('div', 'mmlog'); root.append(form, out, xb, lg); xb.tabIndex = -1;
     const num = (s) => (s === '' || s == null || isNaN(+s) ? null : +s);
-    const field = (label, val, on, attrs = {}) => { const i = mk('input'); i.setAttribute('aria-label', label); Object.assign(i, { type: 'number', inputMode: 'decimal', value: val == null ? '' : val }, attrs); i.addEventListener('input', () => { on(i.value); mmSave(v); calc(); }); return i; };
+    const refresh = () => { calc(); dash.draw('brief'); drawLog(); };
+    const field = (label, val, on, attrs = {}) => { const i = mk('input'); i.setAttribute('aria-label', label); Object.assign(i, { type: 'number', inputMode: 'decimal', value: val == null ? '' : val }, attrs); i.addEventListener('input', () => { on(i.value); mmSave(v); refresh(); }); return i; };
     const buildForm = () => {
       form.replaceChildren(); const tb = mk('table', 'mmtab'), hr = tb.insertRow();
       ['Holding', 'Target %', 'Balance $', 'Cap % (opt.)', ''].forEach((t) => { const th = mk('th'); th.textContent = t; hr.appendChild(th); });
       v.rows.forEach((r, i) => { const tr = tb.insertRow();
-        const n = mk('input'); n.type = 'text'; n.value = r.n || ''; n.setAttribute('aria-label', `Holding ${i + 1} name`); n.addEventListener('input', () => { r.n = n.value; mmSave(v); calc(); });
+        const n = mk('input'); n.type = 'text'; n.value = r.n || ''; n.setAttribute('aria-label', `Holding ${i + 1} name`); n.addEventListener('input', () => { r.n = n.value; mmSave(v); refresh(); });
         tr.insertCell().appendChild(n);
         tr.insertCell().appendChild(field(`Target percent for holding ${i + 1}`, r.t, (s) => { r.t = num(s); }, { min: 0, max: 100, step: 'any' }));
         tr.insertCell().appendChild(field(`Current balance in dollars for holding ${i + 1}`, r.b, (s) => { r.b = num(s); }, { min: 0, step: 'any' }));
         tr.insertCell().appendChild(field(`Cap percent for holding ${i + 1}`, r.c, (s) => { r.c = num(s); }, { min: 0, max: 100, step: 'any' }));
         const x = mk('button', 'mmx'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', `Remove holding ${i + 1}`); x.disabled = v.rows.length < 2;
-        x.onclick = () => { v.rows.splice(i, 1); mmSave(v); buildForm(); calc(); }; tr.insertCell().appendChild(x); });
+        x.onclick = () => { v.rows.splice(i, 1); mmSave(v); buildForm(); refresh(); }; tr.insertCell().appendChild(x); });
       const w = mk('div', 'tablewrap'); w.appendChild(tb); form.appendChild(w);
-      const ctl = mk('div', 'mmctl'), add = mk('button'); add.type = 'button'; add.textContent = '+ Add a holding'; add.onclick = () => { v.rows.push({ n: '', t: 0, b: null, c: null }); mmSave(v); buildForm(); calc(); };
+      const ctl = mk('div', 'mmctl'), add = mk('button'); add.type = 'button'; add.textContent = '+ Add a holding'; add.onclick = () => { v.rows.push({ n: '', t: 0, b: null, c: null }); mmSave(v); buildForm(); refresh(); };
       const al = mk('label'); al.textContent = 'Contribution ($) '; al.appendChild(field('Contribution amount in dollars', v.amt, (s) => { v.amt = num(s); }, { min: 0, step: 'any' }));
+      const rl = mk('label'); rl.textContent = 'Regular buy: day '; rl.appendChild(field('Day of the month you make your regular contribution', v.day, (s) => { v.day = num(s); }, { min: 1, max: 28, step: 1 }));
       const dl = mk('label'); dl.textContent = 'Positions as of '; const di = mk('input'); di.type = 'date'; di.value = v.asof || ''; di.setAttribute('aria-label', 'Date of your positions snapshot');
-      di.addEventListener('input', () => { v.asof = di.value; mmSave(v); calc(); }); dl.appendChild(di);
-      const td = mk('button'); td.type = 'button'; td.textContent = 'Balances are as of today'; td.onclick = () => { v.asof = etToday(); di.value = v.asof; mmSave(v); calc(); };
-      ctl.append(add, al, dl, td); form.appendChild(ctl);
+      di.addEventListener('input', () => { v.asof = di.value; mmSave(v); refresh(); }); dl.appendChild(di);
+      const td = mk('button'); td.type = 'button'; td.textContent = 'Balances are as of today'; td.onclick = () => { v.asof = etToday(); di.value = v.asof; mmSave(v); refresh(); };
+      ctl.append(add, al, rl, dl, td); form.appendChild(ctl);
     };
     const line = (box, tag, cls, text) => { const p = mk('p', 'mmline'); const t = mk('span', 'dtag ' + cls); t.textContent = tag; p.append(t, text); box.appendChild(p); return p; };
-    let last = null, logMsg = '';
+    let logMsg = '';
     const calc = () => {
-      out.replaceChildren(); xb.replaceChildren(); last = { d: etToday(), at: new Date().toISOString() };
-      const errs = mmCheck(v), age = v.asof ? dayDiff(v.asof, etToday()) : null;
-      if (errs.length) { line(out, 'Inputs', 'muted', 'To size the contribution, fix: ' + errs.join('; ') + '.'); last.plan = null; }
-      else if (age == null || age > STALE_POS_DAYS || age < 0) { line(out, 'Inputs', 'warn', `Refresh positions before sizing: ${age == null ? 'no snapshot date entered' : age < 0 ? 'the snapshot date is in the future' : `the snapshot is ${age} days old (from ${dShort(v.asof)})`}. Update the balances and their date, then the card will size the contribution.`); last.plan = null; }
+      out.replaceChildren(); xb.replaceChildren(); const plan = mmPlan(v);
+      if (plan.state === 'setup') line(out, 'Inputs', 'muted', 'To size the contribution, fix: ' + plan.errs.join('; ') + '.');
+      else if (plan.state === 'stale') line(out, 'Inputs', 'warn', `Refresh positions before sizing: ${plan.why}. Update the balances and their date, then the card will size the contribution.`);
       else {
-        const rows = v.rows.map((r) => ({ ...r, b: +r.b, t: +r.t, c: r.c == null || r.c === '' ? null : +r.c })), al = mmAllocate(rows, v.amt), name = (r, i) => r.n || `Holding ${i + 1}`;
-        const gets = rows.map((r, i) => [name(r, i), al.give[i]]).filter((x) => x[1] > 0);
-        line(out, 'Where it goes', 'up', `${usd(al.A)} → ` + gets.map(([n, g]) => `${n} ${usd(g)}`).join(', ') + '.');
-        const nb = rows.map((r, i) => r.b + al.give[i]);
-        line(out, 'Mix after', 'muted', rows.map((r, i) => `${name(r, i)} ${pct1((nb[i] / al.after) * 100)} vs ${d3.format('.4~f')(r.t)}% target`).join('; ') + '. No selling needed.');
-        rows.forEach((r, i) => { if (r.c == null) return; const share = nb[i] / al.after; if (share <= r.c / 100 + 1e-9) return;
-          const gap = nb[i] - (r.c / 100) * al.after, n = Math.ceil((nb[i] / (r.c / 100) - al.after) / al.A);
-          line(out, 'Over cap', 'warn', `${name(r, i)} is ${pct1(share * 100)}, over its ${d3.format('.4~f')(r.c)}% cap by ${usd(gap)}. ` + (n <= 24 ? `Future contributions alone close the gap after about ${n} more of ${usd(al.A)} (none of it going to ${name(r, i)}).` : `Contributions of ${usd(al.A)} would take over two years (${n}) to close it; whether to do anything else is your call.`)); });
-        line(out, 'Inputs used', 'muted', `Targets ${rows.map((r, i) => `${name(r, i)} ${d3.format('.4~f')(r.t)}%`).join(', ')}; balances ${usd(al.T)} in total as of ${dShort(v.asof)} ${v.asof.slice(0, 4)}; contribution ${usd(al.A)}. Stored in this browser only.`);
-        last.amt = al.A; last.plan = gets.map(([n, g]) => ({ n, g }));
+        line(out, 'Where it goes', 'up', plan.where + '.');
+        line(out, 'Mix after', 'muted', plan.mix + '. No selling needed.');
+        plan.caps.forEach((c) => line(out, 'Over cap', 'warn', `${c.n} is ${pct1(c.share * 100)}, over its ${d3.format('.4~f')(c.cap)}% cap by ${usd(c.gap)}. ` + (c.k <= 24 ? `Future contributions alone close the gap after about ${c.k} more of ${usd(plan.al.A)} (none of it going to ${c.n}).` : `Contributions of ${usd(plan.al.A)} would take over two years (${c.k}) to close it; whether to do anything else is your call.`)));
+        line(out, 'Inputs used', 'muted', `Targets ${plan.rows.map((r, i) => `${plan.name(r, i)} ${d3.format('.4~f')(r.t)}%`).join(', ')}; balances ${usd(plan.al.T)} in total as of ${dLong(v.asof)}; contribution ${usd(plan.al.A)}. Stored in this browser only.`);
       }
-      const x = extraBuy(); Object.assign(last, { kind: x.kind, head: x.head, rules: x.rules.map(({ k, name, proven, real, h1, h2 }) => ({ k, name, proven, real, h1, h2 })), px: x.px || null, asof: x.asof || null });
-      const h3 = mk('h3', 'subh'); h3.textContent = 'Extra buy?'; xb.appendChild(h3);
-      line(xb, x.kind === 'yes' ? 'Yes' : x.kind === 'cant' ? "Can't assess" : 'Regular plan', x.kind === 'yes' ? 'up' : x.kind === 'cant' ? 'warn' : 'muted', x.head);
-      x.rules.forEach((r) => { const d = mk('details', 'mmrule'), s = mk('summary'); s.textContent = `Firing today: ${r.name} (${r.proven ? 'passed' : 'failed'} its test)`; d.appendChild(s);
+      const x = extraBuy(), h3 = mk('h3', 'subh'); h3.textContent = 'Extra buy?'; xb.appendChild(h3);
+      line(xb, x.tag, x.kind === 'cant' || x.kind === 'research' ? 'warn' : 'muted', x.head + ' ' + x.why);
+      x.rules.forEach((r) => { const d = mk('details', 'mmrule'), s = mk('summary'); s.textContent = `Firing today: ${r.name} (${r.proven ? 'won' : 'lost'} its backtest)`; d.appendChild(s);
         const dl2 = mk('dl'); r.qa.forEach(([q, a]) => { const dt = mk('dt'), dd2 = mk('dd'); dt.textContent = q; dd2.textContent = a; dl2.append(dt, dd2); }); d.appendChild(dl2); xb.appendChild(d); });
-      const nt = mk('p', 'sub'); nt.textContent = 'Only the TQQQ dip rules have been tested against steady buying here. For any other holding there is no tested dip rule, so the answer is the same: no evidence-backed reason for an extra buy; keep the regular plan.'; xb.appendChild(nt);
+      const nt = mk('p', 'sub'); nt.textContent = `Only the TQQQ dip rules have been tested against steady buying here; for anything else there is no tested reason for an extra buy. There is no "buy" answer: a rule would need a live record of at least a year that agrees with its backtest first.`; xb.appendChild(nt);
     };
     const drawLog = () => {
-      lg.replaceChildren(); const L = logLoad(), h3 = mk('h3', 'subh'); h3.textContent = 'Decision log'; lg.appendChild(h3);
-      const ctl = mk('div', 'mmctl'), save = mk('button'), dl3 = mk('button'), clr = mk('button'), msg = mk('span', 'sub'); msg.setAttribute('role', 'status'); msg.textContent = logMsg; logMsg = '';
-      save.type = dl3.type = clr.type = 'button'; save.textContent = "Save today's decision"; dl3.textContent = 'Download log'; clr.textContent = 'Clear log';
-      save.onclick = () => { if (!last) return; const L2 = logLoad().filter((y) => y.d !== last.d); L2.push(JSON.parse(JSON.stringify(last))); logMsg = logSave(L2) ? ' Saved with the rule as it stands today.' : ' Could not save (browser storage is blocked).'; drawLog(); };
+      lg.replaceChildren(); const L = logLoad(), h3 = mk('h3', 'subh'); h3.textContent = 'Decision log and scorecard'; lg.appendChild(h3);
+      const call = todayCall().entry, can = call.kind === 'research' || call.kind === 'noreason';
+      const ctl = mk('div', 'mmctl'), save = mk('button', 'mmsave'), dl3 = mk('button'), clr = mk('button'), msg = mk('span', 'sub'); msg.setAttribute('role', 'status');
+      msg.textContent = logMsg || (can ? '' : call.kind === 'cant' ? ' No call today: an input is behind, so nothing can be logged.' : ''); logMsg = '';
+      save.type = dl3.type = clr.type = 'button'; save.textContent = "Log today's call"; dl3.textContent = 'Download log'; clr.textContent = 'Clear log'; save.disabled = !can;
+      save.onclick = () => { const c = todayCall().entry; if (!(c.kind === 'research' || c.kind === 'noreason')) return; const L2 = logLoad().filter((y) => y.d !== c.d); L2.push(JSON.parse(JSON.stringify(c))); logMsg = logSave(L2) ? ' Logged with its terms frozen.' : ' Could not save (browser storage is blocked).'; drawLog(); };
       dl3.onclick = () => { const a = mk('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(logLoad(), null, 1)], { type: 'application/json' })); a.download = `decision-log-${etToday()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
       clr.onclick = () => { if (window.confirm('Delete every saved decision in this browser?')) { logSave([]); drawLog(); } };
       dl3.disabled = clr.disabled = !L.length; ctl.append(save, dl3, clr, msg); lg.appendChild(ctl);
-      if (!L.length) { const p = mk('p', 'sub'); p.textContent = `Nothing saved yet. Each saved decision keeps the rule exactly as it stood that day and is graded ${GRADE_DAYS} days later against that original rule, never a revised one.`; lg.appendChild(p); return; }
+      const how = mk('p', 'sub'); how.textContent = `Each logged call is scored ${HORIZON_DAYS} days later: the same cash (your contribution, or $1,000 if none is set) either buys TQQQ that day or waits in T-bills and buys on your next regular date, both after a 0.10% fee and valued on the same end date. The dollar difference and the worst fall along the way are shown. Price, rate, dates and amount are frozen when you log it.`; lg.appendChild(how);
+      if (!L.length) return;
       const rec = mk('p', 'mmline'), ul = mk('ul', 'mmlist'); lg.append(rec, ul);
-      const paint = (hist) => { ul.replaceChildren(); let hit = 0, miss = 0, pend = 0;
-        L.slice().reverse().slice(0, 12).forEach((y) => { const g = gradeEntry(y, hist), li = mk('li'), b = mk('b'); if (g.state === 'hit') hit++; else if (g.state === 'miss') miss++; else if (g.state === 'pending') pend++;
-          b.textContent = `${dShort(y.d)} ${y.d.slice(0, 4)}: `; li.append(b, (y.plan ? `${usd(y.amt)} → ${y.plan.map((p) => `${p.n} ${usd(p.g)}`).join(', ')}. ` : '') + `Extra buy: ${y.head}` + (y.rules && y.rules.length ? ` Rule then: ${y.rules.map((r) => `${r.name}, ${r.proven ? 'passed' : 'failed'} (${sgn(r.h1)} / ${sgn(r.h2)} by half)`).join('; ')}.` : '') + ' ');
-          const s = mk('span', 'dtag ' + (g.state === 'hit' ? 'up' : g.state === 'miss' ? 'down' : 'muted')); s.textContent = g.state === 'hit' ? 'Right' : g.state === 'miss' ? 'Wrong' : g.state === 'pending' ? 'Pending' : 'Not graded'; li.append(s, ' ' + g.text); ul.appendChild(li); });
-        rec.textContent = `Record: ${hit} right, ${miss} wrong` + (pend ? `, ${pend} waiting for their grade` : '') + ` (${L.length} saved).`; };
+      const paint = (hist) => { ul.replaceChildren(); let hit = 0, miss = 0, pend = 0, net = 0;
+        L.slice().reverse().slice(0, 12).forEach((y) => { const g = scoreEntry(y, hist), li = mk('li'), b = mk('b'); if (g.state === 'hit') hit++; else if (g.state === 'miss') miss++; else if (g.state === 'pending') pend++; if (g.diff != null) net += g.diff;
+          b.textContent = `${dLong(y.d)}: `; li.append(b, `${y.head}` + (y.terms ? ` Terms: ${usd(y.terms.amt)}, TQQQ $${fx(y.terms.px)}, T-bills ${y.terms.tbill}%, regular buy ${dShort(y.terms.regular)}. ` : ' '));
+          const s = mk('span', 'dtag ' + (g.state === 'hit' ? 'up' : g.state === 'miss' ? 'down' : 'muted')); s.textContent = g.state === 'hit' ? 'Right' : g.state === 'miss' ? 'Wrong' : g.state === 'pending' ? 'Pending' : 'Not scored'; li.append(s, ' ' + g.text); ul.appendChild(li); });
+        rec.textContent = `Record: ${hit} right, ${miss} wrong` + (pend ? `, ${pend} waiting to be scored` : '') + ` (${L.length} logged)` + (hit + miss ? `; the extra buys would have netted ${usd(net)} in total vs the plan.` : '.'); };
       paint(null); loadTqHist().then((hist) => { if (hist) paint(hist); });
     };
     buildForm(); calc(); drawLog();
@@ -3386,25 +3502,6 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     ul.replaceChildren(); const m = MK(); const mr = MR(); if (!m) { const li = mk('li'); li.textContent = dash.data('market').status === 'error' ? 'Market data failed to load.' : '—'; ul.appendChild(li); return; }
     const line = (tag, cls, text, href) => { const li = mk('li'); const t = mk('span', 'dtag ' + cls); t.textContent = tag; const a = mk('a'); a.href = href; a.textContent = text; li.append(t, a); ul.appendChild(li); };
     const v = m.vol || {}, b = m.breadth_history || {}, mm = m.macro || {};
-    { // Bottom line: one sentence pulling together the lines below (descriptive, built from the same data).
-      const off = m.spx_off_high_pct, stt = ST(), cs = stt ? contenders(stt) : [], dn = cs.length ? dailyNow(stt, cs[0]) : null, fw = FW(), t = fw && (fw.trend || {}).SPY, vl = VAL();
-      let tx = `The S&P 500 (${d3.format(',.0f')(m.spx)}) is ${off <= -20 ? 'in a bear market' : off <= -10 ? 'in a correction' : off <= -5 ? 'in a pullback' : 'near its high'} (${sgn(off)} from its high, ${sgn(m.spx_ret_1m)} in a month)`;
-      if (dn) tx += `, ${dn.gap_pct >= 0 ? 'above' : 'below'} its 200-day average, so the tested daily trend rule is ${dn.in_fund ? 'in stocks' : 'in T-bills'}` + (t && (t.state === 'in') !== !!dn.in_fund ? `; the slower month-end rule is still ${t.state === 'in' ? 'in stocks' : 'out'}` : '');
-      tx += '. ' + (vl && vl.cape_pctile != null ? `Valuation is higher than ${vl.cape_pctile}% of months since 1881. ` : '') + 'A description, not a forecast.';
-      const li = mk('li', 'deskhead'); const b = mk('b'); b.textContent = 'Bottom line: '; li.append(b, tx); ul.appendChild(li); }
-    { // What changed since the previous close, from the daily state log (only fields both snapshots have are compared).
-      const sl = dash.data('states_log'), L = sl.status === 'ok' && sl.raw ? sl.raw.rows || [] : [], cur = L[L.length - 1], prev = L.length > 1 ? L[L.length - 2] : null;
-      if (cur && prev) { const ch = [], list = (a) => a.slice(0, 4).join(', ') + (a.length > 4 ? ` and ${a.length - 4} more` : '');
-        if (prev.market && cur.market && prev.market !== cur.market) ch.push(`the S&P 500 went from ${prev.market} to ${cur.market}`);
-        if (prev.vix && cur.vix && prev.vix !== cur.vix) ch.push(`the fear gauge went from ${prev.vix} to ${cur.vix}`);
-        if (prev.breadth_up != null && cur.breadth_up != null && prev.breadth_up !== cur.breadth_up) ch.push(cur.breadth_up ? 'most S&P 500 stocks are back above their 200-day average' : 'fewer than half of S&P 500 stocks are now above their 200-day average');
-        Object.entries(cur.daily || {}).forEach(([k, v]) => { const p = (prev.daily || {})[k]; if (p && p.in !== v.in) ch.push(`${v.name} ${v.in ? 'moved back into its fund' : 'moved to T-bills'}`); });
-        const tin = [], tout = []; Object.entries(cur.trend || {}).forEach(([k, v]) => { const p = (prev.trend || {})[k]; if (p && p !== v) (v === 'in' ? tin : tout).push(k); });
-        if (tin.length) ch.push(`month-end trend rule now in for ${list(tin)}`); if (tout.length) ch.push(`month-end trend rule now out for ${list(tout)}`);
-        [['strong_long', 'long-term'], ['strong_short', 'short-term']].forEach(([k, n]) => { if (!prev[k] || !cur[k]) return; const a = cur[k].filter((x) => !prev[k].includes(x)), d = prev[k].filter((x) => !cur[k].includes(x));
-          if (a.length || d.length) ch.push(`${n} rating` + (a.length ? `: now Strong for ${list(a)}` : '') + (d.length ? `${a.length ? ';' : ':'} no longer Strong for ${list(d)}${n === 'long-term' ? ' (a rating change; they can still be on the long-term ranked list)' : ''}` : '')); });
-        const pd = d3.utcFormat('%a %b %-d')(new Date(prev.date + 'T00:00:00Z'));
-        line('Changed', ch.length ? 'warn' : 'muted', ch.length ? `Since ${pd}'s close: ` + ch.join('; ') + '.' : `Nothing changed since ${pd}'s close in the market's state, fear level, breadth, trend-rule holdings or Strong lists.`, '#ratings'); } }
     const td = todayRead(); if (td) line(td.old ? 'Latest' : 'Today', td.chg >= 0 ? 'up' : 'down', td.head + ': ' + td.text + ` The lines below are as of ${td.closeDay}'s close.`, '#fan');
     const off = m.spx_off_high_pct;
     if (v.term_ratio) line('Stress', v.term_ratio > 1 ? 'down' : 'up', `Fear gauge (VIX) ${d3.format('.1f')(v.vix)}: ${v.vix >= 25 ? 'high' : v.vix >= 18 ? 'elevated' : 'low'}` + (v.term_ratio > 1 ? `, and short-term fear is above longer-term fear, which happens mostly in sell-offs (more than on ${v.term_ratio_rank}% of days since 2010).` : `; no sign of short-term panic.`), '#market');
@@ -3437,11 +3534,6 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const bt = dash.data('ratings_backtest'), bs = bt.status === 'ok' && bt.raw && bt.raw.rows.length ? bt.raw.rows[0].summary.strong : null;
     const cb = dash.data('candidates_backtest'), cbr = cb.status === 'ok' && cb.raw && cb.raw.rows ? cb.raw.rows[0] : null, pass = cbr ? Object.values(cbr.rules).filter((v) => v.works) : [];
     if (rt && zt) line('Caveat', 'muted', `Only one stock rule here passed a strict history test: ` + (pass.length ? `${pass[0].name.toLowerCase()} (earnings backed by cash), whose top third beat the rest by ${ptsG(pass[0].gap_pct)} a year from ${pass[0].from.slice(0, 4)}. ` : 'none yet. ') + `The business checks${bs ? ` (stocks passing them returned ${sgn(bs.ann_pct)} a year, all rated stocks ${sgn(bs.ann_pct - bs.vs_all_pct)})` : ''}, the short-term checks and the bottom zones (held ${zt.held_pct}% vs ${zt.base_held_pct}% for random levels) did not beat chance. Treat those as descriptions.`, '#ratings');
-    { // Keep the summary short: background lines (macro, history, rotation, leaders) fold under one toggle, kept in place before the caveat.
-      const FOLD = ['Macro', 'History', 'Rotation', 'Leaders'], items = [...ul.children].filter((li) => FOLD.includes((li.querySelector('.dtag') || {}).textContent));
-      if (items.length > 1) { const holder = mk('li', 'deskmore'), d = mk('details'), su = mk('summary'), inner = mk('ul', 'desk');
-        su.textContent = `${items.length} background lines: ${items.map((li) => li.querySelector('.dtag').textContent.toLowerCase()).join(', ')}`; d.append(su, inner); holder.appendChild(d);
-        const cav = [...ul.children].find((li) => (li.querySelector('.dtag') || {}).textContent === 'Caveat'); ul.insertBefore(holder, cav || null); items.forEach((li) => inner.appendChild(li)); } }
   });
   dash.draw('olperf', (el) => {
     const r = cur(); el.replaceChildren(); if (!r) { el.textContent = '—'; return; }

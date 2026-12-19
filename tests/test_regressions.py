@@ -21,6 +21,7 @@ import build_sec_events as SE  # noqa: E402
 import build_ratings as BR  # noqa: E402
 import macro_regime as MR  # noqa: E402
 import validate_extra as V  # noqa: E402
+import fred_store as FS  # noqa: E402
 
 
 class FedFunds(unittest.TestCase):
@@ -266,6 +267,42 @@ class ExtraBuyNeedsBothHalves(unittest.TestCase):
         d["rows"][0]["rules"]["dip10"]["half2"]["vs_monthly_pct"] = -25.7
         with self.assertRaises(AssertionError):
             V.check_entry(d)
+
+
+class FredOutage(unittest.TestCase):
+    """Dec 18 2026: FRED refused GitHub's runners (403), every T-bill and rate series came back empty, and the TQQQ lab,
+    the dip-rule check and the strategy lab all stopped rebuilding. FRED being down must fall back, never empty."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = Path(tempfile.mkdtemp())
+        self.saved = (FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._treasury)
+        FS.STORE, FS.SEED, FS.STATUS = self.tmp / "store", self.tmp / "seed", self.tmp / "rates_status.json"
+        FS.DOWN = FS.STORE / "_fred_down"
+        FS.SEED.mkdir(parents=True)
+        import gzip
+        (FS.SEED / "TB3MS.json.gz").write_bytes(gzip.compress(json.dumps({"2026-10-01": 4.0, "2026-11-01": 4.1}).encode()))
+        (FS.SEED / "BAMLH0A0HYM2.json.gz").write_bytes(gzip.compress(json.dumps({"2026-12-10": 3.76}).encode()))
+        FS._fred = lambda series: None  # FRED down
+        bills = [{"Date": "12/17/2026", "13 WEEKS BANK DISCOUNT": "4.29"}, {"Date": "12/18/2026", "13 WEEKS BANK DISCOUNT": "4.31"}]
+        par = [{"Date": "12/18/2026", "10 Yr": "4.98", "3 Mo": "4.42"}]
+        FS._treasury = lambda kind, year: bills if kind == "daily_treasury_bill_rates" else par if kind == "daily_treasury_yield_curve" else []
+
+    def tearDown(self):
+        FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._treasury = self.saved
+
+    def test_tbills_come_from_treasury(self):
+        tb = FS.get("TB3MS")
+        self.assertEqual(tb["2026-10-01"], 4.0)          # history kept from the last good copy
+        self.assertEqual(tb["2026-12-01"], 4.3)          # this month from Treasury's 13-week rate
+        self.assertEqual(json.loads(FS.STATUS.read_text())["series"]["TB3MS"]["source"], "Treasury")
+
+    def test_spread_is_computed(self):
+        self.assertAlmostEqual(FS.get("T10Y3M")["2026-12-18"], 0.56)
+
+    def test_series_without_backup_keeps_last_copy(self):
+        self.assertEqual(FS.get("BAMLH0A0HYM2"), {"2026-12-10": 3.76})
+        self.assertEqual(json.loads(FS.STATUS.read_text())["series"]["BAMLH0A0HYM2"]["source"], "last good copy")
 
 
 if __name__ == "__main__":

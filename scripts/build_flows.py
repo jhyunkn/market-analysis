@@ -27,6 +27,8 @@ MIN_BUY_USD = 10_000
 SKIP_GROUPS = {"Market & sector ETFs", "Leveraged ETFs"}
 
 # Display name, pattern on the 13F filer name, kind. Trading firms' 13F changes mostly reflect hedging and market making.
+BUDGET_S = 600  # the workflow step is cut off at 15 minutes
+
 NOTABLE = [
     ("Berkshire Hathaway", r"berkshire hathaway", "fund"), ("Bridgewater", r"bridgewater", "fund"),
     ("Renaissance Technologies", r"renaissance tech", "fund"), ("Citadel", r"citadel advisors", "fund"),
@@ -204,14 +206,19 @@ def earnings_history(sym: str) -> list[dict]:
 
 def main() -> int:
     force = "--force" in sys.argv
-    if OUT.exists() and not force:
+    prev: dict[str, dict] = {}
+    if OUT.exists():
         try:
-            gen = dt.datetime.fromisoformat(json.loads(OUT.read_text())["meta"]["generated_at"].replace("Z", "+00:00"))
-            if dt.datetime.now(dt.timezone.utc) - gen < dt.timedelta(hours=20):
-                print("flows: built less than 20 hours ago; skipping")
-                return 0
+            old = json.loads(OUT.read_text())
+            gen = old["meta"]["generated_at"]
+            prev = {r["symbol"]: {**r, "at": r.get("at") or gen} for r in old["rows"]}
         except Exception:
-            pass
+            prev = {}
+    now_utc = dt.datetime.now(dt.timezone.utc)
+    age = lambda r: now_utc - dt.datetime.fromisoformat(r["at"].replace("Z", "+00:00"))  # noqa: E731
+    if prev and not force and all(age(r) < dt.timedelta(hours=20) for r in prev.values()):
+        print("flows: every stock read less than 20 hours ago; skipping")
+        return 0
     universe = json.loads(UNIVERSE.read_text(encoding="utf-8"))["symbols"]
     prices = {r["symbol"]: r["price"] for r in json.loads(SUMMARY.read_text(encoding="utf-8"))["rows"]}
     today = dt.datetime.now(ZoneInfo("America/New_York")).date()
@@ -224,22 +231,37 @@ def main() -> int:
         return {"symbol": sym, "group": u.get("group"), "price": prices.get(sym), "insiders": ins, "institutions": inst, "short": sh, "earnings_hist": eh}
 
     todo = [u for u in universe if u.get("group") not in SKIP_GROUPS and not u["symbol"].endswith("-USD")]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        rows = list(pool.map(one, todo))
-    ok = sum(1 for r in rows if r["insiders"] or r["institutions"] or r["short"])
-    if ok < len(rows) * 0.5:
-        print(f"flows: only {ok} of {len(rows)} stocks returned data; keeping the previous file", file=sys.stderr)
+    # Stalest first, under a time budget: Nasdaq stalls from cloud runners at times, so each run refreshes what it can and
+    # every stock keeps its last read (with its own date) until its turn comes.
+    todo.sort(key=lambda u: (prev.get(u["symbol"]) or {}).get("at") or "")
+    stamp = now_utc.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=4)
+    futs = {pool.submit(one, u): u["symbol"] for u in todo}
+    fresh: dict[str, dict] = {}
+    try:
+        for f in concurrent.futures.as_completed(futs, timeout=BUDGET_S):
+            r = f.result()
+            if r["insiders"] or r["institutions"] or r["short"]:
+                fresh[r["symbol"]] = {**r, "at": stamp}
+    except concurrent.futures.TimeoutError:
+        print(f"::warning::flows: time budget ({BUDGET_S}s) reached after {len(fresh)} of {len(todo)} stocks; the rest keep their last read")
+    pool.shutdown(wait=False, cancel_futures=True)
+    if not fresh:
+        print("flows: no stock returned data; keeping the previous file", file=sys.stderr)
         return 1
+    rows = [fresh.get(u["symbol"]) or prev.get(u["symbol"]) for u in todo]
+    rows = [r for r in rows if r]
+    ok = sum(1 for r in rows if r["insiders"] or r["institutions"] or r["short"])
     quarters = sorted({r["institutions"]["quarter"] for r in rows if r.get("institutions") and r["institutions"].get("quarter")})
     payload = {"rows": rows, "meta": {
         "generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
-        "stocks": len(rows), "with_data": ok, "latest_13f_quarter": quarters[-1] if quarters else None,
+        "stocks": len(rows), "with_data": ok, "refreshed_now": len(fresh), "oldest_read": min(r["at"] for r in rows), "latest_13f_quarter": quarters[-1] if quarters else None,
         "notable": [{"fund": n, "kind": k} for n, _, k in NOTABLE],
         "sources": ["Nasdaq company pages: insider trades (SEC Form 4), institutional holdings (SEC 13F), short interest (FINRA)"],
         "notes": "Insider counts use open-market buys and sales; pre-planned (10b5-1) sales are counted separately; option exercises and grants are excluded. "
                  "13F holdings are as of quarter end and filed up to 45 days later, long positions only. Notable funds are found among each stock's 400 largest holders."}}
     OUT.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"flows: {ok} of {len(rows)} stocks, 13F quarter {payload['meta']['latest_13f_quarter']}")
+    print(f"flows: {ok} of {len(rows)} stocks ({len(fresh)} refreshed now), 13F quarter {payload['meta']['latest_13f_quarter']}")
     return 0
 
 

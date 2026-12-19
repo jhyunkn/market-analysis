@@ -48,6 +48,7 @@ TODAY = NOW.astimezone(ET).date()
 ETF_GROUPS = {"Market & sector ETFs", "Leveraged ETFs"}
 TREND_TRACK = ["SPY", "QQQ", "IWM", "DIA", "TQQQ", "UPRO", "SOXL", "TECL", "SMH", "XLK"]
 LOG_KEEP_DAYS = 400
+OPTIONS_BUDGET_S = 300
 
 
 def http_json(url: str, headers: dict | None = None, timeout: int = 30, tries: int = 3):
@@ -63,20 +64,8 @@ def http_json(url: str, headers: dict | None = None, timeout: int = 30, tries: i
 
 
 def fred(series: str) -> dict[str, float]:
-    req = urllib.request.Request(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}", headers={"User-Agent": "curl/8.7.1"})
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(req, timeout=40) as r:
-                lines = r.read().decode().splitlines()[1:]
-            out = {}
-            for line in lines:
-                d, _, v = line.partition(",")
-                if v not in (".", ""):
-                    out[d] = float(v)
-            return out
-        except Exception:  # noqa: BLE001
-            time.sleep(2 * (attempt + 1))
-    return {}
+    import fred_store
+    return fred_store.get(series)
 
 
 def load_prices(sym: str) -> dict[dt.date, float]:
@@ -358,8 +347,17 @@ def main() -> int:
         print("options-only run outside market hours; nothing to refresh")
         return 0
     t0 = time.time()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
-        options = [o for o in pool.map(lambda u: options_for(u, summ, earn), universe) if o]
+    # Nasdaq's option API sometimes stalls from cloud runners; stop at the time budget and keep the previous reads for the rest.
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=6)
+    futs = [pool.submit(options_for, u, summ, earn) for u in universe]
+    options = []
+    try:
+        for f in concurrent.futures.as_completed(futs, timeout=OPTIONS_BUDGET_S):
+            if f.result():
+                options.append(f.result())
+    except concurrent.futures.TimeoutError:
+        print(f"::warning::option chains: time budget ({OPTIONS_BUDGET_S}s) reached; keeping earlier reads for the rest")
+    pool.shutdown(wait=False, cancel_futures=True)
     print(f"options: {len(options)} of {len(universe)} symbols in {time.time() - t0:.0f}s")
     prev_path = DATA / "forward.json"
     prev_row = json.loads(prev_path.read_text())["rows"][0] if prev_path.exists() else {}
@@ -390,12 +388,12 @@ def main() -> int:
                     track[u["symbol"]] = tr
     rec, gdp = recession(), gdpnow()
     score = update_log(options, {s: trend[s] for s in TREND_TRACK if s in trend}, summ)
-    if len(options) < 0.6 * len(universe):
-        print(f"::warning::options data for only {len(options)} symbols; keeping the previous option ranges")
-        if prev_row:
-            old = {r["symbol"]: r for r in prev_row.get("options", [])}
-            got = {o["symbol"] for o in options}
-            options += [o for s, o in old.items() if s not in got]
+    stamp = NOW.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    for o in options:
+        o["at"] = stamp
+    if prev_row:  # symbols not read this time keep their last read, marked with when it was taken
+        got = {o["symbol"] for o in options}
+        options += [{**o, "at": o.get("at") or prev_row.get("options_at")} for o in prev_row.get("options", []) if o["symbol"] not in got]
     payload = {"rows": [{"asof": TODAY.isoformat(), "options_at": NOW.replace(microsecond=0).isoformat().replace("+00:00", "Z"), "options": sorted(options, key=lambda o: o["symbol"]), "trend": trend, "trend_track": track,
                          "recession": rec, "gdpnow": gdp, "scorecard": score}],
                "meta": {"generated_at": NOW.replace(microsecond=0).isoformat().replace("+00:00", "Z"), "generator": "scripts/build_forward.py",
