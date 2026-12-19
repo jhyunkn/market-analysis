@@ -1,7 +1,7 @@
 """One place every builder gets FRED series from, so a FRED outage never empties a dataset.
 
 Order: (1) a copy fetched in the last few hours; (2) FRED itself; (3) for Treasury rates, the US Treasury's own daily
-files (home.treasury.gov, the source FRED republishes), merged onto the last good copy; (4) the last good copy as is.
+files (home.treasury.gov) and the New York Fed's fed funds rate, the sources FRED republishes, merged onto the last good copy; (4) the last good copy as is.
 The last good copy lives in .cache/fred (kept between workflow runs by actions/cache) and, the first time, in the
 committed seed config/fred_seed/<ID>.json.gz. Every lookup is noted in data/rates_status.json (last date, source) so the
 page can say which inputs are behind.
@@ -32,7 +32,8 @@ PAR = {"DGS1MO": "1 Mo", "DGS3MO": "3 Mo", "DGS6MO": "6 Mo", "DGS1": "1 Yr", "DG
 REAL = {"DFII5": "5 YR", "DFII10": "10 YR"}
 SPREADS = {"T10Y3M": ("DGS10", "DGS3MO"), "T10Y2Y": ("DGS10", "DGS2"), "T5YIE": ("DGS5", "DFII5"), "T10YIE": ("DGS10", "DFII10")}
 MONTHLY_BILL = "TB3MS"  # monthly average of the 3-month bill (discount basis); Treasury's 13-week bank-discount rate
-BACKUP = set(PAR) | set(REAL) | set(SPREADS) | {MONTHLY_BILL}
+NYFED = {"DFF": "effr"}  # the effective fed funds rate, published by the New York Fed (FRED's own source)
+BACKUP = set(PAR) | set(REAL) | set(SPREADS) | {MONTHLY_BILL} | set(NYFED)
 
 
 def _load(series: str) -> tuple[dict[str, float], float, str]:
@@ -124,6 +125,12 @@ def _treasury_daily(series: str, since: str) -> dict[str, float]:
     return {d: v for d, v in out.items() if d >= since}
 
 
+def _nyfed(series: str, since: str) -> dict[str, float]:
+    text = _get(f"https://markets.newyorkfed.org/api/rates/unsecured/{NYFED[series]}/search.json?startDate={since}&endDate={dt.date.today().isoformat()}")
+    rows = json.loads(text).get("refRates", []) if text else []
+    return {r["effectiveDate"]: float(r["percentRate"]) for r in rows if r.get("percentRate") is not None}
+
+
 def _treasury_monthly_bill(since: str) -> dict[str, float]:
     by_month: dict[str, list[float]] = {}
     for y in range(int(since[:4]), dt.date.today().year + 1):
@@ -146,7 +153,7 @@ def _note_locked(series: str, values: dict[str, float], source: str) -> None:
         st = {}
     st.setdefault("series", {})[series] = {"last": max(values) if values else None, "source": source,
                                            "checked_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")}
-    st["meta"] = {"generator": "scripts/fred_store.py", "sources": ["FRED (St. Louis Fed)", "US Treasury daily rate files (backup for Treasury yields and bills)"]}
+    st["meta"] = {"generator": "scripts/fred_store.py", "sources": ["FRED (St. Louis Fed)", "US Treasury daily rate files (backup for Treasury yields and bills)", "New York Fed (backup for the fed funds rate)"]}
     STATUS.parent.mkdir(parents=True, exist_ok=True)
     tmp = STATUS.with_suffix(".tmp")
     tmp.write_text(json.dumps(st, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
@@ -167,15 +174,15 @@ def get(series: str) -> dict[str, float]:
     if series in BACKUP:
         since = (max(values) if values else "1990-01-01")[:7] + "-01"
         try:
-            add = _treasury_monthly_bill(since) if series == MONTHLY_BILL else _treasury_daily(series, since)
+            add = _treasury_monthly_bill(since) if series == MONTHLY_BILL else _nyfed(series, since) if series in NYFED else _treasury_daily(series, since)
         except Exception as exc:  # noqa: BLE001
             print(f"  Treasury backup for {series} failed: {exc}")
             add = {}
         if add:
             values = {**values, **add}
-            _save(series, values, "Treasury")
-            print(f"FRED {series} unavailable; Treasury backup through {max(add)}")
-            _note(series, values, "Treasury")
+            _save(series, values, "New York Fed" if series in NYFED else "Treasury")
+            print(f"FRED {series} unavailable; {'New York Fed' if series in NYFED else 'Treasury'} backup through {max(add)}")
+            _note(series, values, "New York Fed" if series in NYFED else "Treasury")
             return values
     if values:
         print(f"FRED {series} unavailable; using the last good copy (through {max(values)})")

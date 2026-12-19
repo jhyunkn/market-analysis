@@ -276,7 +276,7 @@ class FredOutage(unittest.TestCase):
     def setUp(self):
         import tempfile
         self.tmp = Path(tempfile.mkdtemp())
-        self.saved = (FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._treasury)
+        self.saved = (FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._treasury, FS._nyfed)
         FS.STORE, FS.SEED, FS.STATUS = self.tmp / "store", self.tmp / "seed", self.tmp / "rates_status.json"
         FS.DOWN = FS.STORE / "_fred_down"
         FS.SEED.mkdir(parents=True)
@@ -284,18 +284,24 @@ class FredOutage(unittest.TestCase):
         (FS.SEED / "TB3MS.json.gz").write_bytes(gzip.compress(json.dumps({"2026-10-01": 4.0, "2026-11-01": 4.1}).encode()))
         (FS.SEED / "BAMLH0A0HYM2.json.gz").write_bytes(gzip.compress(json.dumps({"2026-12-10": 3.76}).encode()))
         FS._fred = lambda series: None  # FRED down
+        FS._nyfed = lambda series, since: {"2026-12-17": 4.14}
+        (FS.SEED / "DFF.json.gz").write_bytes(gzip.compress(json.dumps({"2026-12-10": 4.12}).encode()))
         bills = [{"Date": "12/17/2026", "13 WEEKS BANK DISCOUNT": "4.29"}, {"Date": "12/18/2026", "13 WEEKS BANK DISCOUNT": "4.31"}]
         par = [{"Date": "12/18/2026", "10 Yr": "4.98", "3 Mo": "4.42"}]
         FS._treasury = lambda kind, year: bills if kind == "daily_treasury_bill_rates" else par if kind == "daily_treasury_yield_curve" else []
 
     def tearDown(self):
-        FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._treasury = self.saved
+        FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._treasury, FS._nyfed = self.saved
 
     def test_tbills_come_from_treasury(self):
         tb = FS.get("TB3MS")
         self.assertEqual(tb["2026-10-01"], 4.0)          # history kept from the last good copy
         self.assertEqual(tb["2026-12-01"], 4.3)          # this month from Treasury's 13-week rate
         self.assertEqual(json.loads(FS.STATUS.read_text())["series"]["TB3MS"]["source"], "Treasury")
+
+    def test_fed_funds_from_new_york_fed(self):
+        # Dec 19: Fed funds stuck at Dec 10 failed the consistency check and froze the business figures
+        self.assertEqual(max(FS.get("DFF")), "2026-12-17")
 
     def test_spread_is_computed(self):
         self.assertAlmostEqual(FS.get("T10Y3M")["2026-12-18"], 0.56)
