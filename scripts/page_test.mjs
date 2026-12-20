@@ -53,7 +53,13 @@ const picks = await page.evaluate(async () => { const d = await (await fetch('da
   const deep = rows.filter((r) => r.dd_52w_pct < -40).slice(0, 2), thin = rows.filter((r) => r.analysts != null && r.analysts < 3 && r.upside_to_mean_pct > 100).slice(0, 1), pin = rows.filter((r) => r.pinned).slice(0, 1);
   return [...deep, ...thin, ...pin].map((r) => ({ s: r.symbol, dd: r.dd_52w_pct, pinned: !!r.pinned, thin: r.analysts < 3 })); });
 for (const p of picks) {
-  await page.fill('input[list="qlist"]', p.s); await page.getByRole('button', { name: 'Show', exact: true }).click(); await page.waitForTimeout(1500);
+  // the search answers "should I add?" on Today first; its link opens the full stock section
+  await page.fill('#q', p.s); await page.getByRole('button', { name: 'Show', exact: true }).click(); await page.waitForTimeout(800);
+  const ans = await text('#addcard .addans b'), why = await text('#addcard .addnext');
+  if (!/^(Add|Wait|Don't add|Not applicable|Not enough data)/.test(ans) || !why) problems.push(`${p.s}: the "Add to a stock?" card gives no answer ("${ans}")`);
+  if (p.pinned && !/^Not applicable/.test(ans)) problems.push(`${p.s}: pinned to a takeover price but the add card says "${ans}"`);
+  if (/^Wait/.test(ans) && !/Turns to Add if/.test(why)) problems.push(`${p.s}: "Wait" without saying what would change it`);
+  await page.locator('#addcard .addlink').click(); await page.waitForTimeout(1500);
   const head = await text('[data-draw=olsummary], #fan');
   if (p.dd < -15 && /near its high/i.test(head)) problems.push(`${p.s} is ${p.dd}% below its high but the page says "near its high"`);
   if (p.pinned && !(await text('[data-draw=oldeal]'))) problems.push(`${p.s} looks pinned to a takeover price but shows no takeover note`);

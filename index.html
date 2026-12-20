@@ -212,6 +212,22 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 .pwr .olverdict ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: var(--cds-font-size-caption); line-height: 1.4; }
 .pwr .olverdict li { padding-left: 1.4em; text-indent: -1.4em; } .pwr .olverdict li .m { display: inline-block; width: 1.4em; text-indent: 0; font-weight: 600; }
 .pwr .olverdict li .m.p { color: var(--color-ok); } .pwr .olverdict li .m.n { color: var(--color-bad); } .pwr .olverdict li .m.z { color: var(--color-fg-muted); }
+.pwr .addcard { scroll-margin-top: calc(var(--topbar-h, 96px) + 8px); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 12px 14px; margin: var(--cds-gap-md) 0; background: var(--color-panel); }
+.pwr .addcard .addh { margin: 0; font-size: 18px; }
+.pwr .addans { border-left: 4px solid var(--color-border-line); padding: 4px 0 2px 12px; margin: 12px 0 8px; }
+.pwr .addans.add { border-left-color: var(--color-ok); } .pwr .addans.wait { border-left-color: var(--color-warn); } .pwr .addans.no { border-left-color: var(--color-bad); }
+.pwr .addans small { font-size: 12px; color: var(--color-fg-muted); }
+.pwr .addans b { display: block; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 26px; line-height: 1.15; margin: 2px 0 4px; }
+.pwr .addans.add b { color: var(--color-ok); } .pwr .addans.wait b { color: var(--color-warn); } .pwr .addans.no b { color: var(--color-bad); }
+.pwr .addnext { margin: 0 0 8px; max-width: 80ch; line-height: 1.45; }
+.pwr .addans ul, .pwr .addmore ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: var(--cds-font-size-caption); line-height: 1.4; }
+.pwr .addans li, .pwr .addmore li { padding-left: 1.4em; text-indent: -1.4em; }
+.pwr .addans li .m, .pwr .addmore li .m { display: inline-block; width: 1.4em; text-indent: 0; font-weight: 600; }
+.pwr .addans li .k { font-weight: 600; margin-right: 6px; }
+.pwr .addans .m.p, .pwr .addmore .m.p { color: var(--color-ok); } .pwr .addans .m.n, .pwr .addmore .m.n { color: var(--color-bad); } .pwr .addans .m.z, .pwr .addmore .m.z { color: var(--color-fg-muted); }
+.pwr .addyours { margin: 8px 0; font-size: var(--cds-font-size-caption); max-width: 80ch; }
+.pwr .addmore { margin: 6px 0; font-size: var(--cds-font-size-caption); } .pwr .addmore summary { cursor: pointer; color: var(--color-fg-muted); }
+.pwr .addlink { display: inline-block; margin-top: 4px; font-weight: 600; }
 .pwr .olverdict p { margin: 6px 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.4; }
 .pwr .olcycle { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 10px 14px; margin: 0 0 var(--cds-gap-md); }
 .pwr .olcycle h3 { margin: 0 0 4px; }
@@ -522,7 +538,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   </header>
   <div class="pwr" style="margin-top: 14px">
   <div class="topbar" id="searchbox">
-    <div class="qrow" role="search"><label for="q" class="vh">Search a stock</label><input id="q" class="qinput" type="search" list="qlist" placeholder="Search a stock: NVDA, Apple, Coca-Cola…" aria-keyshortcuts="/" title="Press / to search" autocomplete="off" spellcheck="false"><button type="button" id="qgo" class="qgo">Show</button></div>
+    <div class="qrow" role="search"><label for="q" class="vh">Search a stock</label><input id="q" class="qinput" type="search" list="qlist" placeholder="Should I add to a stock? Type NVDA, Apple…" aria-keyshortcuts="/" title="Press / to search" autocomplete="off" spellcheck="false"><button type="button" id="qgo" class="qgo">Show</button></div>
     <datalist id="qlist" data-draw="qlist" data-source="outlook_summary"></datalist>
     <nav class="jump" aria-label="Sections"><a href="#summary"><b>Today</b></a><a href="#strategy"><b>Strategy lab</b></a><a href="#tqqq"><b>TQQQ</b></a><a href="#ahead"><b>Outlook</b></a><a href="#ratings"><b>Stock ratings</b></a><a href="#century"><b>Long view</b></a><span class="navsep">·</span><a href="#drivers">Market background</a><a href="#fan">One stock</a><a href="#olboardbox">All stocks</a><a href="#about">About</a></nav>
     <p class="sub qmsg" id="qmsg" hidden></p>
@@ -532,6 +548,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <h2>Today in brief <span class="statuschip" data-draw="statuschip" data-source="health outlook_summary live"></span></h2>
       <div class="statusline" id="topstale" data-draw="topstale" data-source="health market outlook_summary live" role="status"></div>
       <div class="brief" data-draw="brief" data-source="health tqqq_entry tqqq_lab market states_log strategies valuation"></div>
+      <div class="addcard" id="addcard" data-draw="addcard" data-source="outlook_summary ratings candidates_backtest live" role="region" aria-label="Should I add to a stock?"></div>
       <div class="livestrip" data-draw="livestrip" data-source="live"></div>
       <h3 class="subh glancehead">The research, at a glance <span class="sub">each line is today's reading; tap one for the full section</span></h3>
       <div class="glance" data-draw="glance" data-source="health strategies tqqq_entry tqqq_lab forward outlook_summary ratings candidates_backtest valuation cycles macro_regime market flows"></div>
@@ -1038,7 +1055,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   const go = () => { const q = document.getElementById('q'), msg = document.getElementById('qmsg'); if (!q) return; const v = q.value.trim().toUpperCase(); if (!v) return; q.value = q.value.trim();
     const lv = v.toLowerCase(), nmOf = (r) => (r.name || '').toLowerCase();
     const hit = S().find((r) => r.symbol === v) || S().find((r) => nmOf(r) === lv) || S().find((r) => r.symbol.startsWith(v)) || S().find((r) => nmOf(r).startsWith(lv)) || S().find((r) => nmOf(r).includes(lv));
-    if (hit) { choose(hit.symbol); q.value = hit.symbol; document.getElementById('fan')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); if (msg) msg.hidden = true; }
+    if (hit) { q.value = hit.symbol; if (msg) msg.hidden = true; showAdd(hit.symbol, true); }
     else if (msg) { msg.hidden = false; msg.textContent = v + ' is not covered yet. Covered stocks appear as you type (ticker or company name); new ones can be added to the list in the source repo.'; } };
   document.getElementById('qgo')?.addEventListener('click', go);
   document.getElementById('q')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
@@ -2212,7 +2229,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     card('Short-term rating', `${x.short.rating} · ${x.short.passed} of 6`, sub(x.short.checks, ST_L, shortWhy(x)), x.short.rating === 'Strong' ? 'good' : x.short.rating === 'Weak' ? 'bad' : ''); });
 
   // One plain answer per stock, from the checks this page already runs. Each signal counts +1, -1 or 0; the same thresholds as the build.
-  dash.draw('olverdict', (el) => { el.replaceChildren(); el.className = 'olverdict'; const c = cur(); if (!c) return;
+  // The signal screen for one stock, shared by the stock section and the "Add to a stock?" card on Today.
+  const stockScreen = (c) => {
     const sig = [], add = (v, t) => sig.push([v, t]);
     const lev = /^Leveraged fund/.test(c.action_why || '');
     if (lev) add(c.action === 'Avoid for now' ? -1 : 0, c.action === 'Avoid for now' ? c.action_why.replace(/\.$/, '') : 'Leveraged fund: none of the danger conditions is on');
@@ -2235,11 +2253,73 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     else if (net >= 2) { word = 'Mixed: good signals, but the trend is down'; cls = ''; }
     else if (net <= -2) { word = 'Screen: most checks point against it (not a validated sell signal)'; cls = 'no'; }
     else { word = 'Mixed: no clear lean either way'; cls = ''; }
+    return { sig, plus, minus, net, scored, word, cls, lev };
+  };
+  dash.draw('olverdict', (el) => { el.replaceChildren(); el.className = 'olverdict'; const c = cur(); if (!c) return;
+    const { sig, plus, minus, scored, word, cls } = stockScreen(c);
     if (cls) el.classList.add(cls);
     const a = mk('small'); a.textContent = 'How many of the checks favour it now? (a screen)'; const b = mk('b'); b.textContent = word;
     const ul = mk('ul'); sig.forEach(([v, t]) => { const li = mk('li'), m = mk('span', 'm ' + (v > 0 ? 'p' : v < 0 ? 'n' : 'z')); m.textContent = v > 0 ? '+' : v < 0 ? '−' : '·'; li.append(m, t); ul.appendChild(li); });
     const n = mk('p'); n.textContent = `${plus} for, ${minus} against, ${sig.length - scored} neutral. A lean, not a forecast: only the cash-backed check has passed this page's history test on individual stocks; the others are screens. The same rules for every stock, not advice for your situation.`;
     el.append(a, b, ul, n); });
+
+  // "Add to a stock?" on Today: one of three answers (Add / Wait / Don't add) from the same screen plus trend and price,
+  // with what would change a Wait, and a link to the full stock section. The last stock checked is remembered per browser.
+  let addPick = null; try { addPick = localStorage.getItem('ma-addpick'); } catch (e) { /* storage blocked */ }
+  const STRETCH = 15; // % above the 50-day average that counts as stretched
+  const showAdd = (sym, scroll) => { addPick = sym; try { localStorage.setItem('ma-addpick', sym); } catch (e) { /* ignore */ }
+    dash.draw('addcard'); if (scroll) document.getElementById('addcard')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  window.maShowAdd = showAdd;
+  const findStock = (raw) => { const v = (raw || '').trim().toUpperCase(); if (!v) return null; const lv = v.toLowerCase(), nm = (r) => (r.name || '').toLowerCase();
+    return S().find((r) => r.symbol === v) || S().find((r) => nm(r) === lv) || S().find((r) => r.symbol.startsWith(v)) || S().find((r) => nm(r).startsWith(lv)) || S().find((r) => nm(r).includes(lv)) || null; };
+  window.maFindStock = findStock;
+  const addVerdict = (c) => {
+    const s = stockScreen(c), lq = liveQ(c.symbol), px = lq ? lq.price : c.price, usd = (v) => fmtp(v);
+    const vs50 = c.ma50 ? (px / c.ma50 - 1) * 100 : null, stretched = vs50 != null && vs50 > STRETCH;
+    const zones = c.bottom_zones || [], z = zones.find((q) => q.role === 'main') || zones[0];
+    const nearZone = z && px <= z.hi * 1.05 && px >= z.lo * 0.97, down = c.trend === 'Downtrend', up = c.trend === 'Uptrend' || c.trend === 'Pullback in uptrend';
+    const avoidLev = s.lev && c.action === 'Avoid for now';
+    let kind, head, next = '';
+    if (c.pinned) { kind = 'na'; head = 'Not applicable'; next = 'It trades near a fixed price, most likely a takeover offer, so there is nothing to gain by adding.'; }
+    else if (s.sig.length < 3) { kind = 'na'; head = 'Not enough data'; next = 'Too few of the checks have data for this one. Use the full research below.'; }
+    else if (s.net >= 2 && !down && !stretched && !avoidLev) { kind = 'add'; head = 'Add: the checks favour it'; next = 'Most checks favour it, the trend is not down and the price is not stretched.' + (nearZone ? ` It is also near ${usd(z.lo)}–${usd(z.hi)}, where past drops stopped.` : ''); }
+    else if (s.net >= 2) { kind = 'wait'; head = 'Wait: good stock, wrong moment';
+      const t = [];
+      if (avoidLev) t.push('a danger condition for leveraged funds is on; it lifts when ' + (c.action_why || '').replace(/^Leveraged fund[^:]*:\s*/, '').replace(/\.$/, ''));
+      if (down) t.push(`it closes above ${usd(c.promote_level || c.ma50)} (its ${c.promote_basis || '50-day average'}), ending the downtrend`);
+      if (stretched) t.push(`it pulls back to about ${usd(c.ma50 * (1 + STRETCH / 100))} or lower (now ${Math.round(vs50)}% above its 50-day average)`);
+      next = 'Turns to Add if ' + t.join(', or ') + ', while the checks still favour it.' + (z && !nearZone && px > z.hi ? ` Past drops stopped around ${usd(z.lo)}–${usd(z.hi)} (${P().pct((z.hi / px - 1) * 100, 0)} from here).` : ''); }
+    else if (s.net <= -2) { kind = 'no'; head = "Don't add: most checks point against it"; next = `${s.minus} checks against, ${s.plus} for. Keep your regular plan.`; }
+    else { kind = 'mixed'; head = "Don't add: no clear reason to";
+      next = (s.minus ? `The checks are split (${s.plus} for, ${s.minus} against)` : `Only ${s.plus} check${s.plus === 1 ? '' : 's'} favour${s.plus === 1 ? 's' : ''} it`) + `; Add needs at least two more for than against. Without that, an extra buy is a guess, so keep your regular plan.`
+        + (down ? ` It would also need the downtrend to end (a close above ${usd(c.promote_level || c.ma50)}).` : ''); }
+    const rows = [
+      [s.net >= 2 ? 1 : s.net <= -2 ? -1 : 0, 'Checks', `${s.plus} for, ${s.minus} against, ${s.sig.length - s.scored} neutral`],
+      [up ? 1 : down ? -1 : 0, 'Trend', down ? `Down: below its 200-day average (${usd(c.ma200)}) and the 50-day is falling` : c.trend === 'Uptrend' ? `Up: above its 200-day average (${usd(c.ma200)})` : c.trend === 'Pullback in uptrend' ? 'Pulling back inside an uptrend' : (c.trend || 'Unknown')],
+      [stretched ? -1 : nearZone ? 1 : 0, 'Price', `${usd(px)}${vs50 != null ? `, ${vs50 >= 0 ? '+' : '−'}${Math.abs(Math.round(vs50))}% vs its 50-day average` : ''}` + (stretched ? ' (stretched)' : nearZone ? `, at a past bottom zone (${usd(z.lo)}–${usd(z.hi)})` : z && px > z.hi ? `; nearest bottom zone ${usd(z.lo)}–${usd(z.hi)}` : '')],
+    ];
+    if (c.buy_pct != null && !c.analyst_stale) rows.push([0, 'Analysts', `${c.buy_pct}% rate it a buy${c.upside_to_mean_pct != null ? `; average target ${P().pct(c.upside_to_mean_pct, 0)} from here` : ''}`]);
+    return { kind, head, next, rows, s, px, c };
+  };
+  dash.draw('addcard', (el) => { el.replaceChildren(); const rows = S();
+    const h = mk('h3', 'subh addh'); h.textContent = 'Add to a stock?'; el.appendChild(h);
+    if (!rows.length) { const p = mk('p', 'sub'); p.textContent = 'Loading…'; el.appendChild(p); return; }
+    const c = addPick && rows.find((r) => r.symbol === addPick);
+    if (!c) { const p = mk('p', 'sub'); p.textContent = 'Type a stock you own or are thinking about in the search box at the top. You get one answer here (Add, Wait or Don’t add), the reasons, and what would change it.'; el.appendChild(p); return; }
+    const v = addVerdict(c), box = mk('div', 'addans ' + v.kind);
+    const nm = mk('small'); nm.textContent = P().tn(c.symbol) + ' · ' + fmtp(v.px);
+    const b = mk('b'); b.textContent = v.head; const nx = mk('p', 'addnext'); nx.textContent = v.next;
+    const ul = mk('ul'); v.rows.forEach(([s2, k, t]) => { const li = mk('li'), m = mk('span', 'm ' + (s2 > 0 ? 'p' : s2 < 0 ? 'n' : 'z')); m.textContent = s2 > 0 ? '✓' : s2 < 0 ? '✗' : '·'; const kk = mk('span', 'k'); kk.textContent = k; li.append(m, kk, t); ul.appendChild(li); });
+    box.append(nm, b, nx, ul);
+    const yours = mk('p', 'addyours');
+    yours.textContent = 'Your part: ' + (c.crash_dd3_worst != null ? `its worst fall within 3 months of a past crash was ${P().pct(c.crash_dd3_worst, 0)}. After this buy, could you sit through that on this position?` : 'after this buy, would this one stock be more of your money than you could watch fall by half?') + (c.symbol === 'TQQQ' ? ' For TQQQ, the Extra buy tile above uses the tested dip rules.' : '');
+    const more = mk('details', 'addmore'), sm = mk('summary'); sm.textContent = 'Every check behind the answer';
+    const ul2 = mk('ul'); v.s.sig.forEach(([s2, t]) => { const li = mk('li'), m = mk('span', 'm ' + (s2 > 0 ? 'p' : s2 < 0 ? 'n' : 'z')); m.textContent = s2 > 0 ? '+' : s2 < 0 ? '−' : '·'; li.append(m, t); ul2.appendChild(li); });
+    const caveat = mk('p', 'sub'); caveat.textContent = 'Each check counts +1, −1 or 0; Add needs at least two more for than against, a trend that is not down, and a price no more than ' + STRETCH + '% above the 50-day average. Only the cash-backed earnings check has passed this page’s history test on individual stocks; treat the answer as a disciplined screen, not a forecast.';
+    more.append(sm, ul2, caveat);
+    const link = mk('a', 'addlink'); link.href = '#fan'; link.textContent = 'Full research on ' + c.symbol + ': chart, ranges, bottom zones, filings →';
+    link.addEventListener('click', (e) => { e.preventDefault(); choose(c.symbol); document.getElementById('fan')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+    el.append(box, yours, more, link); });
 
   // Crypto only: where past cycles bottomed, applied to this cycle's peak. Built in build_data.crypto_cycle.
   dash.draw('olcycle', (el) => { el.replaceChildren(); el.hidden = true; const c = cur(); if (!c || !c.cycle) return; el.hidden = false;
