@@ -141,18 +141,51 @@ def _treasury_monthly_bill(since: str) -> dict[str, float]:
     return {f"{m}-01": round(sum(v) / len(v), 2) for m, v in by_month.items() if f"{m}-01" >= since}
 
 
-def _note(series: str, values: dict[str, float], source: str) -> None:
+# Credit spreads exist only on FRED (ICE and Moody's license them there). When the official figure is old, it is carried
+# forward from bond-fund prices, clearly labelled as an estimate and never saved over the official copy: a fund's total
+# return over Treasuries of the same duration (IEF, about 7.2 years) is its spread carry minus duration times the spread change.
+ESTIMATE = {"BAMLH0A0HYM2": ("HYG", 3.2), "BAA10Y": ("LQD", 8.3)}
+IEF_DURATION = 7.2
+
+
+def _yahoo_adj(symbol: str, since: str) -> dict[str, float]:
+    p1 = int(dt.datetime.fromisoformat(since).replace(tzinfo=dt.timezone.utc).timestamp()) - 7 * 86400
+    text = _get(f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?period1={p1}&period2={int(time.time()) + 86400}&interval=1d&events=div", timeout=25)
+    if not text:
+        return {}
+    res = json.loads(text)["chart"]["result"][0]
+    closes = (res["indicators"].get("adjclose") or [{}])[0].get("adjclose") or res["indicators"]["quote"][0]["close"]
+    return {dt.datetime.fromtimestamp(t, dt.timezone.utc).date().isoformat(): float(c) for t, c in zip(res["timestamp"], closes) if c is not None}
+
+
+def _estimate_spread(series: str, values: dict[str, float]) -> dict[str, float]:
+    fund, dur = ESTIMATE[series]
+    d0 = max(values)
+    f, i = _yahoo_adj(fund, d0), _yahoo_adj("IEF", d0)
+    if d0 not in f or d0 not in i:
+        return {}
+    s0, out = values[d0], {}
+    for d in sorted(x for x in f if x > d0 and x in i):
+        days = (dt.date.fromisoformat(d) - dt.date.fromisoformat(d0)).days
+        excess = (f[d] / f[d0] - 1) - (dur / IEF_DURATION) * (i[d] / i[d0] - 1)
+        out[d] = round(s0 - (excess - s0 / 100 * days / 365) / dur * 100, 2)
+    return out
+
+
+def _note(series: str, values: dict[str, float], source: str, official: str | None = None) -> None:
     with _LOCK:
-        _note_locked(series, values, source)
+        _note_locked(series, values, source, official)
 
 
-def _note_locked(series: str, values: dict[str, float], source: str) -> None:
+def _note_locked(series: str, values: dict[str, float], source: str, official: str | None = None) -> None:
     try:
         st = json.loads(STATUS.read_text(encoding="utf-8")) if STATUS.exists() else {}
     except ValueError:
         st = {}
     st.setdefault("series", {})[series] = {"last": max(values) if values else None, "source": source,
                                            "checked_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")}
+    if official:
+        st["series"][series]["official_last"] = official
     st["meta"] = {"generator": "scripts/fred_store.py", "sources": ["FRED (St. Louis Fed)", "US Treasury daily rate files (backup for Treasury yields and bills)", "New York Fed (backup for the fed funds rate)"]}
     STATUS.parent.mkdir(parents=True, exist_ok=True)
     tmp = STATUS.with_suffix(".tmp")
@@ -184,6 +217,17 @@ def get(series: str) -> dict[str, float]:
             print(f"FRED {series} unavailable; {'New York Fed' if series in NYFED else 'Treasury'} backup through {max(add)}")
             _note(series, values, "New York Fed" if series in NYFED else "Treasury")
             return values
+    if values and series in ESTIMATE and (dt.date.today() - dt.date.fromisoformat(max(values))).days > 3:
+        try:
+            est = _estimate_spread(series, values)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  credit estimate for {series} failed: {exc}")
+            est = {}
+        if est:
+            fund = ESTIMATE[series][0]
+            print(f"FRED {series} unavailable; official through {max(values)}, estimated from {fund} vs IEF through {max(est)}")
+            _note(series, {**values, **est}, f"estimate from {fund} vs IEF prices after {max(values)}", official=max(values))
+            return {**values, **est}
     if values:
         print(f"FRED {series} unavailable; using the last good copy (through {max(values)})")
     else:

@@ -278,7 +278,8 @@ class FredOutage(unittest.TestCase):
     def setUp(self):
         import tempfile
         self.tmp = Path(tempfile.mkdtemp())
-        self.saved = (FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._treasury, FS._nyfed)
+        self.saved = (FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._treasury, FS._nyfed, FS._yahoo_adj)
+        FS._yahoo_adj = lambda symbol, since: {}  # no fund prices unless a test supplies them
         FS.STORE, FS.SEED, FS.STATUS = self.tmp / "store", self.tmp / "seed", self.tmp / "rates_status.json"
         FS.DOWN = FS.STORE / "_fred_down"
         FS.SEED.mkdir(parents=True)
@@ -293,7 +294,7 @@ class FredOutage(unittest.TestCase):
         FS._treasury = lambda kind, year: bills if kind == "daily_treasury_bill_rates" else par if kind == "daily_treasury_yield_curve" else []
 
     def tearDown(self):
-        FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._treasury, FS._nyfed = self.saved
+        FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._treasury, FS._nyfed, FS._yahoo_adj = self.saved
 
     def test_tbills_come_from_treasury(self):
         tb = FS.get("TB3MS")
@@ -311,6 +312,18 @@ class FredOutage(unittest.TestCase):
     def test_series_without_backup_keeps_last_copy(self):
         self.assertEqual(FS.get("BAMLH0A0HYM2"), {"2026-12-10": 3.76})
         self.assertEqual(json.loads(FS.STATUS.read_text())["series"]["BAMLH0A0HYM2"]["source"], "last good copy")
+
+    def test_credit_spread_carried_forward_as_labelled_estimate(self):
+        # Dec 19: the high-yield spread sat at Dec 10 for days; it is carried forward from HYG vs IEF, labelled, never saved
+        px = {"HYG": {"2026-12-10": 100.0, "2026-12-18": 100.5}, "IEF": {"2026-12-10": 100.0, "2026-12-18": 100.0}}
+        FS._yahoo_adj = lambda symbol, since: px[symbol]
+        v = FS.get("BAMLH0A0HYM2")
+        self.assertLess(v["2026-12-18"], 3.76)  # high-yield beat Treasuries: the spread narrowed
+        self.assertAlmostEqual(v["2026-12-18"], round(3.76 - (0.005 - 0.0376 * 8 / 365) / 3.2 * 100, 2))
+        st = json.loads(FS.STATUS.read_text())["series"]["BAMLH0A0HYM2"]
+        self.assertEqual((st["official_last"], st["last"]), ("2026-12-10", "2026-12-18"))
+        self.assertIn("estimate", st["source"])
+        self.assertFalse((FS.STORE / "BAMLH0A0HYM2.json").exists())  # the estimate never replaces the official copy
 
 
 class InsiderTradesFromSec(unittest.TestCase):
@@ -338,3 +351,33 @@ class InsiderTradesFromSec(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InputAges(unittest.TestCase):
+    """Dec 19 2026: the Macro panel said Current while its credit spread and several economic series had stopped at FRED.
+    The health check now dates each input against its own limit, so a panel rebuilt today from a frozen input says so."""
+
+    def test_frozen_and_estimated_inputs_are_flagged(self):
+        import tempfile, importlib
+        sys.argv = [sys.argv[0]]
+        HC = importlib.import_module("health_check")
+        tmp = Path(tempfile.mkdtemp())
+        (tmp / "rates_status.json").write_text(json.dumps({"series": {
+            "DGS10": {"last": "2026-12-18", "source": "Treasury"},
+            "BAMLH0A0HYM2": {"last": "2026-12-18", "official_last": "2026-12-10", "source": "estimate from HYG vs IEF prices after 2026-12-10"},
+            "UMCSENT": {"last": "2026-10-01", "source": "last good copy"}}}))
+        (tmp / "flows.json").write_text(json.dumps({"meta": {"oldest_read": "2026-12-18T10:00:00Z", "latest_13f_quarter": "2026-09-30"}}))
+        (tmp / "forward.json").write_text(json.dumps({"rows": [{"options": [{"at": "2026-12-17T13:00:00Z"}]}]}))
+        saved, HC.DATA = HC.DATA, tmp
+        try:
+            ins = {i["key"]: i for i in HC.input_ages(dt.date(2026, 12, 19), {"rows": [{"component": "refresh_analysts", "last_success": "2026-12-17T13:10:48Z"}]})}
+        finally:
+            HC.DATA = saved
+        self.assertTrue(ins["treasury"]["ok"])
+        self.assertFalse(ins["credit"]["ok"])
+        self.assertTrue(ins["credit"]["estimated"])
+        self.assertEqual(ins["credit"]["last"], "2026-12-10")  # judged on the official date, not the estimate
+        self.assertFalse(ins["sentiment"]["ok"])                # an October reading is past its 60 days in December
+        self.assertFalse(ins["gdpnow"]["ok"])                   # missing counts as behind, never silently dropped
+        self.assertTrue(ins["analysts"]["ok"] and ins["options"]["ok"] and ins["insiders"]["ok"] and ins["13f"]["ok"])
+        self.assertIn("regime", ins["credit"]["panels"])

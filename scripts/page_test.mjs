@@ -102,7 +102,7 @@ if (over > 1) problems.push(`page is ${over}px wider than a 390px phone screen`)
   const base = url.replace(/[?#].*$/, '').replace(/\/?$/, '/');
   const entry0 = await (await fetch(base + 'data/tqqq_entry.json?t=' + Date.now())).json(), asof = entry0.rows[0].now.asof;
   const plus = (iso, n) => new Date(new Date(iso + 'T00:00:00Z').getTime() + n * 864e5).toISOString().slice(0, 10);
-  const scenario = async (label, { today, expected, beats, posAsof }) => {
+  const scenario = async (label, { today, expected, beats, posAsof, inputs }) => {
     const pg = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     pg.on('pageerror', (e) => problems.push(`${label}: page error: ${e.message}`));
     await pg.addInitScript(([t, p]) => { window.__mmToday = t; try { if (!sessionStorage.getItem('seeded')) { localStorage.clear(); sessionStorage.setItem('seeded', '1'); }
@@ -111,7 +111,7 @@ if (over > 1) problems.push(`page is ${over}px wider than a 390px phone screen`)
       row.now.would_buy_today = ['dip10']; row.rules.dip10.beats_monthly = beats; row.now.tbill_month = today.slice(0, 7); row.now.tbill_pct = row.now.tbill_pct ?? 4.3; row.live_since = plus(today, -20);
       await route.fulfill({ response: r, json: j }); });
     await pg.route('**/data/health.json*', async (route) => { const r = await route.fetch(), j = await r.json(), h = j.rows[0];
-      h.expected_session = expected; h.datasets = { ...(h.datasets || {}), tqqq_lab: asof, tqqq_entry: asof }; await route.fulfill({ response: r, json: j }); });
+      h.expected_session = expected; h.datasets = { ...(h.datasets || {}), tqqq_lab: asof, tqqq_entry: asof }; if (inputs) { h.inputs = inputs; h.problems = []; h.ok = true; } await route.fulfill({ response: r, json: j }); });
     await pg.goto(base + '?t=' + Date.now(), { waitUntil: 'networkidle', timeout: 60000 }); await pg.waitForTimeout(2500);
     const tiles = await pg.locator('.brief .btile').allInnerTexts();
     return { pg, tiles, call: await pg.evaluate(() => window.__mmCall && window.__mmCall()) };
@@ -137,6 +137,26 @@ if (over > 1) problems.push(`page is ${over}px wider than a 390px phone screen`)
       return window.__mmScore({ d: '2026-01-02', terms: { d: '2026-01-02', amt: 1000, px: 50, fee: 0.001, tbill: 4, regular: '2026-02-01', end: '2026-04-02' } }, { cols: ['date', 'open', 'high', 'low', 'close', 'volume', 'ma50', 'ma200'], weeks: W }); });
     // extra buy: 1000*0.999/50*70 = 1398.60; plan: 1000*(1+0.04*30/365) = 1003.29 in T-bills, *0.999/60*70 = 1169.33; worst: 40 low after a 61 high = -34.4%
     if (!sc || sc.state !== 'miss' || Math.abs(sc.diff - 229.27) > 0.05 || Math.abs(sc.worst + 0.3443) > 0.001) problems.push('scorecard arithmetic wrong: ' + JSON.stringify(sc));
+    await pg.close();
+  }
+  { // an input stopped at its source while every file rebuilt on time (FRED, Dec 2026): say which, mark only the panels using it
+    const inp = (key, label, last, ok, panels, extra = {}) => ({ key, label, last, ok, panels, age_days: 9, limit_days: 4, estimated: false, note: null, ...extra });
+    const inputs = [inp('treasury', 'Treasury yields', asof, true, ['regime', 'ahead']), inp('credit', 'High-yield credit spread', plus(asof, -8), false, ['regime', 'drivers', 'market'], { estimated: true, note: 'carried forward as an estimate from bond-fund prices' }),
+      inp('sentiment', 'Consumer sentiment', '2026-10-01', false, ['regime'])];
+    const { pg, tiles } = await scenario('stopped input', { today: asof, expected: asof, beats: false, posAsof: asof, inputs });
+    const st = await pg.evaluate(() => { const s = document.getElementById('topstale'), b = (id) => document.querySelector(`#${id} h2 .pbadge`)?.textContent || '';
+      return { shown: !s.hidden, text: s.textContent, regime: b('regime'), strategy: b('strategy'), glance: [...document.querySelectorAll('.glance .grow')].map((a) => a.textContent) }; });
+    if (!st.shown || !/Prices and decisions are current/.test(st.text) || !/High-yield credit spread: official figure from/.test(st.text) || !/Consumer sentiment: latest is the October reading/.test(st.text)) problems.push('stopped input: the status line does not name the inputs: ' + st.text.slice(0, 200));
+    if (st.regime !== 'Partly behind' || st.strategy !== 'Current') problems.push(`stopped input: badges wrong (Macro "${st.regime}", Strategy lab "${st.strategy}")`);
+    if (st.glance.length !== 6 || !/Partly behind/.test(st.glance.find((g) => g.startsWith('Background')) || '') || st.glance.some((g) => /Not available right now/.test(g) && !g.startsWith('Background'))) problems.push('stopped input: research at a glance is incomplete: ' + st.glance.map((g) => g.slice(0, 60)).join(' | '));
+    if (/Can't assess/.test(tiles[1] || '')) problems.push('stopped input: a research input behind must not block the extra-buy check');
+    // backup round trip: restore a saved file into a fresh browser
+    await pg.evaluate(() => { localStorage.removeItem('ma-mymoney'); document.getElementById('mymoney').open = true; });
+    await pg.locator('.mmbackup input[type=file]').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ kind: 'market-analysis backup', v: 1, saved: asof + 'T12:00:00Z',
+      mymoney: { rows: [{ n: 'Growth', t: 100, b: 2000, c: null }], amt: 500, asof, day: 3 }, decisions: [{ d: asof, at: asof + 'T13:00:00Z', kind: 'noreason' }] })) });
+    await pg.waitForTimeout(500);
+    const rb = await pg.evaluate(() => ({ mm: JSON.parse(localStorage.getItem('ma-mymoney') || 'null'), n: JSON.parse(localStorage.getItem('ma-decisions') || '[]').length, tile: document.querySelector('.brief .btile')?.textContent || '' }));
+    if (!rb.mm || rb.mm.rows[0].n !== 'Growth' || rb.n < 1 || !/Growth \$500/.test(rb.tile)) problems.push('backup restore did not bring back holdings and the log: ' + JSON.stringify(rb).slice(0, 200));
     await pg.close();
   }
   { // positions snapshot a month old

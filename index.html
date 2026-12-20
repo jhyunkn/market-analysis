@@ -74,7 +74,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 .pwr .tile.good { border-left: 4px solid var(--color-ok); } .pwr .tile.bad { border-left: 4px solid var(--color-bad); } .pwr .tile.mid { border-left: 4px solid var(--color-warn); } .pwr .pricecheck { margin-bottom: var(--cds-gap-md); }
 .pwr .tile .big { font-family: var(--font-anthropic-serif); font-size: 26px; line-height: 1.15; }
 .pwr .tile .meta { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
-.pwr .tqplan { display: grid; gap: var(--cds-gap-sm); max-width: 86ch; } .pwr .tqplan .tile .big { font-size: 22px; }
+.pwr .tqplan { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--cds-gap-sm); max-width: 86ch; } .pwr details.tqmore { font-size: inherit; color: var(--color-fg); } .pwr details.tqmore summary { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: 600; } .pwr .tqplan .tile .big { font-size: 22px; }
 .pwr .tqsteps { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; line-height: 1.5; } .pwr .tqexpect { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.5; }
 .pwr .up { color: var(--color-ok); } .pwr .down { color: var(--color-bad); } .pwr .warn { color: var(--color-warn); }
 .pwr .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-lg); }
@@ -455,7 +455,24 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 .pwr .btile h3 { margin: 0; font-size: 1em; } .pwr .btile p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; } .pwr .btile .dtag { align-self: flex-start; }
 .pwr .btile .blink { margin-top: auto; align-self: flex-start; font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: transparent; border: 1px solid var(--color-border-line); border-radius: 6px; padding: 4px 10px; cursor: pointer; min-height: 28px; }
 .pwr h2 .pbadge { margin-left: 8px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; border-left: 3px solid; padding-left: 6px; }
-.pwr h2 .pbadge.ok { color: var(--color-ok); border-color: var(--color-ok); } .pwr h2 .pbadge.behind { color: var(--color-warn); border-color: var(--color-warn); }
+.pwr h2 .pbadge.ok { color: var(--color-ok); border-color: var(--color-ok); } .pwr h2 .pbadge.partial { color: var(--color-fg-muted); border-color: var(--color-warn); cursor: help; } .pwr h2 .pbadge.behind { color: var(--color-warn); border-color: var(--color-warn); }
+.page-head .tagline { margin: 4px 0 0; color: var(--color-fg-muted); max-width: 80ch; }
+.pwr #summary > h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.pwr .statuschip { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; margin: 0; }
+.pwr .statusline { border-left: 3px solid var(--color-warn); background: var(--color-panel); border-radius: 0 6px 6px 0; padding: 8px 12px; margin: 6px 0 10px; font-size: 13.5px; line-height: 1.5; }
+.pwr .statusline.slbad { border-left-color: var(--color-bad); } .pwr .statusline b { color: var(--color-warn); } .pwr .statusline.slbad b { color: var(--color-bad); } .pwr .statusline[hidden] { display: none; } .pwr .statusline p { margin: 0; }
+.pwr .statusline details { margin-top: 4px; } .pwr .statusline summary { cursor: pointer; color: var(--color-fg-muted); font-size: 12.5px; font-weight: 600; }
+.pwr .statusline ul { margin: 6px 0 4px; padding-left: 1.2em; display: grid; gap: 2px; } .pwr .statusline .sub { margin: 4px 0 0; font-size: 12.5px; }
+.pwr #summary .livestrip { margin: 0 0 12px; padding: 8px 12px; } .pwr #summary .livestrip .lsnote:last-child { display: none; }
+.pwr .glancehead { margin: 4px 0 6px; } .pwr .glancehead .sub { font-weight: 400; font-size: 12.5px; margin-left: 6px; }
+.pwr .glance { display: grid; border: 1px solid var(--color-border-line); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+.pwr .glance .grow { display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; align-items: baseline; padding: 8px 12px; color: var(--color-fg); text-decoration: none; line-height: 1.45; border-top: 1px solid var(--color-border-line); }
+.pwr .glance .grow:first-child { border-top: 0; } .pwr .glance .grow:hover { background: var(--color-panel); } .pwr .glance .grow:hover b { text-decoration: underline; }
+.pwr .gbadge { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; border-left: 3px solid; padding-left: 6px; }
+.pwr .gbadge.ok { color: var(--color-ok); } .pwr .gbadge.partial { color: var(--color-fg-muted); border-color: var(--color-warn); } .pwr .gbadge.behind { color: var(--color-warn); } .pwr .gbadge.none { border: 0; }
+@media (max-width: 560px) { .pwr .glance .grow { grid-template-columns: 1fr auto; gap: 2px 10px; } .pwr .glance .grow > span:not(.gbadge) { grid-column: 1 / -1; grid-row: 2; } }
+.pwr .mmbackup { margin-top: 6px; align-items: center; } .pwr .mmbackup .sub { margin: 0; }
+.pwr .sitefoot .datastatus { margin: 0 0 10px; color: var(--color-fg); }
 .pwr .planwarn { border-left: 3px solid var(--color-bad); background: color-mix(in srgb, var(--color-bad) 10%, transparent); padding: 8px 12px; border-radius: 6px; margin: 4px 0 10px; font-size: var(--cds-font-size-caption); line-height: 1.5; } .pwr .planwarn b { color: var(--color-fg); }
 .pwr .taxctl { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; } .pwr .taxctl select { font-size: 12px; padding: 3px 22px 3px 6px; max-width: 100%; }
 .pwr .plangrid .olc ul.planchecks b { font-family: inherit; font-size: inherit; line-height: inherit; font-weight: 600; }
@@ -501,53 +518,36 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 <div class="wrap">
   <header class="page-head">
     <div class="headrow"><h1>Market analysis</h1><button type="button" class="themebtn" id="themebtn" aria-label="Switch between light and dark mode" title="Light or dark mode"><span aria-hidden="true">◐</span> <span class="themelbl">Theme</span></button></div>
-    <p>Today's market in brief, strategies tested against holding the S&amp;P 500, stock ratings, and 150 years of history. Prices refresh three times each weekday; the analysis rebuilds after each close. Not investment advice. <a href="https://github.com/jhyunkn/market-analysis">Source</a></p>
-    <span class="freshness" data-draw="freshness" data-source="outlook_summary live" role="status">Loading data status</span>
-    <details class="datastatus howto"><summary>New here? How to use this page</summary><ol class="howto">
-      <li><b>Today in brief</b> answers three things: where your next contribution goes and your mix afterward, whether an extra buy is warranted (it never says buy on a backtest alone), and what changed. The market detail and your inputs are one tap below; each panel is marked Current or Behind.</li>
-      <li><b>Strategy lab</b> tests published, rules-only ways to invest against simply holding the S&amp;P 500, with their worst falls shown next to their gains.</li>
-      <li><b>Stock ratings</b> list the stocks that pass every one of a fixed set of checks, for holding years or for a few weeks. Search any covered stock (ticker or name) for its full analysis. The checks have not beaten other large stocks on history, so read them as a screen, not a forecast.</li>
-      <li><b>Looking ahead</b> and the <b>Century view</b> show what the market is pricing in and how today compares with 150 years of history, each with a note on how far it can be trusted.</li>
-      <li>Green and blue mean up or good, red and orange mean down or bad, amber means watch. Everything is a description of data, not advice.</li>
-    </ol></details>
-    <details class="datastatus" ontoggle="if (this.open && window.dash) dash.need(['outlook_history', 'outlook_cone', 'flows', 'news', 'market_history'])"><summary>Data sources and freshness</summary><div data-draw="datastatus" data-source="outlook_summary macro_regime drivers news market ratings ratings_backtest shortterm_backtest health strategies valuation cycles"></div></details>
+    <p class="tagline">Where your next contribution goes, whether anything justifies an extra buy, and the tested research behind both. Refreshes hourly; not investment advice.</p>
   </header>
   <div class="pwr" style="margin-top: 14px">
   <div class="topbar" id="searchbox">
     <div class="qrow" role="search"><label for="q" class="vh">Search a stock</label><input id="q" class="qinput" type="search" list="qlist" placeholder="Search a stock: NVDA, Apple, Coca-Cola…" aria-keyshortcuts="/" title="Press / to search" autocomplete="off" spellcheck="false"><button type="button" id="qgo" class="qgo">Show</button></div>
     <datalist id="qlist" data-draw="qlist" data-source="outlook_summary"></datalist>
-    <nav class="jump" aria-label="Sections"><a href="#summary"><b>Today</b></a><a href="#strategy"><b>Strategy lab</b></a><a href="#tqbuy"><b>TQQQ price</b></a><a href="#tqqq"><b>TQQQ lab</b></a><a href="#ratings"><b>Stock ratings</b></a><a href="#ahead">Looking ahead</a><a href="#century"><b>Century view</b></a><span class="navsep">Background:</span><a href="#drivers">Drivers</a><a href="#regime">Macro</a><a href="#history">History</a><a href="#market">Breadth &amp; bottoms</a><a href="#momentum">Momentum &amp; factors</a><a href="#flows">Insiders &amp; funds</a><a href="#setups">Setups</a><a href="#fan">Stock</a><a href="#olboardbox">All stocks</a></nav>
+    <nav class="jump" aria-label="Sections"><a href="#summary"><b>Today</b></a><a href="#strategy"><b>Strategy lab</b></a><a href="#tqqq"><b>TQQQ</b></a><a href="#ahead"><b>Outlook</b></a><a href="#ratings"><b>Stock ratings</b></a><a href="#century"><b>Long view</b></a><span class="navsep">·</span><a href="#drivers">Market background</a><a href="#fan">One stock</a><a href="#olboardbox">All stocks</a><a href="#about">About</a></nav>
     <p class="sub qmsg" id="qmsg" hidden></p>
   </div>
   <div class="tabpage" id="outlook" role="main">
-    <div class="livestrip" data-draw="livestrip" data-source="live"></div>
     <section id="summary" class="card">
-      <h2>Today in brief</h2>
-      <div class="planwarn" id="topstale" data-draw="topstale" data-source="health market" role="status" hidden></div>
-      <p class="sub deskasof" data-draw="deskasof" data-source="market outlook_summary health"></p>
+      <h2>Today in brief <span class="statuschip" data-draw="statuschip" data-source="health outlook_summary live"></span></h2>
+      <div class="statusline" id="topstale" data-draw="topstale" data-source="health market outlook_summary live" role="status"></div>
       <div class="brief" data-draw="brief" data-source="health tqqq_entry tqqq_lab market states_log strategies valuation"></div>
+      <div class="livestrip" data-draw="livestrip" data-source="live"></div>
+      <h3 class="subh glancehead">The research, at a glance <span class="sub">each line is today's reading; tap one for the full section</span></h3>
+      <div class="glance" data-draw="glance" data-source="health strategies tqqq_entry tqqq_lab forward outlook_summary ratings candidates_backtest valuation cycles macro_regime market flows"></div>
       <span data-draw="panelbadges" data-source="health" hidden></span>
       <details class="mymoney" id="mymoney"><summary>Your holdings, the extra-buy reasoning and the decision log</summary>
         <div data-draw="contrib" data-source="health tqqq_entry tqqq_lab market"></div>
       </details>
       <details class="mymoney briefmore" id="briefmore"><summary>The market in detail: today's move, stress, breadth, macro, history, rotation, leaders, the outlook, the strategy lab and TQQQ</summary>
         <ul class="desk" data-draw="desksum" data-source="market macro_regime drivers live outlook_summary forward strategies valuation states_log ratings_backtest candidates_backtest tqqq_entry"></ul>
-        <p class="sub">Written from the data on this page each refresh; every line links to the section behind it. Analysis, not investment advice.</p>
+        <p class="sub">Written from the data on this page each refresh; every line links to the section behind it.</p>
       </details>
-    </section>
-
-    <section id="tqbuy" class="card plancard">
-      <h2>TQQQ price check</h2>
-      <p class="h2sub">Is now a good price to buy TQQQ, judged against its own history since 2010?</p>
-      <div data-draw="enzone" data-source="tqqq_entry tqqq_lab"></div>
-      <div class="track" data-draw="enprice" data-source="tqqq_entry"></div>
-      <p class="sub planlinks">What followed days like today, and whether waiting for a dip has paid: <a href="#tqqq">TQQQ lab</a>. A low price against its history is not a forecast: TQQQ can keep falling, and in a long bust like 2000–2002 a 3x fund can lose almost everything. Not investment advice.</p>
     </section>
 
     <section id="strategy" class="card plancard">
       <h2>Strategy lab</h2>
       <p class="h2sub">Can a rule beat simply holding the S&amp;P 500?</p>
-      <div class="planwarn" data-draw="planhealth" data-source="health" hidden></div>
       <div class="mline" data-draw="stread" data-source="strategies">—</div>
       <div class="stbeat" data-draw="stbeat" data-source="strategies live"></div>
       <details class="info"><summary>Rules that trailed SPY over their whole record</summary><p class="sub" data-draw="stlosers" data-source="strategies"></p></details>
@@ -565,18 +565,18 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <div class="tablewrap"><table class="sttable nmtable" data-draw="nmtable" data-source="strategies"></table></div>
       <p class="sub" data-draw="nmnote" data-source="strategies"></p></details>
       <details class="info"><summary>What the sector rule is ranking now</summary><div class="tablewrap"><table data-draw="stsectors" data-source="strategies"></table></div></details>
-      <p class="sub">Published rules shown with their full records, not recommendations: whether any fits depends on your goals, timeline, taxes and the losses you can sit through. Leveraged funds can lose most of their value in a crash. Past results, even from rules fixed in advance, do not guarantee future ones. Not investment advice.</p>
     </section>
     <section id="tqqq" class="card plancard">
-      <h2>TQQQ lab</h2>
-      <p class="h2sub">Ways to own TQQQ: hold it, rebalance to buy low and sell high, or step aside in bear markets</p>
+      <h2>TQQQ</h2>
+      <p class="h2sub">Is today's price a low one against its own history, and which tested way of owning it holds up? A 3x fund can lose almost everything in a long bust.</p>
+      <div id="tqbuy" data-draw="enzone" data-source="tqqq_entry tqqq_lab"></div>
+      <details class="nums"><summary>Price levels to watch below today, and its 1-year range</summary><div class="track" data-draw="enprice" data-source="tqqq_entry"></div></details>
       <div class="mline" data-draw="tqread" data-source="tqqq_lab">—</div>
       <div class="track" data-draw="tqnow" data-source="tqqq_lab"></div>
       <h3 class="subh">The strategy, step by step</h3>
       <div class="tqplan" data-draw="tqplan" data-source="tqqq_lab tqqq_entry" role="region" aria-label="The best-tested TQQQ strategy as a step-by-step plan">—</div>
-      <h3 class="subh">Is today's TQQQ price a low one?</h3>
-      <div class="mline" data-draw="enread" data-source="tqqq_entry">—</div>
-      <details class="nums" open><summary>What TQQQ did next, from days like today</summary>
+      <details class="nums"><summary>Is today's price a low one? What TQQQ did next, from days like today</summary>
+        <div class="mline" data-draw="enread" data-source="tqqq_entry">—</div>
         <div class="tablewrap"><table class="sttable" data-draw="entable" data-source="tqqq_entry"></table></div>
         <p class="sub" data-draw="ennote" data-source="tqqq_entry"></p>
       </details>
@@ -588,19 +588,18 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <h3 class="subh">Ways to own it</h3>
       <div class="ctools" data-draw="tqwin" data-source="tqqq_lab"></div>
       <div class="chart stchart" data-draw="tqchart" data-source="tqqq_lab"></div>
-      <details class="nums" open><summary>Every rule, both periods, and the four big falls</summary>
+      <details class="nums"><summary>Every rule, both periods, and the four big falls</summary>
         <div class="tablewrap"><table class="sttable" data-draw="tqtable" data-source="tqqq_lab"></table></div>
         <p class="sub">Click a rule to chart it. "Since launch" uses the real TQQQ from February 2010; "since 1999" rebuilds TQQQ from QQQ day by day before 2010 (3x the daily move, minus financing and fees; the model matches the real fund within a fraction of a point a year), which adds the 2000–2002 bust and 2008.</p>
       </details>
       <details class="info"><summary>How the test works, and how far to trust it</summary><p data-draw="tqmethod" data-source="tqqq_lab"></p></details>
-      <p class="sub">Tested rules with their full records, not recommendations. A 3x fund can lose almost everything in a long bust; whether any of this fits depends on your goals, timeline, taxes and the falls you can sit through. Not investment advice.</p>
     </section>
     <section id="ratings" class="card plancard">
       <h2>Stock ratings</h2>
       <p class="h2sub">The long-term list rests on the one rule that passed a strict history test; the other checks are a screen</p>
       <p class="mline" data-draw="rtread" data-source="ratings ratings_backtest shortterm_backtest candidates_backtest">—</p>
       <div class="rtcols">
-        <div><h3 class="subh">Long-term (holding for years): earnings backed by cash, the one tested edge</h3><p class="sub">Stocks are ranked on accruals: how far reported profit runs ahead of the cash the business brings in (net income minus operating cash flow, as a share of assets; Sloan 1996). The top third, where cash backs profit best, is the list. The usual explanation: profit that cash does not back tends to fade, and investors notice late. Stock-based pay lowers profit but not cash flow, so firms paying heavily in stock (common in software) rank high. It uses this one measure only: business checks, valuation and analyst targets are not mixed in, because none of them passed the same test. So a strong, cheap company can rank low when its profit runs ahead of its cash (for example while customers' unpaid bills and inventory grow fast), and its ratings card can still say Strong. Updated weekly from SEC filings.</p><div class="rtlist" data-draw="rtlong" data-source="ratings candidates_backtest"></div>
+        <div><h3 class="subh">Long-term (holding for years): earnings backed by cash, the one tested edge</h3><p class="sub">The top third of stocks whose reported profit is best backed by cash. Updated weekly from SEC filings.</p><details class="info"><summary>How this list works, and when a strong company ranks low</summary><p class="sub">Stocks are ranked on accruals: how far reported profit runs ahead of the cash the business brings in (net income minus operating cash flow, as a share of assets; Sloan 1996). The top third, where cash backs profit best, is the list. The usual explanation: profit that cash does not back tends to fade, and investors notice late. Stock-based pay lowers profit but not cash flow, so firms paying heavily in stock (common in software) rank high. It uses this one measure only: business checks, valuation and analyst targets are not mixed in, because none of them passed the same test. So a strong, cheap company can rank low when its profit runs ahead of its cash (for example while customers' unpaid bills and inventory grow fast), and its ratings card can still say Strong. Updated weekly from SEC filings.</p></details><div class="rtlist" data-draw="rtlong" data-source="ratings candidates_backtest"></div>
           <details class="rtmore"><summary>The 8 business checks (a screen with no tested edge)</summary><p class="sub">Sales growing 8%+ a year for 3 years (and up in at least 2 of them), profitable each year, margins holding, manageable debt, high gross profit for its assets (top 40%; not used for banks, insurers, payment networks and property trusts, which get 7 checks), a reasonable price for the growth expected (PEG 2 or less), estimates rising, and most analysts rate it Buy. Stocks passing all of them did no better than the rest on SEC history (below).</p><div class="rtlist" data-draw="rtchecks" data-source="ratings"></div></details></div>
         <div><h3 class="subh">Short-term (weeks to about 3 months): every one of 6 checks passes</h3><p class="sub">In an uptrend, strong 12-month momentum, beat the S&amp;P over the past month, earnings estimates rising, beat its last earnings report within about 10 weeks, and no report due in the next 10 days.</p><div class="rtlist" data-draw="rtshort" data-source="ratings"></div></div>
       </div>
@@ -615,7 +614,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <details class="info"><summary>How the ratings work, and how far to trust them</summary><p>Each check is a plain pass or fail on public numbers: fiscal-year sales, profit, operating margin and long-term debt from company filings; earnings surprises, consensus estimates and their revisions, and the forward PEG ratio from Nasdaq's analyst data (Zacks); price, trend, momentum and analyst ratings from this dashboard. Gross profitability (sales minus the direct cost of those sales, divided by total assets) is the quality measure with the strongest record in Novy-Marx's tests (2013); it is compared across these stocks, top 40% passes. A stock is marked cyclical when its operating margin swung more than 25 points over four years or it lost money in one of them: its fast growth may be a rebound from a bad year, which a 3-year growth figure cannot tell apart from steady growth. Strong means every check passes, Good all but one, Mixed at least half, Weak fewer than half. The ideas behind the checks have research support: stocks whose earnings estimates are being raised and that beat forecasts have tended to keep outperforming for a few months; momentum has a long record; profitable, growing companies have done better over long horizons. But this exact combination has not been tested here, the stock list holds only today's large companies, and this page's earlier test of its price-only checks found no edge. So every Strong list is logged weekly and graded against SPY after 1 and 3 months, shown above as it builds. These are rules applied the same way to every stock, not advice for your situation. A rating can change after any report or a few bad weeks; check the date.</p></details>
     </section>
     <section id="ahead" class="card">
-      <h2>Looking ahead</h2>
+      <h2>Outlook</h2>
       <p class="h2sub">What the market is pricing in, and a rule that reacts</p>
       <p class="mline" data-draw="fwdread" data-source="forward live outlook_summary">—</p>
       <div class="olcards" data-draw="fwdcards" data-source="forward live"></div>
@@ -630,7 +629,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <details class="info"><summary>How to read</summary><p>Everything here looks forward. <b>Option ranges</b> come from what traders pay today for options that expire on a set date: the at-the-money call plus put (the straddle) prices how far the stock is expected to move by then, and the range shown is where it lands about 2 times in 3 if that price is fair. It is the market's own estimate, updated every build, not this page's opinion; option prices carry an insurance premium, so these ranges tend to run a little wide. <b>The trend rule</b> is a published, rules-only way to hold a fund: at each month-end close, stay in if the price is above its 10-month average, otherwise sit in Treasury bills. The switch line is the exact month-end close that would flip it. Its record here is over each fund's full history with no settings tuned. It has mostly cut the worst losses rather than added return. <b>Recession odds</b> are the New York Fed's yield-curve model for a recession starting within 12 months. <b>GDPNow</b> is the Atlanta Fed's running estimate of this quarter's growth. <b>The scorecard</b> logs every range this page shows and grades it when its date comes, so you can see whether to trust it. None of this predicts the direction of a price; it describes ranges, odds and risk states. Not investment advice.</p></details>
     </section>
     <section id="century" class="card">
-      <h2>Century view</h2>
+      <h2>Long view</h2>
       <p class="h2sub">150 years of market cycles, and the past moments most like today</p>
       <div class="mline" data-draw="cyread" data-source="cycles valuation">—</div>
       <h3 class="subh">The S&amp;P 500 since 1871 after inflation, with what drove it (gray bands: recessions; red bands: bear markets)</h3>
@@ -923,13 +922,22 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
         <li><b>Setups like this, for each stock</b>Past days after the first one-year warm-up when the stock sat within 5 points of today's distance below its 52-week high and on the same side of its 200-day average. Matched days bunch together, so each episode (matches less than a month apart) counts once, from its first day; episodes whose 12-month windows overlap are merged into one cluster and averaged. The rate is the share of clusters higher 12 months later, against non-overlapping 12-month windows on the same history. Fewer than 8 independent clusters shows "insufficient sample" and is not scored.<span class="lim">With prices since 2017, few stocks reach 8 clusters, so this check is usually not scored. Survivorship: these are stocks that are big today.</span></li>
         <li><b>Analyst targets</b>Consensus from Nasdaq's public analyst data, refreshed with every data build: buy/hold/sell counts and the low, average and high 12-month target, with the date it last changed when available. A stock whose targets have not refreshed for 45 days is marked stale and not scored.<span class="lim">Targets lag prices; many were set before this sell-off and tend to be optimistic.</span></li>
         <li><b>Evidence state and levels</b>Four checks score the stock: trend (price vs 200-day, 50-day slope), setups-like-this edge of 10+ points over its normal year, the S&amp;P history path lifting it 5%+, and a reachable analyst target with 70%+ buy ratings. "Confirms above" is the nearer moving average above the price (or the 1-month high when above both). "Nearest support" is the main bottom zone on the bottom map. Leveraged funds (TQQQ on QQQ, UPRO on SPY, TECL on XLK, SOXL on SOXX; see config/leveraged.json): zones and the confirmation level are built on the underlying and translated as fund price x (1 + 3 x the underlying's move), a one-session estimate recalculated daily; their "Weak checks" state rests on conditions visible today (underlying downtrend, volatility 1.4x normal or more, unsettled credit) and names the ones that fired; crash replay covers only the fund's own life, and a separate simulated stress test covers 2000 and 2008.<span class="lim">Rules written in advance. Walk-forward tests show no edge so far: the trend and setups-like-this checks did not separate 3-month winners from losers (see the track record above the ranking), and the bottom zones held no more often than random levels (see the bottom map). Read action states as descriptions of the current setup. Not advice.</span></li>
-        <li><b>Looking ahead</b>Option ranges from Nasdaq's public option chains (bid/ask midpoints of near-the-money strikes): spot from put-call parity, implied move to expiry = at-the-money straddle / (0.798 x spot), shown as spot x exp(± move), the same 2-in-3 convention as the history bands; the earnings move is the extra variance priced into the first expiry after the report. Trend rule: at each month-end close, in the fund above its 10-month average, otherwise 3-month T-bills, 0.10% per switch, tested over each fund's full price history. Recession odds: the New York Fed's probit on the 10-year minus 3-month spread (FRED T10Y3M). GDPNow from FRED. Every range shown is logged and graded when its date arrives (data/forecast_log.json).<span class="lim">Option prices include an insurance premium, so implied ranges tend to run wide; thinly traded options are skipped. The trend rule has mostly cut drawdowns, not added return, and lags in choppy markets. The yield-curve model has given long, uneven lead times and false alarms.</span></li>
+        <li><b>Outlook</b>Option ranges from Nasdaq's public option chains (bid/ask midpoints of near-the-money strikes): spot from put-call parity, implied move to expiry = at-the-money straddle / (0.798 x spot), shown as spot x exp(± move), the same 2-in-3 convention as the history bands; the earnings move is the extra variance priced into the first expiry after the report. Trend rule: at each month-end close, in the fund above its 10-month average, otherwise 3-month T-bills, 0.10% per switch, tested over each fund's full price history. Recession odds: the New York Fed's probit on the 10-year minus 3-month spread (FRED T10Y3M). GDPNow from FRED. Every range shown is logged and graded when its date arrives (data/forecast_log.json).<span class="lim">Option prices include an insurance premium, so implied ranges tend to run wide; thinly traded options are skipped. The trend rule has mostly cut drawdowns, not added return, and lags in choppy markets. The yield-curve model has given long, uneven lead times and false alarms.</span></li>
         <li><b>Macro regime</b>23 FRED series judged against fixed thresholds, and the S&amp;P 500's next-year returns after past months with each condition since 1950, using only data published by then.<span class="lim">Across every condition, median next-year returns stayed within a few points of normal: macro has been a weak timing signal.</span></li>
         <li><b>Momentum and breadth</b>Momentum is the 12-month return skipping the last month, against this month's return relative to the S&amp;P. Breadth is the share of all current S&amp;P 500 stocks above their 50- and 200-day averages.<span class="lim">Today's S&amp;P 500 members, not the ones that dropped out, so survivorship applies.</span></li>
       </ul>
       </details>
     </section>
-    <div class="sitefoot">
+    <div class="sitefoot" id="about">
+    <details class="datastatus howto"><summary>How to use this page</summary><ol class="howto">
+      <li><b>Today in brief</b> is the decision screen. Three answers: where your next contribution goes and your mix afterward; whether anything justifies an extra buy (it never says buy on a backtest alone); and what changed since the last close. Below them, every research section in one line each, with whether its data is current.</li>
+      <li>The status line at the top says which inputs, if any, are behind and since when. A panel marked <b>Behind</b> uses an older copy; <b>Partly behind</b> means one of its inputs (for example a credit spread or an economic series) stopped updating; hover or tap the badge for which.</li>
+      <li><b>Strategy lab</b>, <b>TQQQ</b>, <b>Outlook</b>, <b>Stock ratings</b> and <b>Long view</b> hold the evidence: a one-line answer first, then charts, then the full tables and methods folded below.</li>
+      <li>Your holdings and decision log stay in this browser. Use "Save a backup" in the holdings panel to keep a copy, and "Restore" on another device.</li>
+      <li>Green and blue mean up or good, red and orange mean down or bad, amber means watch. Everything is a description of data, not advice.</li>
+    </ol></details>
+    <details class="datastatus" ontoggle="if (this.open && window.dash) dash.need(['outlook_history', 'outlook_cone', 'flows', 'news', 'market_history'])"><summary>Data sources and freshness</summary><div data-draw="datastatus" data-source="outlook_summary macro_regime drivers news market ratings ratings_backtest shortterm_backtest health strategies valuation cycles"></div></details>
+      <p class="footsep"></p>
       <p><b>Market Analysis</b> · rule-based market research, refreshed every weekday.</p>
       <p>Data: Yahoo Finance, Nasdaq, FRED (Federal Reserve Bank of St. Louis), SEC EDGAR, Robert Shiller, New York and Atlanta Fed. Prices may be delayed; official closing prices drive the analysis.</p>
       <p>For information and education only. Nothing here is investment advice or a recommendation to buy or sell any security. Past results, backtests and rebuilt funds do not guarantee future returns; leveraged funds can lose most of their value. <a href="https://github.com/jhyunkn/market-analysis">Source code and method</a> · <a href="#summary">Back to top</a></p>
@@ -1068,8 +1076,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   const quotesMissed = (age) => { if (age == null) return false; const p = nyParts(new Date()); if (!isTradingDate(p.date, p.wd)) return false; const due = QUOTE_SLOTS.filter((m) => p.mins >= m + 40); return due.length > 0 && age > p.mins - due[due.length - 1] + 5; };
   const nextQuoteSlot = () => { const p = nyParts(new Date()); if (!isTradingDate(p.date, p.wd)) return null; const m = QUOTE_SLOTS.find((x) => p.mins < x); return m == null ? null : (m === 585 ? '9:45 AM' : m === 750 ? '12:30 PM' : '4:30 PM'); };
   const liveAgeMin = () => { const lv = dash.data('live'); return lv.status === 'ok' && lv.raw ? (Date.now() - new Date(lv.raw.meta.generated_at)) / 6e4 : null; };
-  dash.draw('freshness', (el) => {
-    const source = dash.data('outlook_summary');
+  dash.draw('statuschip', (el) => {
+    const source = dash.data('outlook_summary'); el.className = 'statuschip freshness';
     if (source.status === 'error') { el.dataset.state = 'delayed'; el.textContent = 'Data failed to load'; return; }
     if (source.status !== 'ok') return;
     const meta = source.meta || {}, asof = meta.price_asof, want = expectedClose(), age = liveAgeMin();
@@ -1077,8 +1085,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     el.dataset.state = closeLate || quotesLate ? 'delayed' : 'current';
     const dayName = asof ? d3.utcFormat('%a %b %-d')(new Date(asof + 'T00:00:00Z')) : '—';
     const lv = dash.data('live');
-    el.textContent = `Analysis uses the ${dayName} close` + (closeLate ? ' (a newer close is not in yet)' : '') +
-      (lv.status === 'ok' && lv.raw ? ` · quotes checked ${nyTime(lv.raw.meta.generated_at)}` + (quotesLate ? ` (${Math.round(age / 60 * 10) / 10} hours old)` : '') : '');
+    el.textContent = `${dayName} close` + (closeLate ? ' (newer close not in yet)' : '') +
+      (lv.status === 'ok' && lv.raw ? ` · quotes ${nyTime(lv.raw.meta.generated_at)}` + (quotesLate ? ` (${Math.round(age / 60 * 10) / 10} h old)` : '') : '');
   });
   const ACTS = ['Add review', 'Probe', 'Hold', 'Hold, wait for trend', 'Watch: odds good, trend not yet', 'Watch', 'Trim review', 'Avoid for now'];
   const ACT_LABEL = { 'Probe': 'Uptrend, strong checks', 'Watch: odds good, trend not yet': 'Strong checks, no uptrend', 'Watch': 'Mixed checks', 'Avoid for now': 'Weak checks' };
@@ -1176,6 +1184,10 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     while (closed(d)) d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
   const pxNow = (sym) => { const lq = liveQ(sym); if (lq) return { p: lq.price, live: true }; const r = S().find((x) => x.symbol === sym); return r ? { p: r.price, live: false } : null; };
   const pm = (v) => '±' + d3.format('.1f')(v) + '%';
+  // Answer first: a section's reading keeps the lines named in keep visible and folds the rest one tap below.
+  const foldList = (ul, keep, label) => { const items = [...ul.children]; if (items.length <= keep.length + 1) return ul;
+    const d = mk('details', 'rdmore'), sm = mk('summary'), inner = mk('ul', 'rd'); sm.textContent = label || `${items.length - keep.length} more points from this reading`;
+    items.forEach((li, i) => { if (!keep.includes(i) && !keep.includes(i - items.length)) inner.appendChild(li); }); d.append(sm, inner); const li = mk('li', 'rdfold'); li.appendChild(d); ul.appendChild(li); return ul; };
   const vsHist = (x) => (x == null ? '' : x < 0.85 ? 'options expect less movement than its recent history' : x > 1.15 ? 'options expect more movement than its recent history' : 'options and its recent history agree');
   const trendNow = (t, sym) => { const n = pxNow(sym); if (!t || !n) return null; const above = n.p > t.switch_line;
     return { above, gap: (n.p / t.switch_line - 1) * 100, n, end: nextMonthEnd(t.month), flips: above !== (t.state === 'in') }; };
@@ -1414,7 +1426,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     { const lz = t.strategies.find((x) => x.key === 'laoer_tqqq'), rf = lz && ((t.checks.laoer_tqqq || [])[0] || {}).real_fund;
       if (lz && rf) pts.push(`Laoer's TQQQ method: ${P().pct(rf.cagr_pct)} vs SPY's ${P().pct(rf.spy_cagr_pct)} a year since ${rf.from.slice(0, 4)}, but behind plain QQQ; rebuilt from 1999, the 2000–2002 crash took ${pct0(lz.vs_spy.max_dd_pct)}.`); }
     pts.push(full.length ? 'Honest reading: the extra return came from borrowing, with deeper falls than SPY. It is a backtest on rebuilt funds, not a promise.' : 'Honest reading: beating SPY has meant more risk and long stretches behind it, not a free edge.');
-    const ul = mk('ul', 'rd'); pts.forEach((p) => { const li = mk('li'); li.textContent = p; ul.append(li); });
+    const ul = mk('ul', 'rd'); pts.forEach((p) => { const li = mk('li'); li.textContent = p; ul.append(li); }); foldList(ul, [0, -1], 'More on these results: caveats, the other rules and TQQQ');
     el.append(b, `${all.length} published rules vs holding SPY, after trading costs. To count, a rule must beat SPY over its whole record, in each half, since it was published, and (S&P rules) over 1951–1992.`, ul);
   });
 
@@ -1547,11 +1559,12 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     p1.append(b1, `holding it grew ${pc(h.real.cagr_pct)} a year, against ${pc(q.real.cagr_pct)} for QQQ and ${pc(s.real.cagr_pct)} for SPY ($1 became $${d3.format(',.0f')(h.real.growth_of_1)}, $${d3.format('.1f')(q.real.growth_of_1)} and $${d3.format('.1f')(s.real.growth_of_1)}). The cost: a fall of ${P().pct(Math.abs(h.real.max_dd_pct), 0).replace('+', '')} in ${yr(h.real.dd_from)}–${yr(h.real.dd_to)}. Over the real fund's life, nothing here beat simply holding it by much${R.ninesig.real.cagr_pct >= h.real.cagr_pct - 1 ? `; 9Sig rebalancing matched it (${pc(R.ninesig.real.cagr_pct)}) with a smaller worst fall (${dd(R.ninesig.real.max_dd_pct)})` : ''}.`);
     const p2 = mk('p', 'mline'), b2 = mk('b'); b2.textContent = 'But that period had no long bust. ';
     p2.append(b2, `Rebuilt from 1999, holding TQQQ fell ${dd(h.bears[0].pct)} in the dot-com bust and ${dd(h.bears[1].pct)} in 2008, and grew just ${pc(h.rebuilt.cagr_pct)} a year since 1999, less than plain QQQ (${pc(q.rebuilt.cagr_pct)}). A 3x fund that falls 99% needs to rise 100-fold to get back.`);
-    el.append(p1, p2);
+    const hd = mk('details', 'info'), hs = mk('summary'); hs.textContent = 'How simply holding TQQQ has done: since 2010, and rebuilt through the 2000 and 2008 busts'; hd.append(hs, p1, p2);
     if (b) { const p3 = mk('p', 'mline'), b3 = mk('b'); b3.textContent = t.best_preset ? 'Best by the rule set in advance: ' : 'Best by the rule set in advance, from rules added later: ';
       p3.append(b3, `${b.name} (highest growth since 1999 among rules that beat holding QQQ in both halves): ${pc(b.rebuilt.cagr_pct)} a year since 1999 with a worst fall of ${dd(b.rebuilt.max_dd_pct)}, and ${pc(b.real.cagr_pct)} a year since launch (worst fall ${dd(b.real.max_dd_pct)}). It gives up much of TQQQ's gain in long rallies in exchange for surviving the busts (dot-com ${dd(b.bears[0].pct)}, 2008 ${dd(b.bears[1].pct)}).` +
         (b.post_hoc ? ` Caution: none of the ${TQ_ORDER.filter((k) => R[k] && !R[k].post_hoc && !['qqq', 'spy'].includes(k)).length} rules written down first passed; this one was added afterwards at a reader's request (rebalance, but step aside in bear markets), so it was chosen knowing the first results.` : ''));
       el.appendChild(p3); }
+    el.appendChild(hd);
   });
   dash.draw('tqnow', (el) => { const t = TQ(); el.replaceChildren(); if (!t) return; const n = t.now, b = t.best ? t.rules[t.best] : null, bn = b && b.now;
     const bb = mk('b'); bb.textContent = 'Where things stand: ';
@@ -1584,8 +1597,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       step('Reset.', 'If T-bills grow past 60% of the account at a quarter-end, rebalance to 60% TQQQ / 40% T-bills.');
     } else step('Every quarter-end.', 'Rebalance back to 50% TQQQ / 50% T-bills: sell some TQQQ after it rose, buy more after it fell.');
     if (trend) step('Getting out.', 'Whenever QQQ closes below its 200-day average, everything goes to T-bills at the next close, whatever the quarter. Coming back in starts fresh at step 2.');
-    el.appendChild(ol);
-    if (nine) { const ex = mk('p', 'sub'); ex.textContent = 'Worked example with $10,000: in at $6,000 TQQQ / $4,000 T-bills. Next quarter-end target = $6,000 × 1.09 = $6,540. If TQQQ grew to $7,500, sell $960 into T-bills; if it fell to $5,000, buy $1,540 from T-bills. The new target is then the TQQQ balance after that trade × 1.09.'; el.appendChild(ex); }
+    const more = mk('details', 'info tqmore'), msum = mk('summary'); msum.textContent = 'The rule step by step, a worked example, what to expect and its caveats'; more.append(msum, ol); el.appendChild(more);
+    if (nine) { const ex = mk('p', 'sub'); ex.textContent = 'Worked example with $10,000: in at $6,000 TQQQ / $4,000 T-bills. Next quarter-end target = $6,000 × 1.09 = $6,540. If TQQQ grew to $7,500, sell $960 into T-bills; if it fell to $5,000, buy $1,540 from T-bills. The new target is then the TQQQ balance after that trade × 1.09.'; more.appendChild(ex); }
     // what to expect
     const ul = mk('ul', 'tqexpect'), item = (s_) => { const li = mk('li'); li.textContent = s_; ul.appendChild(li); };
     if (sg.switches_per_year) item(`Trades: the 200-day switch flipped about ${sg.switches_per_year} times a year since 2010 (${sg.exits_since_launch} exits), often in quick back-and-forths around the line` + (sg.recent && sg.recent.length ? `, e.g. ${sg.recent.slice(-3).map((f) => `${f.to} ${dShort(f.date)}`).join(', ')}` : '') + '. Each round trip costs spreads and, in a taxable account, short-term gains tax.');
@@ -1594,9 +1607,9 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const alt = t.best_eligible && t.best_eligible.find((x) => x !== k);
     if (alt) item(`Simpler, calmer alternative that also passed: ${R[alt].name}: ${pc(R[alt].rebuilt.cagr_pct)} a year since 1999, worst fall ${dd(R[alt].rebuilt.max_dd_pct)}.`);
     const e = EN && EN();
-    if (e && e.now && trend && !bn.in_market && (e.now.zone === 'Low' || e.now.zone === 'Very low')) item(`Why this can disagree with the price check below: that check says TQQQ's price is ${e.now.zone.toLowerCase()} for its history (a value question); this rule waits for the trend to turn back up (a timing question). Low prices have often fallen further first, which is what the switch is built to sit out; the cost is buying back higher.`);
-    el.appendChild(ul);
-    if (b.post_hoc) { const c = mk('p', 'sub'); c.textContent = 'Caution: this rule was added after the first set of rules had been tested, so it was chosen knowing those results; past tests also cannot see future tax, slippage or a different kind of crash. Tested rules, not a recommendation. Not investment advice.'; el.appendChild(c); }
+    if (e && e.now && trend && !bn.in_market && (e.now.zone === 'Low' || e.now.zone === 'Very low')) item(`Why this can disagree with the price check above: that check says TQQQ's price is ${e.now.zone.toLowerCase()} for its history (a value question); this rule waits for the trend to turn back up (a timing question). Low prices have often fallen further first, which is what the switch is built to sit out; the cost is buying back higher.`);
+    more.appendChild(ul);
+    if (b.post_hoc) { const c = mk('p', 'sub'); c.textContent = 'Caution: this rule was added after the first set of rules had been tested, so it was chosen knowing those results; past tests also cannot see future tax, slippage or a different kind of crash. Tested rules, not a recommendation. Not investment advice.'; more.appendChild(c); }
   });
   // ---- TQQQ price check (data/tqqq_entry.json) ----
   const EN = () => { const d = dash.data('tqqq_entry'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
@@ -1735,8 +1748,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   });
 
   // ---- Top of Today in brief: stale-data banner and the dates every reading below was observed ----
-  const STEP_NAMES = { validate_extra: 'business figures (a data check failed, so the older copy is kept)', stock_history: '5-year stock charts', refresh_analysts: 'analyst targets', flows: 'Insiders and big money', forward: 'Looking ahead', drivers: 'what-moved attribution', ratings: 'Stock ratings', strategies: 'Strategy lab', tqqq_entry: 'TQQQ price check and the extra-buy check', tqqq_lab: 'TQQQ lab', macro_regime: 'Macro' };
-  const DATA_NAMES = { forward: 'Looking ahead', strategies: 'Strategy lab', tqqq_entry: 'TQQQ price check and the extra-buy check', tqqq_lab: 'TQQQ lab', market: 'prices', outlook_summary: 'stock analysis', breadth: 'Breadth and Momentum', macro_regime: 'Macro', market_history: 'History', ratings: 'Stock ratings', flows: 'Insiders and big money' };
+  const STEP_NAMES = { validate_extra: 'business figures (a data check failed, so the older copy is kept)', stock_history: '5-year stock charts', refresh_analysts: 'analyst targets', flows: 'Insiders and big money', forward: 'Outlook', drivers: 'what-moved attribution', ratings: 'Stock ratings', strategies: 'Strategy lab', tqqq_entry: 'TQQQ price check and the extra-buy check', tqqq_lab: 'TQQQ section', macro_regime: 'Macro' };
+  const DATA_NAMES = { forward: 'Outlook', strategies: 'Strategy lab', tqqq_entry: 'TQQQ price check and the extra-buy check', tqqq_lab: 'TQQQ section', market: 'prices', outlook_summary: 'stock analysis', breadth: 'Breadth and Momentum', macro_regime: 'Macro', market_history: 'History', ratings: 'Stock ratings', flows: 'Insiders and big money' };
   const plainProblem = (p, exp) => {
     let m = p.match(/^degraded: (\w+) failed at .*?; the copy from (\d{4}-\d{2}-\d{2}) is still shown/);
     if (m) return m[2] >= exp ? null : `${STEP_NAMES[m[1]] || m[1].replace(/_/g, ' ')}: not updated since ${dShort(m[2])}`;  // a failed refresh of today's copy is not stale
@@ -1747,22 +1760,28 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     return p.replace(/_/g, ' ');
   };
   const healthRow = () => { const d = dash.data('health'); return d.status === 'ok' && d.raw ? d.raw.rows[0] : null; };
+  // One status line for the whole page: files a session behind, plus inputs that stopped updating even though their
+  // panel was rebuilt today (health.json "inputs", each with its own age limit). Hidden when everything is current.
+  const inputsBehind = () => { const h = healthRow(); return h ? (h.inputs || []).filter((i) => !i.ok) : []; };
+  const inputText = (i) => i.last == null ? `${i.label}: not available` : i.estimated ? `${i.label}: official figure from ${dShort(i.last)}, ${i.note}` : (['spending', 'output', 'sentiment', 'cpi', 'jobs'].includes(i.key) ? `${i.label}: latest is the ${new Date(i.last + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' })} reading` : i.key === 'gdp' ? `${i.label}: latest is for the quarter starting ${dShort(i.last)}` : `${i.label}: latest is from ${dShort(i.last)}`);
   dash.draw('topstale', (el) => {
     const h = healthRow(); el.replaceChildren(); el.hidden = true; if (!h) return;
     const hrs = (Date.now() - new Date(h.checked_at).getTime()) / 36e5, wd = new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'short' });
-    const late = hrs > (['Sat', 'Sun', 'Mon'].includes(wd) ? 80 : 30), probs = (h.problems || []).map((p) => plainProblem(p, h.expected_session)).filter(Boolean);
-    if (late) probs.unshift(`the data check last ran ${dShort(h.checked_at.slice(0, 10))}, so everything may be behind`);
-    if (!probs.length) return;
-    const b = mk('b'); b.textContent = 'Behind today: use with care. ';
-    const ul = mk('ul'); [...new Set(probs)].forEach((p) => { const li = mk('li'); li.textContent = p; ul.appendChild(li); });
-    el.append(b, `These panels show an older copy (each is marked "Behind"); everything else is current:`, ul); el.hidden = false;
-  });
-  dash.draw('deskasof', (el) => {
-    const m = MK(), mb = macroMeta(), h = healthRow(), bits = []; el.replaceChildren();
-    if (m && m.asof) bits.push(`Prices: ${dShort(m.asof)} close`);
-    if (mb.hy_spread != null && mb.hy_date) bits.push(`credit (high-yield spread): ${d3.format('.2f')(mb.hy_spread)}% on ${dShort(mb.hy_date)}`);
-    if (h) bits.push(`data check: ${new Date(h.checked_at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} ET, ${document.getElementById('topstale') && !document.getElementById('topstale').hidden ? 'see warning above' : 'all current'}`);
-    el.textContent = bits.length ? 'Observed: ' + bits.join(' · ') + '.' : '';
+    const late = hrs > (['Sat', 'Sun', 'Mon'].includes(wd) ? 80 : 30), covered = new Set((h.inputs || []).filter((i) => i.key === 'analysts').length ? ['refresh_analysts'] : []);
+    const files = (h.problems || []).filter((p) => !(p.startsWith('degraded: ') && covered.has(p.split(' ')[1]))).map((p) => plainProblem(p, h.expected_session)).filter(Boolean);
+    if (late) files.unshift(`the data check last ran ${dShort(h.checked_at.slice(0, 10))}, so everything may be behind`);
+    const ins = inputsBehind(), est = ins.filter((i) => i.estimated), miss = ins.filter((i) => !i.estimated);
+    if (!files.length && !ins.length) return;
+    el.hidden = false; el.className = 'statusline ' + (files.length ? 'slbad' : 'slwarn');
+    const head = mk('p'), b = mk('b');
+    b.textContent = files.length ? 'Behind today: ' : 'Prices and decisions are current. ';
+    head.append(b, files.length ? files.join('; ') + '. Those panels are marked Behind; use them with care.' : '');
+    if (ins.length) head.append((files.length ? ' Also, ' : '') + `${ins.length} research input${ins.length > 1 ? 's have' : ' has'} stopped updating at the source` + (est.length ? ` (${est.map((i) => i.label.toLowerCase()).join(', ')} carried forward as an estimate)` : '') + '; the panels using them are marked Partly behind.');
+    el.appendChild(head);
+    if (ins.length) { const d = mk('details'), sm = mk('summary'), ul = mk('ul'); sm.textContent = 'Which inputs, and since when';
+      [...est, ...miss].forEach((i) => { const li = mk('li'); li.textContent = inputText(i) + '.'; ul.appendChild(li); });
+      const n = mk('p', 'sub'); n.textContent = 'None of these feed the contribution plan or the extra-buy check, which use only prices and the T-bill rate. Sources are retried every hour; a backup source is used where an official one exists (US Treasury and New York Fed for rates, SEC filings for insider trades).';
+      d.append(sm, ul, n); el.appendChild(d); }
   });
 
   // ---- Your money: the contribution calculator, the extra-buy check and the decision log. Inputs stay in this browser. ----
@@ -1831,7 +1850,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   const extraBuy = () => {
     const e = EN(), tl = TQ(), stale = xbStale();
     if (stale == null) return { kind: 'loading', tag: 'Loading', head: 'Loading the dip-rule data…', why: '', rules: [] };
-    if (stale.length) return { kind: 'cant', tag: "Can't assess", head: "Can't assess today. No verdict, and no call is logged.", why: 'Behind: ' + stale.join('; ') + '. The contribution plan does not use these and is unaffected.', stale, rules: [] };
+    if (stale.length) return { kind: 'cant', tag: "Can't assess", head: "Can't assess today. No verdict, and no call is logged.", why: 'Behind: ' + stale.join('; ') + '. The contribution plan does not use these and is unaffected.', short: 'Behind: ' + stale.map((x) => x.split(' (')[0]).join('; ') + '. Your contribution plan is unaffected.', stale, rules: [] };
     const live = e.live_since || DIP_LIVE_SINCE, liveDays = Math.max(0, dayDiff(live, etToday())), dd = tl && tl.rules.hold && tl.rules.hold.real;
     const fire = (e.now.would_buy_today || []).filter((k) => e.rules[k] && !['monthly', 'hindsight'].includes(k));
     const f = (x) => (x && x.vs_monthly_pct != null ? sgn(x.vs_monthly_pct) : '—');
@@ -1846,7 +1865,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     if (won.length) return { ...base, kind: 'research', tag: 'Research only', head: 'Research only: keep the regular plan.',
       why: `${won.map((x) => x.name).join(', ')} is firing and won its backtest in both halves, but it has been tracked live for only ${liveDays} days, too short to grade. A backtest alone is not a buy signal.` };
     return { ...base, kind: 'noreason', tag: 'No reason to deviate', head: 'No reason to deviate: keep the regular plan.',
-      why: !rules.length ? 'No tested dip rule is firing today.' : `${rules.map((x) => `${x.name} is firing, but it did not beat steady buying in its backtest (${sgn(x.h1)} and ${sgn(x.h2)} in the two halves)`).join('; ')}.` };
+      why: !rules.length ? 'No tested dip rule is firing today.' : `${rules.map((x) => `${x.name} is firing, but it did not beat steady buying in its backtest (${sgn(x.h1)} and ${sgn(x.h2)} in the two halves)`).join('; ')}.`,
+      short: !rules.length ? 'No tested dip rule is firing today.' : `${rules.length === 1 ? 'A dip rule is' : rules.length + ' dip rules are'} firing (${rules.map((x) => x.name).join(', ')}), but none beat steady buying in its backtest.` };
   };
 
   // Scorecard for a logged call: the same cash either buys TQQQ that day (the extra buy) or waits in T-bills and buys at the
@@ -1876,17 +1896,19 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 
   // What changed since the previous close: market state (daily log), the extra-buy answer, and data that fell behind.
   const changes = (x) => {
-    const sl = dash.data('states_log'), L = sl.status === 'ok' && sl.raw ? sl.raw.rows || [] : [], cur = L[L.length - 1], prev = L.length > 1 ? L[L.length - 2] : null, ch = [];
+    // ch: changes that bear on a decision (counted in the tile); minor: worth knowing, not counted (fear gauge moving
+    // between low and elevated, names joining or leaving the Strong screens, which have no tested edge).
+    const sl = dash.data('states_log'), L = sl.status === 'ok' && sl.raw ? sl.raw.rows || [] : [], cur = L[L.length - 1], prev = L.length > 1 ? L[L.length - 2] : null, ch = [], minor = [];
     const list = (a) => a.slice(0, 4).join(', ') + (a.length > 4 ? ` and ${a.length - 4} more` : '');
     if (cur && prev) {
       if (prev.market && cur.market && prev.market !== cur.market) ch.push(`the S&P 500 went from ${prev.market} to ${cur.market}`);
-      if (prev.vix && cur.vix && prev.vix !== cur.vix) ch.push(`the fear gauge went from ${prev.vix} to ${cur.vix}`);
+      if (prev.vix && cur.vix && prev.vix !== cur.vix) (prev.vix === 'high' || cur.vix === 'high' ? ch : minor).push(`the fear gauge went from ${prev.vix} to ${cur.vix}`);
       if (prev.breadth_up != null && cur.breadth_up != null && prev.breadth_up !== cur.breadth_up) ch.push(cur.breadth_up ? 'most S&P 500 stocks are back above their 200-day average' : 'fewer than half of S&P 500 stocks are now above their 200-day average');
       Object.entries(cur.daily || {}).forEach(([k, v]) => { const p = (prev.daily || {})[k]; if (p && p.in !== v.in) ch.push(`${v.name} ${v.in ? 'moved back into its fund' : 'moved to T-bills'}`); });
       const tin = [], tout = []; Object.entries(cur.trend || {}).forEach(([k, v]) => { const p = (prev.trend || {})[k]; if (p && p !== v) (v === 'in' ? tin : tout).push(k); });
       if (tin.length) ch.push(`month-end trend rule now in for ${list(tin)}`); if (tout.length) ch.push(`month-end trend rule now out for ${list(tout)}`);
       [['strong_long', 'long-term'], ['strong_short', 'short-term']].forEach(([k, n]) => { if (!prev[k] || !cur[k]) return; const a = cur[k].filter((y) => !prev[k].includes(y)), d = prev[k].filter((y) => !cur[k].includes(y));
-        if (a.length || d.length) ch.push(`${n} rating` + (a.length ? `: now Strong for ${list(a)}` : '') + (d.length ? `${a.length ? ';' : ':'} no longer Strong for ${list(d)}` : '')); });
+        if (a.length || d.length) minor.push(`${n} Strong list` + (a.length ? `: now Strong for ${list(a)}` : '') + (d.length ? `${a.length ? ';' : ':'} no longer Strong for ${list(d)}` : '')); });
     }
     if (x && x.kind !== 'loading') { // remember the answer per day in this browser, so a change shows up next time
       let s = {}; try { s = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; } catch (e) { /* private mode */ }
@@ -1894,7 +1916,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       if (s.d !== etToday()) { s = { d: etToday(), kind: x.kind, tag: x.tag, prev: s.d ? { d: s.d, kind: s.kind, tag: s.tag } : null }; save(s); }
       else if (s.kind !== x.kind) { s.kind = x.kind; s.tag = x.tag; save(s); }
       if (s.prev && s.prev.kind !== x.kind) ch.unshift(`the extra-buy answer changed from "${s.prev.tag}" (${dShort(s.prev.d)}) to "${x.tag}"`); }
-    return { since: prev ? prev.date : null, ch };
+    return { since: prev ? prev.date : null, ch, minor };
   };
   // Where things stand, in one sentence (descriptive, built from the same data as the market lines).
   const bottomLine = () => { const m = MK(); if (!m) return null;
@@ -1905,18 +1927,23 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     return tx + (vl && vl.cape_pctile != null ? `; valuation above ${vl.cape_pctile}% of months since 1881.` : '.'); };
 
   // Is each panel usable today? Daily datasets must be on the latest close; flows on a read from the last two days.
-  const PANEL_DATA = { tqbuy: ['tqqq_entry'], strategy: ['strategies'], tqqq: ['tqqq_lab'], ratings: ['ratings'], ahead: ['forward'], regime: ['macro_regime'], history: ['market_history'], market: ['breadth'], momentum: ['breadth'], flows: ['flows'], fan: ['outlook_summary'], olboardbox: ['outlook_summary'], oltable: ['outlook_summary'] };
+  const PANEL_DATA = { strategy: ['strategies'], tqqq: ['tqqq_lab', 'tqqq_entry'], ratings: ['ratings'], ahead: ['forward'], regime: ['macro_regime'], history: ['market_history'], market: ['breadth'], momentum: ['breadth'], flows: ['flows'], fan: ['outlook_summary'], olboardbox: ['outlook_summary'], oltable: ['outlook_summary'] };
   const dataCurrent = (k, h) => { const v = (h.datasets || {})[k], exp = h.expected_session; if (!v || !exp) return null;
     if (v.length === 10) return { ok: v >= exp, label: `${dShort(v)} close` };
     const t = new Date(v), etDay = t.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), hrs = (Date.now() - t) / 36e5;
     if (k === 'flows') return { ok: hrs < 48, label: `read ${dShort(etDay)}` };
     return { ok: t >= new Date(exp + 'T21:00:00Z'), label: `built ${dShort(etDay)}` }; };
+  // state: ok (file and every input current), partial (file current, an input stopped updating), behind (file a session behind)
   const panelStatus = () => { const h = healthRow(); if (!h) return null; const out = {};
-    Object.entries(PANEL_DATA).forEach(([id, ks]) => { const st = ks.map((k) => dataCurrent(k, h)).filter(Boolean); if (st.length) out[id] = { ok: st.every((s) => s.ok), label: st.map((s) => s.label).join(', ') }; });
+    Object.entries(PANEL_DATA).forEach(([id, ks]) => { const st = ks.map((k) => dataCurrent(k, h)).filter(Boolean); if (st.length) out[id] = { ok: st.every((s) => s.ok), label: st.map((s) => s.label).join(', '), inputs: [] }; });
+    (h.inputs || []).filter((i) => !i.ok).forEach((i) => i.panels.forEach((id) => { (out[id] = out[id] || { ok: true, label: '', inputs: [] }).inputs.push(i); }));
+    Object.values(out).forEach((o) => { o.state = !o.ok ? 'behind' : o.inputs.length ? 'partial' : 'ok'; });
     return out; };
+  const badgeText = { ok: 'Current', partial: 'Partly behind', behind: 'Behind' };
+  const badgeTip = (s) => (s.state === 'behind' ? 'A session behind: ' + s.label : s.state === 'partial' ? 'Rebuilt today, but ' + s.inputs.map((i) => inputText(i)).join('; ') : 'Current: ' + (s.label || 'every input on time'));
   dash.draw('panelbadges', (el) => { el.hidden = true; const ps = panelStatus(); if (!ps) return;
     Object.entries(ps).forEach(([id, s]) => { const h2 = document.querySelector(`#${id} h2`); if (!h2) return; let b = h2.querySelector('.pbadge'); if (!b) { b = mk('span', 'pbadge'); h2.appendChild(b); }
-      b.className = 'pbadge ' + (s.ok ? 'ok' : 'behind'); b.textContent = s.ok ? 'Current' : 'Behind'; b.title = (s.ok ? 'Usable today: ' : 'Not usable today, a session behind: ') + s.label; }); });
+      b.className = 'pbadge ' + s.state; b.textContent = badgeText[s.state]; b.title = badgeTip(s); b.tabIndex = 0; b.setAttribute('aria-label', badgeText[s.state] + '. ' + badgeTip(s)); }); });
 
   // Today in brief: three tiles (where the contribution goes, the extra-buy answer, what changed) and one line on data.
   dash.draw('brief', (root) => {
@@ -1928,11 +1955,35 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     if (plan.state === 'ok') tile('Next contribution', 'Plan', 'up', [['Where it goes:', plan.where + '.'], ['Mix after:', plan.mix + '. No selling.'], plan.caps.length ? ['Over cap:', plan.caps.map((c) => `${c.n} ${pct1(c.share * 100)} vs ${c.cap}% cap`).join('; ') + ' (contributions alone close it; see details).'] : null], ['Edit holdings', openEditor()]);
     else if (plan.state === 'stale') tile('Next contribution', 'Refresh positions', 'warn', [`Refresh positions before sizing: ${plan.why}.`], ['Update balances', openEditor('.mmtab input[type=number]')]);
     else tile('Next contribution', 'Set up', 'muted', ['Enter your target mix, balances and contribution once (kept in this browser only) and this shows where the money goes and your mix afterward.'], ['Set up', openEditor('.mmtab input')]);
-    tile('Extra buy?', x.tag, x.kind === 'cant' ? 'warn' : x.kind === 'research' ? 'warn' : 'muted', [x.head, x.why], x.kind === 'loading' ? null : ['Why, and the record', openEditor('.mmxb')]);
+    tile('Extra buy?', x.tag, x.kind === 'cant' ? 'warn' : x.kind === 'research' ? 'warn' : 'muted', [x.head, x.short || x.why], x.kind === 'loading' ? null : ['Why, and the record', openEditor('.mmxb')]);
     const c = changes(x), bl = bottomLine();
-    tile('What changed', c.ch.length ? `${c.ch.length} change${c.ch.length > 1 ? 's' : ''}` : 'No change', c.ch.length ? 'warn' : 'muted',
-      [c.since ? (c.ch.length ? `Since ${dShort(c.since)}'s close: ` + c.ch.join('; ') + '.' : `Nothing changed since ${dShort(c.since)}'s close in market state, fear level, breadth, trend rules or Strong lists.`) : null, bl ? ['Where things stand:', bl] : null],
+    tile('What changed', c.ch.length ? `${c.ch.length} change${c.ch.length > 1 ? 's' : ''} that matter` : 'Nothing that matters', c.ch.length ? 'warn' : 'muted',
+      [c.since ? (c.ch.length ? `Since ${dShort(c.since)}'s close: ` + c.ch.join('; ') + '.' : `Since ${dShort(c.since)}'s close: no change in market state, fear level, breadth, trend rules or the extra-buy answer.`) : null,
+       c.minor.length ? ['Also:', c.minor.join('; ') + '.'] : null, bl ? ['Where things stand:', bl] : null],
       ['The market in detail', () => { const d = document.getElementById('briefmore'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }]);
+  });
+
+  // The research, at a glance: one line per section with today's reading and whether its data is current. Each line
+  // is built from the same data as its section, so the brief and the section can never disagree.
+  dash.draw('glance', (root) => {
+    root.replaceChildren(); const ps = panelStatus() || {}, rows = [];
+    const add = (id, name, fn, panel) => { let text = null; try { text = fn(); } catch (e) { text = null; } rows.push({ id, name, text, st: ps[panel || id] }); };
+    add('strategy', 'Strategy lab', () => { const t = ST(); if (!t) return null; const full = ranked(t).filter((x) => x.beats_spy), cs = contenders(t), x = full[0] || cs[0], h = x && dailyHold(t, x);
+      return `${full.length ? `${full.length} rule${full.length > 1 ? 's' : ''} passed every test against holding SPY` : 'No rule passed every test against holding SPY'}` + (x ? `; ${full.length ? 'the top one' : 'the closest'}, ${x.name}, ${P().pct(x.vs_spy.cagr_pct)} a year vs ${P().pct(x.vs_spy.spy_cagr_pct)}` + (h ? `, now holds ${h}` : '') : '') + '.'; });
+    add('tqqq', 'TQQQ', () => { const e = EN(), t = TQ(); if (!e || !e.now || e.now.tqqq_price == null) return null; const pk = t && t.best_eligible && t.rules[t.best_eligible[0]], tin = pk && pk.now ? pk.now.in_market : null;
+      return `$${d3.format(',.2f')(e.now.tqqq_price)}, ${e.now.zone ? 'a ' + e.now.zone.toLowerCase() + ' price for its history' : 'no price zone'}` + (pk && tin != null ? `; the best-tested way to own it, ${pk.name}, ${tin ? 'holds ' + d3.format('.0f')(pk.now.tqqq_pct) + '% TQQQ' : 'is out, in T-bills'}` : '') + '.'; });
+    add('ahead', 'Outlook', () => { const f = FW(); if (!f) return null; const o = fwOpt('SPY'), t = (f.trend || {}).SPY, bits = [];
+      if (o && o.m1) bits.push(`options price SPY ${pm(o.m1.move_pct)} by ${dShort(o.m1.expiry)}`); if (t) bits.push(`the trend rule is ${t.state === 'in' ? 'in' : 'out, in T-bills'} for SPY`);
+      if (f.recession) bits.push(`recession odds ${d3.format('.0f')(f.recession.prob_pct)}%`); return bits.length ? bits.join('; ').replace(/^./, (c) => c.toUpperCase()) + '.' : null; });
+    add('ratings', 'Stock ratings', () => { const r = RT(), e = EDGE(); if (!r) return null; const et = e ? Object.values(e.s).filter((v) => v.third === 1).length : null, sh = r.rows.filter((x) => x.short.rating === 'Strong').length;
+      return (et != null ? `${et} stocks on the long-term list (earnings backed by cash, the one tested edge)` : 'Long-term list not available') + `; ${sh} pass every short-term check (a screen, untested).`; });
+    add('century', 'Long view', () => { const v = VAL(); if (!v) return null; return `Valuation (CAPE ${v.cape}) is above ${v.cape_pctile}% of months since 1881; the valuation model implies ${P().pct(v.forecast_real_pct)} a year after inflation for 10 years (range ${P().pct(v.band_real_pct[0])} to ${P().pct(v.band_real_pct[1])}).`; });
+    add('drivers', 'Background', () => { const mr = MR(), m = MK(), bb = BR(); if (!mr) return null; const sc = mr.scorecard, econ = sc.slice(0, 3).reduce((a, x) => a + x.tailwind, 0), econN = sc.slice(0, 3).reduce((a, x) => a + x.tailwind + x.neutral + x.headwind, 0);
+      const money = sc.slice(3).reduce((a, x) => a + x.headwind, 0), moneyN = sc.slice(3).reduce((a, x) => a + x.tailwind + x.neutral + x.headwind, 0);
+      return `Economy: ${econ} of ${econN} signals good for stocks; cost of money: ${money} of ${moneyN} bad` + (bb && bb.now ? `; ${bb.now.above200_pct}% of S&P 500 stocks above their 200-day average` : '') + '. Context only; none of it has timed the market.'; }, 'regime');
+    rows.forEach((r) => { const a = mk('a', 'grow'); a.href = '#' + r.id; const n = mk('b'); n.textContent = r.name; const t = mk('span'); t.textContent = r.text || 'Not available right now.';
+      const bd = mk('span', 'gbadge ' + (r.st ? r.st.state : 'none')); bd.textContent = r.st ? badgeText[r.st.state] : ''; if (r.st) bd.title = badgeTip(r.st);
+      a.append(n, t, bd); if (r.id === 'drivers') a.addEventListener('click', () => { if (window.maOpenGroup) window.maOpenGroup('bgmarket'); }); root.appendChild(a); });
   });
 
   dash.draw('contrib', (root) => {
@@ -1962,6 +2013,19 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       di.addEventListener('input', () => { v.asof = di.value; mmSave(v); refresh(); }); dl.appendChild(di);
       const td = mk('button'); td.type = 'button'; td.textContent = 'Balances are as of today'; td.onclick = () => { v.asof = etToday(); di.value = v.asof; mmSave(v); refresh(); };
       ctl.append(add, al, rl, dl, td); form.appendChild(ctl);
+      // Backup: holdings and the decision log live only in this browser, so they can be saved to a file and restored
+      // on another device (or after clearing site data). Nothing is uploaded.
+      const bk = mk('div', 'mmctl mmbackup'), sv = mk('button'), rs = mk('button'), fi = mk('input'), bmsg = mk('span', 'sub');
+      sv.type = 'button'; sv.textContent = 'Save a backup'; rs.type = 'button'; rs.textContent = 'Restore from a backup'; fi.type = 'file'; fi.accept = 'application/json,.json'; fi.hidden = true;
+      sv.onclick = () => { const blob = new Blob([JSON.stringify({ kind: 'market-analysis backup', v: 1, saved: new Date().toISOString(), mymoney: mmLoad(), decisions: logLoad() }, null, 1)], { type: 'application/json' });
+        const a = mk('a'); a.href = URL.createObjectURL(blob); a.download = `market-analysis-backup-${etToday()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); bmsg.textContent = 'Saved to your downloads.'; };
+      rs.onclick = () => fi.click();
+      fi.onchange = () => { const f = fi.files && fi.files[0]; if (!f) return; f.text().then((txt) => { const j = JSON.parse(txt);
+        if (!j || j.kind !== 'market-analysis backup' || !j.mymoney || !Array.isArray(j.mymoney.rows)) throw new Error('not a backup from this page');
+        mmSave(j.mymoney); if (Array.isArray(j.decisions)) { const have = logLoad(), keys = new Set(have.map((x) => x.d + x.at)); logSave([...have, ...j.decisions.filter((x) => !keys.has(x.d + x.at))].sort((a, b) => (a.d < b.d ? -1 : 1))); }
+        Object.assign(v, mmLoad()); buildForm(); refresh(); bmsg.textContent = `Restored holdings and ${Array.isArray(j.decisions) ? j.decisions.length : 0} logged calls from ${dShort((j.saved || '').slice(0, 10)) || 'the file'}.`; })
+        .catch((e) => { bmsg.textContent = 'Could not restore: ' + e.message + '.'; }).finally(() => { fi.value = ''; }); };
+      bk.append(sv, rs, fi, bmsg); form.appendChild(bk);
     };
     const line = (box, tag, cls, text) => { const p = mk('p', 'mmline'); const t = mk('span', 'dtag ' + cls); t.textContent = tag; p.append(t, text); box.appendChild(p); return p; };
     let logMsg = '';
@@ -3470,7 +3534,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     { const lv = dash.data('live'); if (lv.status === 'ok' && lv.raw) row('Futures and after-hours', (lv.raw.rows[0].stocks || []).length + ' stocks, 4 index futures', 'Yahoo Finance; checked ' + t(lv.raw.meta.generated_at)); }
     { const st = dash.data('strategies'); if (st.status === 'ok' && st.raw) { const r0 = st.raw.rows[0]; row('Strategy lab', (r0.strategies.length - 1) + ' rules vs holding SPY, decided at the ' + dShort(r0.decided_at + '-28').replace(/ \d+$/, '') + ' close', 'fund prices from Yahoo, T-bills from FRED; built ' + t(st.raw.meta.generated_at)); } }
     { const v = dash.data('valuation'); if (v.status === 'ok' && v.raw) row('Ten-year valuation view', 'CAPE ' + v.raw.rows[0].cape + ' (' + v.raw.rows[0].asof + ')', "Robert Shiller's monthly data; built " + t(v.raw.meta.generated_at)); }
-    { const c = dash.data('cycles'); if (c.status === 'ok' && c.raw) row('Century view', 'monthly since 1871, through ' + c.raw.rows[0].price_asof, 'Shiller, FRED (Baa yield, Fed funds, NBER recessions); built ' + t(c.raw.meta.generated_at)); }
+    { const c = dash.data('cycles'); if (c.status === 'ok' && c.raw) row('Long view', 'monthly since 1871, through ' + c.raw.rows[0].price_asof, 'Shiller, FRED (Baa yield, Fed funds, NBER recessions); built ' + t(c.raw.meta.generated_at)); }
     row('Refresh', 'weekdays at about 9:45 AM, 12:30 PM and after the close (ET), triggered by scheduled routines and run on GitHub Actions', 'each dataset is validated before it is published; a health check after every refresh opens a GitHub issue if anything is behind the latest close');
   });
   dash.draw('ruletest', (el) => {
