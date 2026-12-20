@@ -22,6 +22,8 @@ import build_ratings as BR  # noqa: E402
 import macro_regime as MR  # noqa: E402
 import validate_extra as V  # noqa: E402
 import fred_store as FS  # noqa: E402
+import sec_form4 as F4  # noqa: E402
+import build_flows as BFL  # noqa: E402
 
 
 class FedFunds(unittest.TestCase):
@@ -309,6 +311,29 @@ class FredOutage(unittest.TestCase):
     def test_series_without_backup_keeps_last_copy(self):
         self.assertEqual(FS.get("BAMLH0A0HYM2"), {"2026-12-10": 3.76})
         self.assertEqual(json.loads(FS.STATUS.read_text())["series"]["BAMLH0A0HYM2"]["source"], "last good copy")
+
+
+class InsiderTradesFromSec(unittest.TestCase):
+    """Dec 2026: Nasdaq's insider pages stopped answering scripts; insider trades now come from SEC Form 4 filings."""
+    XML = b"""<?xml version="1.0"?><ownershipDocument><aff10b5One>0</aff10b5One>
+<reportingOwner><reportingOwnerId><rptOwnerName>DOE JANE</rptOwnerName></reportingOwnerId>
+<reportingOwnerRelationship><isDirector>0</isDirector><isOfficer>1</isOfficer><officerTitle>Chief Executive Officer</officerTitle></reportingOwnerRelationship></reportingOwner>
+<nonDerivativeTable>
+<nonDerivativeTransaction><transactionDate><value>2026-12-01</value></transactionDate><transactionCoding><transactionCode>P</transactionCode></transactionCoding>
+<transactionAmounts><transactionShares><value>1000</value></transactionShares><transactionPricePerShare><value>50.5</value></transactionPricePerShare></transactionAmounts></nonDerivativeTransaction>
+<nonDerivativeTransaction><transactionDate><value>2026-12-02</value></transactionDate><transactionCoding><transactionCode>S</transactionCode><footnoteId id="F1"/></transactionCoding>
+<transactionAmounts><transactionShares><value>200</value></transactionShares><transactionPricePerShare><value>52</value></transactionPricePerShare></transactionAmounts></nonDerivativeTransaction>
+<nonDerivativeTransaction><transactionDate><value>2026-12-03</value></transactionDate><transactionCoding><transactionCode>M</transactionCode></transactionCoding>
+<transactionAmounts><transactionShares><value>5000</value></transactionShares><transactionPricePerShare><value>10</value></transactionPricePerShare></transactionAmounts></nonDerivativeTransaction>
+</nonDerivativeTable><footnotes><footnote id="F1">Sold under a Rule 10b5-1 trading plan adopted May 1, 2026.</footnote></footnotes></ownershipDocument>"""
+
+    def test_parse_and_count(self):
+        rows = F4.parse(self.XML)
+        self.assertEqual([(r["kind"], r["shares"]) for r in rows], [("buy", 1000.0), ("planned", 200.0)])  # option exercise (M) left out
+        self.assertEqual(rows[0]["role"], "Chief Executive Officer")
+        out = BFL.insiders(sorted(rows, key=lambda r: r["date"], reverse=True), 50.0, dt.date(2026, 12, 19))
+        self.assertEqual((out["m3"]["buys"], out["m3"]["buyers"], out["m3"]["planned"], out["m3"]["sells"]), (1, 1, 1, 0))
+        self.assertEqual(out["recent"][0]["type"], "Pre-planned sale")
 
 
 if __name__ == "__main__":

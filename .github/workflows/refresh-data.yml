@@ -40,7 +40,9 @@ jobs:
       - name: Restore the last good copy of FRED series (used when FRED is unreachable)
         uses: actions/cache/restore@v4
         with:
-          path: .cache/fred
+          path: |
+            .cache/fred
+            .cache/sec_form4
           key: fred-${{ github.run_id }}
           restore-keys: fred-
       - name: Refresh analyst consensus (Nasdaq)
@@ -61,6 +63,8 @@ jobs:
       - name: Build insider, fund and short-interest flows (daily)
         continue-on-error: true
         timeout-minutes: 15
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
         run: python scripts/run_step.py flows -- python scripts/build_flows.py ${{ inputs.force_flows && '--force' || '' }}
       - name: Build yield curve, fear gauges and Fed calendar
         continue-on-error: true
@@ -187,7 +191,9 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: .cache/fred
+          path: |
+            .cache/fred
+            .cache/sec_form4
           key: fred-${{ github.run_id }}
       - name: Report stale news, drivers and macro
         if: steps.drivers.outcome == 'failure'

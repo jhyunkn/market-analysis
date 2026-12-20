@@ -18,6 +18,10 @@ import time
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sec_facts  # noqa: E402
+import sec_form4  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "flows.json"
 UNIVERSE = ROOT / "config" / "universe.json"
@@ -57,6 +61,14 @@ def get(url: str) -> dict | None:
     return None
 
 
+def probe_nasdaq() -> bool:
+    try:
+        with urllib.request.urlopen(urllib.request.Request("https://api.nasdaq.com/api/company/AAPL/earnings-surprise", headers=HEADERS), timeout=12) as resp:
+            return bool((json.load(resp) or {}).get("data"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def num(s) -> float | None:
     if s is None:
         return None
@@ -79,24 +91,15 @@ def mdy(s: str) -> dt.date | None:
         return None
 
 
-def insiders(sym: str, price: float | None, today: dt.date) -> dict | None:
-    d = get(f"https://api.nasdaq.com/api/company/{sym}/insider-trades?limit=300&type=all&sortColumn=lastDate&sortOrder=DESC")
-    rows = (((d or {}).get("transactionTable") or {}).get("table") or {}).get("rows")
+def insiders(rows: list[dict] | None, price: float | None, today: dt.date) -> dict | None:
+    """Counts over 3 and 12 months from SEC Form 4 trades (sec_form4.trades), plus the 8 most recent."""
     if rows is None:
         return None
     out = {"m3": {"buys": 0, "buyers": [], "buy_shares": 0, "sells": 0, "sell_shares": 0, "planned": 0, "planned_shares": 0},
            "m12": {"buys": 0, "buyers": [], "buy_shares": 0, "sells": 0, "sell_shares": 0, "planned": 0, "planned_shares": 0}, "recent": []}
-    oldest = None
     for r in rows:
-        day = mdy(r.get("lastDate"))
-        if not day:
-            continue
-        oldest = day
-        kind = {"Buy": "buy", "Sell": "sell", "Automatic Sell": "planned"}.get(r.get("transactionType"))
-        if not kind:
-            continue
-        shares = num(r.get("sharesTraded")) or 0
-        px = num(r.get("lastPrice")) or 0
+        day = dt.date.fromisoformat(r["date"])
+        kind, shares, px = r["kind"], r["shares"], r.get("price") or 0
         if kind == "buy" and shares * (px or price or 0) < MIN_BUY_USD:
             continue  # tiny purchases are usually employee plans or dividend reinvestment, not a decision to buy
         for key, days in (("m3", 92), ("m12", 366)):
@@ -105,14 +108,14 @@ def insiders(sym: str, price: float | None, today: dt.date) -> dict | None:
             o = out[key]
             if kind == "buy":
                 o["buys"] += 1; o["buy_shares"] += shares
-                if r.get("insider") not in o["buyers"]:
-                    o["buyers"].append(r.get("insider"))
+                if r["who"] not in o["buyers"]:
+                    o["buyers"].append(r["who"])
             elif kind == "sell":
                 o["sells"] += 1; o["sell_shares"] += shares
             else:
                 o["planned"] += 1; o["planned_shares"] += shares
         if len(out["recent"]) < 8 and (today - day).days <= 366:
-            out["recent"].append({"date": day.isoformat(), "who": (r.get("insider") or "").title(), "role": r.get("relation") or "",
+            out["recent"].append({"date": r["date"], "who": r["who"].title(), "role": r["role"],
                                   "type": {"buy": "Open-market buy", "sell": "Sale", "planned": "Pre-planned sale"}[kind],
                                   "shares": int(shares), "price": round(px, 2) if px else None})
     for key in ("m3", "m12"):
@@ -122,7 +125,8 @@ def insiders(sym: str, price: float | None, today: dt.date) -> dict | None:
             o["buy_usd"] = round(o["buy_shares"] * price)
             o["sell_usd"] = round(o["sell_shares"] * price)
             o["planned_usd"] = round(o["planned_shares"] * price)
-    out["covers_12m"] = bool(oldest and (today - oldest).days >= 360) or len(rows) < 300
+    out["covers_12m"] = True
+    out["source"] = "SEC Form 4"
     return out
 
 
@@ -222,13 +226,26 @@ def main() -> int:
     universe = json.loads(UNIVERSE.read_text(encoding="utf-8"))["symbols"]
     prices = {r["symbol"]: r["price"] for r in json.loads(SUMMARY.read_text(encoding="utf-8"))["rows"]}
     today = dt.datetime.now(ZoneInfo("America/New_York")).date()
+    cik = sec_facts.ciks()
+    # Nasdaq (13F holdings, earnings history) stopped answering scripts in Dec 2026: probe once, and if it is down keep
+    # each stock's last read of those two instead of waiting on every request.
+    nasdaq_ok = probe_nasdaq()
+    if not nasdaq_ok:
+        print("flows: Nasdaq not answering; 13F holdings and earnings history keep their last read")
+    deadline = time.time() + BUDGET_S
+
     def one(u: dict) -> dict:
-        sym = u["symbol"]; nsym = sym.replace("-", ".")
-        ins = insiders(nsym, prices.get(sym), today)
-        inst = institutions(nsym)
+        sym = u["symbol"]; nsym = sym.replace("-", "."); old = prev.get(sym) or {}
+        c = cik.get(sym) or cik.get(sym.replace("-", ""))
+        ins = insiders(sec_form4.trades(c, today, deadline), prices.get(sym), today) if c else None
+        got = ins is not None
+        if not got:
+            ins = old.get("insiders")
+        inst = institutions(nsym) if nasdaq_ok else None
+        inst = inst or old.get("institutions")
         sh = shorts(sym, (inst or {}).get("shares_out_m"), today)
-        eh = earnings_history(nsym)
-        return {"symbol": sym, "group": u.get("group"), "price": prices.get(sym), "insiders": ins, "institutions": inst, "short": sh, "earnings_hist": eh}
+        eh = (earnings_history(nsym) if nasdaq_ok else None) or old.get("earnings_hist")
+        return {"symbol": sym, "group": u.get("group"), "price": prices.get(sym), "insiders": ins, "institutions": inst, "short": sh, "earnings_hist": eh, "_fresh": got}
 
     todo = [u for u in universe if u.get("group") not in SKIP_GROUPS and not u["symbol"].endswith("-USD")]
     # Stalest first, under a time budget: Nasdaq stalls from cloud runners at times, so each run refreshes what it can and
@@ -239,10 +256,13 @@ def main() -> int:
     futs = {pool.submit(one, u): u["symbol"] for u in todo}
     fresh: dict[str, dict] = {}
     try:
-        for f in concurrent.futures.as_completed(futs, timeout=BUDGET_S):
+        for f in concurrent.futures.as_completed(futs, timeout=BUDGET_S + 90):
             r = f.result()
-            if r["insiders"] or r["institutions"] or r["short"]:
+            got = r.pop("_fresh")
+            if got:
                 fresh[r["symbol"]] = {**r, "at": stamp}
+            elif r["insiders"] or r["institutions"] or r["short"]:
+                fresh[r["symbol"]] = {**r, "at": (prev.get(r["symbol"]) or {}).get("at") or stamp}  # updated short interest, older insider read
     except concurrent.futures.TimeoutError:
         print(f"::warning::flows: time budget ({BUDGET_S}s) reached after {len(fresh)} of {len(todo)} stocks; the rest keep their last read")
     pool.shutdown(wait=False, cancel_futures=True)
@@ -255,13 +275,13 @@ def main() -> int:
     quarters = sorted({r["institutions"]["quarter"] for r in rows if r.get("institutions") and r["institutions"].get("quarter")})
     payload = {"rows": rows, "meta": {
         "generated_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
-        "stocks": len(rows), "with_data": ok, "refreshed_now": len(fresh), "oldest_read": min(r["at"] for r in rows), "latest_13f_quarter": quarters[-1] if quarters else None,
+        "stocks": len(rows), "with_data": ok, "refreshed_now": sum(1 for r in rows if r.get("at") == stamp), "oldest_read": min(r["at"] for r in rows), "latest_13f_quarter": quarters[-1] if quarters else None,
         "notable": [{"fund": n, "kind": k} for n, _, k in NOTABLE],
-        "sources": ["Nasdaq company pages: insider trades (SEC Form 4), institutional holdings (SEC 13F), short interest (FINRA)"],
+        "sources": ["SEC EDGAR Form 4 filings (insider trades)", "Nasdaq company pages (institutional holdings from SEC 13F; earnings history), kept from the last read when Nasdaq does not answer", "FINRA (short interest)"],
         "notes": "Insider counts use open-market buys and sales; pre-planned (10b5-1) sales are counted separately; option exercises and grants are excluded. "
                  "13F holdings are as of quarter end and filed up to 45 days later, long positions only. Notable funds are found among each stock's 400 largest holders."}}
     OUT.write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(f"flows: {ok} of {len(rows)} stocks ({len(fresh)} refreshed now), 13F quarter {payload['meta']['latest_13f_quarter']}")
+    print(f"flows: {ok} of {len(rows)} stocks ({sum(1 for r in rows if r.get('at') == stamp)} with insider trades read now from SEC), 13F quarter {payload['meta']['latest_13f_quarter']}")
     return 0
 
 
