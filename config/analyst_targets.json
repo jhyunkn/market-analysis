@@ -658,9 +658,9 @@
       "low": 205.0,
       "high": 300.0,
       "analysts": 27,
-      "buy_pct": 48,
-      "buy": 13,
-      "hold": 14,
+      "buy_pct": 44,
+      "buy": 12,
+      "hold": 15,
       "sell": 0,
       "history": [
         {
@@ -737,8 +737,8 @@
         },
         {
           "date": "2026-12-01",
-          "buy": 13,
-          "hold": 14,
+          "buy": 12,
+          "hold": 15,
           "sell": 0
         }
       ],
@@ -1305,7 +1305,7 @@
       "source": "yahoo"
     },
     "AMD": {
-      "mean": 643.13,
+      "mean": 643.33,
       "low": 500.0,
       "high": 1250.0,
       "analysts": 54,
@@ -2049,9 +2049,9 @@
       "source": "yahoo"
     },
     "ASML": {
-      "mean": 1965.7,
-      "low": 827.7766,
-      "high": 2812.5027,
+      "mean": 1969.98,
+      "low": 828.2197,
+      "high": 2814.0083,
       "analysts": 41,
       "buy_pct": 93,
       "buy": 38,
@@ -3261,10 +3261,10 @@
       "mean": 64.12,
       "low": 40.0,
       "high": 80.0,
-      "analysts": 27,
-      "buy_pct": 33,
+      "analysts": 26,
+      "buy_pct": 35,
       "buy": 9,
-      "hold": 17,
+      "hold": 16,
       "sell": 1,
       "history": [
         {
@@ -3342,7 +3342,7 @@
         {
           "date": "2026-12-01",
           "buy": 9,
-          "hold": 17,
+          "hold": 16,
           "sell": 1
         }
       ],
@@ -3444,7 +3444,7 @@
       "source": "yahoo"
     },
     "BP": {
-      "mean": 55.39,
+      "mean": 54.94,
       "low": 39.0,
       "high": 72.95,
       "analysts": 20,
@@ -3532,7 +3532,7 @@
           "sell": 2
         }
       ],
-      "last_changed": "2026-12-17",
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
@@ -3576,13 +3576,13 @@
       "source": "yahoo"
     },
     "BWXT": {
-      "mean": 197.67,
-      "low": 140.0,
+      "mean": 194.51,
+      "low": 132.64,
       "high": 250.0,
       "analysts": 17,
-      "buy_pct": 82,
-      "buy": 14,
-      "hold": 3,
+      "buy_pct": 76,
+      "buy": 13,
+      "hold": 4,
       "sell": 0,
       "history": [
         {
@@ -3659,12 +3659,12 @@
         },
         {
           "date": "2026-12-01",
-          "buy": 14,
-          "hold": 3,
+          "buy": 13,
+          "hold": 4,
           "sell": 0
         }
       ],
-      "last_changed": "2026-12-02",
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
@@ -4041,9 +4041,9 @@
       "source": "yahoo"
     },
     "CCJ": {
-      "mean": 114.1,
-      "low": 81.62236,
-      "high": 167.80692,
+      "mean": 114.14,
+      "low": 81.65421,
+      "high": 167.87239,
       "analysts": 21,
       "buy_pct": 90,
       "buy": 19,
@@ -5715,7 +5715,7 @@
       "source": "yahoo"
     },
     "CRWV": {
-      "mean": 105.49,
+      "mean": 105.68,
       "low": 39.0,
       "high": 268.0,
       "analysts": 43,
@@ -8358,14 +8358,14 @@
       "source": "yahoo"
     },
     "GEV": {
-      "mean": 1111.92,
-      "low": 590.0,
+      "mean": 1097.46,
+      "low": 498.0,
       "high": 1400.0,
       "analysts": 37,
-      "buy_pct": 84,
-      "buy": 31,
+      "buy_pct": 81,
+      "buy": 30,
       "hold": 6,
-      "sell": 0,
+      "sell": 1,
       "history": [
         {
           "date": "2025-12-01",
@@ -8441,17 +8441,17 @@
         },
         {
           "date": "2026-12-01",
-          "buy": 31,
+          "buy": 30,
           "hold": 6,
-          "sell": 0
+          "sell": 1
         }
       ],
-      "last_changed": "2026-12-15",
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
     "GILD": {
-      "mean": 178.23,
+      "mean": 178.31,
       "low": 131.0,
       "high": 200.0,
       "analysts": 29,
@@ -9042,7 +9042,7 @@
       "source": "yahoo"
     },
     "HD": {
-      "mean": 375.19,
+      "mean": 375.66,
       "low": 310.0,
       "high": 420.0,
       "analysts": 36,
@@ -9600,7 +9600,7 @@
       "source": "yahoo"
     },
     "HUBS": {
-      "mean": 223.97,
+      "mean": 221.19,
       "low": 170.0,
       "high": 300.0,
       "analysts": 34,
@@ -9688,7 +9688,7 @@
           "sell": 2
         }
       ],
-      "last_changed": null,
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
@@ -9888,6 +9888,12 @@
       "hold": 0,
       "sell": 0,
       "history": [
+        {
+          "date": "2026-09-01",
+          "buy": 4,
+          "hold": 0,
+          "sell": 0
+        },
         {
           "date": "2026-10-01",
           "buy": 4,
@@ -10251,7 +10257,7 @@
       "source": "yahoo"
     },
     "JNJ": {
-      "mean": 286.12,
+      "mean": 285.76,
       "low": 220.0,
       "high": 320.0,
       "analysts": 23,
@@ -10530,7 +10536,7 @@
       "source": "yahoo"
     },
     "KO": {
-      "mean": 101.08,
+      "mean": 101.04,
       "low": 88.0,
       "high": 112.0,
       "analysts": 27,
@@ -10716,7 +10722,7 @@
       "source": "yahoo"
     },
     "LIN": {
-      "mean": 558.13,
+      "mean": 558.72,
       "low": 420.0,
       "high": 610.0,
       "analysts": 29,
@@ -11160,7 +11166,7 @@
       "source": "yahoo"
     },
     "LRCX": {
-      "mean": 330.07,
+      "mean": 327.23,
       "low": 204.0,
       "high": 435.0,
       "analysts": 34,
@@ -11248,7 +11254,7 @@
           "sell": 0
         }
       ],
-      "last_changed": "2026-12-16",
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
@@ -11967,7 +11973,7 @@
       "source": "yahoo"
     },
     "META": {
-      "mean": 841.31,
+      "mean": 840.88,
       "low": 685.0,
       "high": 1050.0,
       "analysts": 63,
@@ -12378,7 +12384,7 @@
       "source": "yahoo"
     },
     "MRK": {
-      "mean": 161.6,
+      "mean": 161.38,
       "low": 105.0,
       "high": 186.0,
       "analysts": 28,
@@ -13704,7 +13710,7 @@
       "source": "yahoo"
     },
     "NKE": {
-      "mean": 35.46,
+      "mean": 35.41,
       "low": 19.0,
       "high": 60.0,
       "analysts": 44,
@@ -14061,9 +14067,9 @@
       "source": "yahoo"
     },
     "NVO": {
-      "mean": 44.88,
-      "low": 38.378796,
-      "high": 62.36558,
+      "mean": 44.93,
+      "low": 38.403305,
+      "high": 62.405407,
       "analysts": 14,
       "buy_pct": 21,
       "buy": 3,
@@ -14100,12 +14106,12 @@
       "source": "yahoo"
     },
     "NXT": {
-      "mean": 121.55,
+      "mean": 120.6,
       "low": 70.0,
       "high": 164.0,
-      "analysts": 30,
+      "analysts": 31,
       "buy_pct": 90,
-      "buy": 27,
+      "buy": 28,
       "hold": 3,
       "sell": 0,
       "history": [
@@ -14183,12 +14189,12 @@
         },
         {
           "date": "2026-12-01",
-          "buy": 27,
+          "buy": 28,
           "hold": 3,
           "sell": 0
         }
       ],
-      "last_changed": "2026-12-07",
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
@@ -15240,14 +15246,14 @@
       "source": "yahoo"
     },
     "PLTR": {
-      "mean": 224.06,
+      "mean": 224.84,
       "low": 80.0,
       "high": 274.0,
-      "analysts": 37,
-      "buy_pct": 73,
-      "buy": 27,
-      "hold": 8,
-      "sell": 2,
+      "analysts": 38,
+      "buy_pct": 74,
+      "buy": 28,
+      "hold": 7,
+      "sell": 3,
       "history": [
         {
           "date": "2025-12-01",
@@ -15323,9 +15329,9 @@
         },
         {
           "date": "2026-12-01",
-          "buy": 27,
-          "hold": 8,
-          "sell": 2
+          "buy": 28,
+          "hold": 7,
+          "sell": 3
         }
       ],
       "last_changed": null,
@@ -15816,7 +15822,7 @@
       "source": "yahoo"
     },
     "QBTS": {
-      "mean": 23.72,
+      "mean": 23.13,
       "low": 10.88,
       "high": 35.0,
       "analysts": 18,
@@ -15850,12 +15856,12 @@
           "sell": 0
         }
       ],
-      "last_changed": null,
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
     "QCOM": {
-      "mean": 185.43,
+      "mean": 188.86,
       "low": 100.0,
       "high": 305.0,
       "analysts": 37,
@@ -15943,7 +15949,7 @@
           "sell": 3
         }
       ],
-      "last_changed": "2026-12-06",
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
@@ -16026,9 +16032,9 @@
       "source": "yahoo"
     },
     "REGN": {
-      "mean": 1030.16,
+      "mean": 1039.09,
       "low": 812.0,
-      "high": 1242.0,
+      "high": 1243.0,
       "analysts": 29,
       "buy_pct": 69,
       "buy": 20,
@@ -16114,12 +16120,12 @@
           "sell": 1
         }
       ],
-      "last_changed": "2026-12-14",
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
     "RGTI": {
-      "mean": 18.99,
+      "mean": 18.45,
       "low": 7.12,
       "high": 40.0,
       "analysts": 14,
@@ -16129,10 +16135,16 @@
       "sell": 1,
       "history": [
         {
-          "date": "2026-11-01",
+          "date": "2026-10-01",
           "buy": 9,
           "hold": 4,
           "sell": 0
+        },
+        {
+          "date": "2026-11-01",
+          "buy": 9,
+          "hold": 4,
+          "sell": 1
         },
         {
           "date": "2026-12-01",
@@ -16141,13 +16153,13 @@
           "sell": 1
         }
       ],
-      "last_changed": null,
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
     "RIOT": {
-      "mean": 32.89,
-      "low": 23.0,
+      "mean": 32.36,
+      "low": 18.19,
       "high": 50.0,
       "analysts": 23,
       "buy_pct": 96,
@@ -16180,7 +16192,7 @@
           "sell": 0
         }
       ],
-      "last_changed": null,
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
@@ -16257,7 +16269,7 @@
       "source": "yahoo"
     },
     "RKLB": {
-      "mean": 90.32,
+      "mean": 89.77,
       "low": 40.0,
       "high": 127.0,
       "analysts": 22,
@@ -16291,7 +16303,7 @@
           "sell": 1
         }
       ],
-      "last_changed": null,
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
@@ -16893,7 +16905,7 @@
       "source": "yahoo"
     },
     "SLB": {
-      "mean": 61.76,
+      "mean": 61.72,
       "low": 44.0,
       "high": 71.0,
       "analysts": 30,
@@ -16986,7 +16998,7 @@
       "source": "yahoo"
     },
     "SMCI": {
-      "mean": 43.6,
+      "mean": 43.07,
       "low": 18.0,
       "high": 65.0,
       "analysts": 18,
@@ -17051,13 +17063,13 @@
         },
         {
           "date": "2026-09-01",
-          "buy": 2,
-          "hold": 9,
-          "sell": 2
+          "buy": 5,
+          "hold": 11,
+          "sell": 3
         },
         {
           "date": "2026-10-01",
-          "buy": 5,
+          "buy": 4,
           "hold": 11,
           "sell": 3
         },
@@ -17074,7 +17086,7 @@
           "sell": 3
         }
       ],
-      "last_changed": null,
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
@@ -17563,8 +17575,8 @@
     },
     "SPOT": {
       "mean": 642.25,
-      "low": 438.54288,
-      "high": 751.685,
+      "low": 438.82455,
+      "high": 752.16785,
       "analysts": 43,
       "buy_pct": 77,
       "buy": 33,
@@ -18570,7 +18582,7 @@
       "source": "yahoo"
     },
     "TSLA": {
-      "mean": 406.91,
+      "mean": 407.37,
       "low": 128.11,
       "high": 600.0,
       "analysts": 47,
@@ -18981,7 +18993,7 @@
       "source": "yahoo"
     },
     "UBER": {
-      "mean": 94.92,
+      "mean": 94.67,
       "low": 46.0,
       "high": 150.0,
       "analysts": 51,
@@ -19518,7 +19530,7 @@
       "source": "yahoo"
     },
     "VOYG": {
-      "mean": 39.91,
+      "mean": 39.27,
       "low": 21.0,
       "high": 50.0,
       "analysts": 11,
@@ -19552,7 +19564,7 @@
           "sell": 2
         }
       ],
-      "last_changed": null,
+      "last_changed": "2026-12-22",
       "as_of": "2026-12-22",
       "source": "yahoo"
     },
