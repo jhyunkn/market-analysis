@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Market Analysis</title>
+<script>
+// GitHub Pages now and then answers 503 for a moment (seen Dec 22 2026 on random data files); retry data files twice before giving up.
+(() => { const f0 = window.fetch.bind(window);
+  window.fetch = async (u, o) => { const s = String(u && u.url || u); if (!/\/data\//.test(s)) return f0(u, o);
+    let r; for (let i = 0; i < 3; i++) { try { r = await f0(u, o); if (r.status < 500) return r; } catch (e) { if (i === 2) throw e; } await new Promise((ok) => setTimeout(ok, 600 * (i + 1))); }
+    return r; }; })();
+</script>
 <script>try { const t = localStorage.getItem('ma-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <meta name="description" content="Today's market in brief, strategies tested against holding the S&amp;P 500, rule-based ratings for about 260 US stocks, and 150 years of market cycles. Refreshed every weekday. Not investment advice.">
 <meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">

@@ -10,8 +10,12 @@ const browser = await chromium.launch();
 async function load(width) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.on('pageerror', (e) => problems.push(`${width}px: page error: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') problems.push(`${width}px: console error: ${m.text().slice(0, 200)}`); });
-  page.on('response', (r) => { if (/\/data\/[^?]+\.json/.test(r.url()) && r.status() >= 400) problems.push(`${width}px: ${r.url().split('/').pop()} returned ${r.status()}`); });
+  // A momentary GitHub Pages 503 is retried by the page; it counts only if the same file never loaded.
+  const failed = new Map(), loaded = new Set(); let blips = 0;
+  page.on('console', (m) => { if (m.type() !== 'error') return; if (/status of 50\d/.test(m.text())) { blips++; return; } problems.push(`${width}px: console error: ${m.text().slice(0, 200)}`); });
+  page.on('response', (r) => { if (!/\/data\/[^?]+\.json/.test(r.url())) return; const f = r.url().split('?')[0].split('/').pop();
+    if (r.status() < 400) loaded.add(f); else if (r.status() >= 500) failed.set(f, r.status()); else problems.push(`${width}px: ${f} returned ${r.status()}`); });
+  page.__checkBlips = () => { for (const [f, st] of failed) if (!loaded.has(f)) problems.push(`${width}px: ${f} returned ${st} and never loaded`); };
   await page.goto(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { waitUntil: 'networkidle', timeout: 60000 });
   await page.waitForTimeout(3000);
   return page;
@@ -175,6 +179,7 @@ if (over > 1) problems.push(`page is ${over}px wider than a 390px phone screen`)
   }
 }
 
+page.__checkBlips(); phone.__checkBlips();
 await browser.close();
 if (problems.length) { console.log(`page test: ${problems.length} problem(s)\n- ` + [...new Set(problems)].join('\n- ')); process.exit(1); }
 console.log(`page test: ok (${rows} stocks, ${ratedRows} rated, ${items} on the Strong lists)`);
