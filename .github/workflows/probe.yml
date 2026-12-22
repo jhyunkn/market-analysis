@@ -1,0 +1,33 @@
+name: Source probe (temporary)
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Which data sources answer from a GitHub runner
+        run: |
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+          p() { printf '%-28s ' "$1"; curl -s -o /tmp/b -w '%{http_code} %{time_total}s ' -m 20 -A "$UA" "${@:2}"; head -c 160 /tmp/b | tr '\n\r' '  '; echo; }
+          p fred-graph "https://fred.stlouisfed.org/graph/fredgraph.csv?id=ICSA"
+          p fred-api "https://api.stlouisfed.org/fred/series/observations?series_id=ICSA&file_type=json"
+          p alfred "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=ICSA"
+          p dbnomics-bls-cpi "https://api.db.nomics.world/v22/series/BLS/cu/CUSR0000SA0?observations=1&format=json"
+          p dbnomics-fred? "https://api.db.nomics.world/v22/providers"
+          p bls-api "https://api.bls.gov/publicAPI/v2/timeseries/data/LNS14000000"
+          p chicagofed-nfci "https://www.chicagofed.org/-/media/publications/nfci/nfci-data-series-csv.csv"
+          p dol-claims "https://oui.doleta.gov/unemploy/csv/ar539.csv"
+          p umich "https://www.sca.isr.umich.edu/files/tbmics.csv"
+          p fed-ddp-ip "https://www.federalreserve.gov/datadownload/Output.aspx?rel=G17&series=1e9f2ca4fd2bd1fd4fa5d6fb7e0c5d73&lastobs=5&from=&to=&filetype=csv&label=include&layout=seriescolumn"
+          p census-retail "https://api.census.gov/data/timeseries/eits/marts?get=cell_value,time_slot_id&category_code=44X72&data_type_code=SM&seasonally_adj=yes&time=from+2026"
+          p bea "https://apps.bea.gov/api/data"
+          p atlanta-gdpnow "https://www.atlantafed.org/cqer/research/gdpnow"
+          p nasdaq-analyst "https://api.nasdaq.com/api/analyst/AAPL/targetprice" -H "Accept: application/json"
+          p nasdaq-options "https://api.nasdaq.com/api/quote/AAPL/option-chain?assetclass=stocks&limit=5" -H "Accept: application/json"
+          p yahoo-chart "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=5d&interval=1d"
+          curl -s -c /tmp/ck -A "$UA" -m 20 https://fc.yahoo.com -o /dev/null || true
+          CR=$(curl -s -b /tmp/ck -A "$UA" -m 20 https://query2.finance.yahoo.com/v1/test/getcrumb); echo "yahoo crumb: ${CR:0:20}"
+          p yahoo-summary "https://query2.finance.yahoo.com/v10/finance/quoteSummary/AAPL?modules=financialData,recommendationTrend&crumb=$CR" -b /tmp/ck
+          p yahoo-options "https://query2.finance.yahoo.com/v7/finance/options/AAPL?crumb=$CR" -b /tmp/ck
+          p cboe-delayed "https://cdn.cboe.com/api/global/delayed_quotes/options/AAPL.json"
+          p treasury "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/2026/all?type=daily_treasury_yield_curve&field_tdr_date_value=2026&page&_format=csv"
