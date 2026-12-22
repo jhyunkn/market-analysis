@@ -212,6 +212,7 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 .pwr .olverdict ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: var(--cds-font-size-caption); line-height: 1.4; }
 .pwr .olverdict li { padding-left: 1.4em; text-indent: -1.4em; } .pwr .olverdict li .m { display: inline-block; width: 1.4em; text-indent: 0; font-weight: 600; }
 .pwr .olverdict li .m.p { color: var(--color-ok); } .pwr .olverdict li .m.n { color: var(--color-bad); } .pwr .olverdict li .m.z { color: var(--color-fg-muted); }
+.pwr .enlines { display: grid; gap: 4px; margin-top: 6px; } .pwr .enline { display: block; line-height: 1.45; } .pwr .enline b { font-weight: 600; }
 .pwr .addcard { scroll-margin-top: calc(var(--topbar-h, 96px) + 8px); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 12px 14px; margin: var(--cds-gap-md) 0; background: var(--color-panel); }
 .pwr .addcard .addh { margin: 0; font-size: 18px; }
 .pwr .addans { border-left: 4px solid var(--color-border-line); padding: 4px 0 2px 12px; margin: 12px 0 8px; }
@@ -955,8 +956,8 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     </ol></details>
     <details class="datastatus" ontoggle="if (this.open && window.dash) dash.need(['outlook_history', 'outlook_cone', 'flows', 'news', 'market_history'])"><summary>Data sources and freshness</summary><div data-draw="datastatus" data-source="outlook_summary macro_regime drivers news market ratings ratings_backtest shortterm_backtest health strategies valuation cycles"></div></details>
       <p class="footsep"></p>
-      <p><b>Market Analysis</b> · rule-based market research, refreshed every weekday.</p>
-      <p>Data: Yahoo Finance, Nasdaq, FRED (Federal Reserve Bank of St. Louis), SEC EDGAR, Robert Shiller, New York and Atlanta Fed. Prices may be delayed; official closing prices drive the analysis.</p>
+      <p><b>Market Analysis</b> · rule-based market research; prices refresh through the trading day and the full build runs hourly.</p>
+      <p>Data: Yahoo Finance, Nasdaq (when it answers), FRED (Federal Reserve Bank of St. Louis), US Treasury, BLS, University of Michigan, SEC EDGAR, Robert Shiller, New York and Atlanta Fed. Prices may be delayed; official closing prices drive the analysis.</p>
       <p>For information and education only. Nothing here is investment advice or a recommendation to buy or sell any security. Past results, backtests and rebuilt funds do not guarantee future returns; leveraged funds can lose most of their value. <a href="https://github.com/jhyunkn/market-analysis">Source code and method</a> · <a href="#summary">Back to top</a></p>
     </div>
 
@@ -1442,7 +1443,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       if (!full.length) pts.push(`Closest: ${top.name}, ${P().pct(top.vs_spy.cagr_pct)} a year vs ${P().pct(top.vs_spy.spy_cagr_pct)}, failing ${nFailed(top)} of ${nTests(top)} tests.`); }
     { const lz = t.strategies.find((x) => x.key === 'laoer_tqqq'), rf = lz && ((t.checks.laoer_tqqq || [])[0] || {}).real_fund;
       if (lz && rf) pts.push(`Laoer's TQQQ method: ${P().pct(rf.cagr_pct)} vs SPY's ${P().pct(rf.spy_cagr_pct)} a year since ${rf.from.slice(0, 4)}, but behind plain QQQ; rebuilt from 1999, the 2000–2002 crash took ${pct0(lz.vs_spy.max_dd_pct)}.`); }
-    pts.push(full.length ? 'Honest reading: the extra return came from borrowing, with deeper falls than SPY. It is a backtest on rebuilt funds, not a promise.' : 'Honest reading: beating SPY has meant more risk and long stretches behind it, not a free edge.');
+    pts.push(full.length ? 'Honest reading: a backtest on rebuilt funds, not a promise; expect deeper falls than SPY along the way.' : 'Honest reading: beating SPY has meant more risk and long stretches behind it, not a free edge.');
     const ul = mk('ul', 'rd'); pts.forEach((p) => { const li = mk('li'); li.textContent = p; ul.append(li); }); foldList(ul, [0, -1], 'More on these results: caveats, the other rules and TQQQ');
     el.append(b, `${all.length} published rules vs holding SPY, after trading costs. To count, a rule must beat SPY over its whole record, in each half, since it was published, and (S&P rules) over 1951–1992.`, ul);
   });
@@ -1586,14 +1587,13 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('tqnow', (el) => { const t = TQ(); el.replaceChildren(); if (!t) return; const n = t.now, b = t.best ? t.rules[t.best] : null, bn = b && b.now;
     const bb = mk('b'); bb.textContent = 'Where things stand: ';
     el.append(bb, `QQQ closed ${P().pct(Math.abs(n.gap_pct), 1).replace('+', '')} ${n.gap_pct >= 0 ? 'above' : 'below'} its 200-day average ($${d3.format(',.2f')(n.qqq)} vs $${d3.format(',.2f')(n.qqq_200d)}) on ${dShort(n.asof)}, ${P().pct(n.qqq_off_high_pct, 1)} from its high. ` +
-      (bn ? `${b.name} is ${bn.in_market ? `in: ${d3.format('.0f')(bn.tqqq_pct)}% TQQQ, the rest T-bills` : 'out: all T-bills until QQQ closes back above its 200-day average'}. ` : '') +
       `The daily 200-day rule is ${t.rules.d200.now && t.rules.d200.now.in_market ? 'in TQQQ' : 'in T-bills'}; holding TQQQ is, by definition, fully in.`); });
   // The best-tested rule written out as a plan: the steps, where it stands today, a worked example and what to expect.
   dash.draw('tqplan', (el) => { const t = TQ(); el.replaceChildren(); if (!t || !t.best) { el.textContent = '—'; return; }
     const R = t.rules, k = t.best, b = R[k], n = t.now, sg = n.signal || {}, bn = b.now || {}, nine = k.startsWith('ninesig'), trend = k.endsWith('_trend');
     const $ = (v) => '$' + d3.format(',.2f')(v), pc = (v) => P().pct(v, 1), dd = (v) => P().pct(v, 0), start = nine ? 60 : 50;
     const head = mk('p', 'mline'), hb = mk('b'); hb.textContent = `${b.name}. `;
-    head.append(hb, `Of the ${TQ_ORDER.filter((x) => R[x] && !['qqq', 'spy'].includes(x)).length} ways tested, this is the one that grew most since 1999 while beating plain QQQ in both halves of that record: ${pc(b.rebuilt.cagr_pct)} a year since 1999 (worst fall ${dd(b.rebuilt.max_dd_pct)}), ${pc(b.real.cagr_pct)} a year since 2010 (worst fall ${dd(b.real.max_dd_pct)}).`);
+    head.append(hb, `The best-tested way to own TQQQ here (its record is above). What it says today, then the steps:`);
     el.appendChild(head);
     // today's instruction
     const now = mk('div', 'tile ' + (bn.in_market ? 'good' : 'mid')), nl = mk('span', 'sub'), nb = mk('span', 'big'), nw = mk('span');
@@ -1647,10 +1647,14 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const timing = pk && tin != null ? ` Timing: ${pk.name} ${tin ? 'holds ' + d3.format('.0f')(pk.now.tqqq_pct) + '% TQQQ' : 'is out (0% TQQQ)'}` + (tn ? `; QQQ is ${d3.format('.1f')(Math.abs(tn.gap_pct))}% ${tn.gap_pct >= 0 ? 'above' : 'below'} its 200-day average.` : '.') : '';
     big.textContent = low ? (tin === false ? `Price is ${n.zone.toLowerCase()} for its history, but the trend rule is out` : `By its own history, yes: a ${n.zone.toLowerCase()} price`) : mid ? 'About average for its history' : 'No: high for its history';
     const z = Z.find((x) => x.name === n.zone);
-    why.textContent = (n.zone === 'New high' ? 'At a new high.' : `TQQQ was further below its high on only ${n.real_days_deeper_pct}% of trading days since 2010.` + (z && z.name !== 'High' ? ` "${z.name}" means under ${$(z.below)} today.` : '')) +
-      (rb && rb.y1 ? ` After days like this, TQQQ's median next year was ${P().pct(rb.y1.median_pct, 0)} (it rose ${rb.y1.gained_pct}% of the time), but it usually fell another ${d3.format('.0f')(Math.abs(rb.further_drop_median_pct))}% first.` : '') +
-      enOnce(e) + ' A low price is not a bottom, and waiting for a lower one has not beaten steady buying.' +
-      ((n.would_buy_today || []).length ? ` Dip rule triggered today (${n.would_buy_today.map((k) => (e.rules[k] && e.rules[k].name) || k).join(', ')}); ${n.would_buy_today.some((k) => e.rules[k] && e.rules[k].beats_monthly) ? '' : 'none of the dip rules beat monthly buying in the backtest.'}` : '') + timing;
+    // four short lines instead of one paragraph: price, timing, what followed, dip rules
+    const lines = [
+      ['Price', n.zone === 'New high' ? 'At a new high.' : `further below its high than on ${100 - n.real_days_deeper_pct}% of trading days since 2010` + (z && z.name !== 'High' ? ` ("${z.name.toLowerCase()}" means under ${$(z.below)} today).` : '.')],
+      timing ? ['Timing', timing.replace(/^ Timing: /, '') + (tin === false && tn ? ` It gets back in after QQQ closes above that average.` : '')] : null,
+      rb && rb.y1 ? ['After days like this', `TQQQ's median next year was ${P().pct(rb.y1.median_pct, 0)} (up ${rb.y1.gained_pct}% of the time), but it usually fell another ${d3.format('.0f')(Math.abs(rb.further_drop_median_pct))}% first.` + enOnce(e) + ' A low price is not a bottom.'] : null,
+      (n.would_buy_today || []).length ? ['Dip rules', `triggered today (${n.would_buy_today.map((k) => (e.rules[k] && e.rules[k].name) || k).join(', ')}); ${n.would_buy_today.some((k) => e.rules[k] && e.rules[k].beats_monthly) ? 'one beat monthly buying in its backtest.' : 'none beat monthly buying in the backtest, so waiting for a lower price has not paid.'}`] : null,
+    ].filter(Boolean);
+    why.className = 'enlines'; lines.forEach(([k, v]) => { const r = mk('span', 'enline'), kk = mk('b'); kk.textContent = k + ': '; r.append(kk, v); why.appendChild(r); });
     top.classList.add(low ? (tin === false ? 'mid' : 'good') : mid ? 'mid' : 'bad');
     top.append(lab, big, why); el.appendChild(top);
     // zone bar: dollars from zero to the high, today's price marked
@@ -1748,7 +1752,14 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     if (!lv.length) { const first = (t.live || []).map((x) => x.m).sort()[0]; el.append(b, `logging started with the ${first ? monName(first) + ' ' + first.slice(0, 4) : 'latest'} month-end decisions. Each rule's holdings are recorded at every month-end before the next month happens, and graded when it ends; the first grades come at the ${dShort(t.next_decision)} close. Rules added later start logging from their first month-end here.`); return; }
     const byK = {}; lv.forEach((x) => { (byK[x.key] = byK[x.key] || []).push(x.ret); });
     const names = Object.fromEntries(t.strategies.map((x) => [x.key, x.name]));
-    el.append(b, Object.entries(byK).map(([k, v]) => `${names[k] || k} ${P().pct((v.reduce((a, r) => a * (1 + r / 100), 1) - 1) * 100)} over ${v.length} month${v.length > 1 ? 's' : ''}`).join(' · ') + '. A few months say little; it becomes meaningful after a year or more.');
+    const tot = (v) => (v.reduce((a, r) => a * (1 + r / 100), 1) - 1) * 100, n = Object.values(byK)[0].length;
+    const lead = t.strategies.filter((x) => x.beats_spy || x.key === 'hold_spy').map((x) => x.key).filter((k) => byK[k]);
+    el.append(b, `over ${n} month${n > 1 ? 's' : ''}: ` + lead.map((k) => `${names[k] || k} ${P().pct(tot(byK[k]))}`).join(' vs ') + '. A few months say little; it becomes meaningful after a year or more.');
+    const det = mk('details', 'nums'), sm = mk('summary'); sm.textContent = `Every rule's live record (${Object.keys(byK).length})`;
+    const tw = mk('div', 'tablewrap'), tb = mk('table', 'sttable'), hd = mk('thead'), hr = mk('tr');
+    ['Rule', 'Live so far'].forEach((h, i) => { const th = mk('th', i ? '' : 'l'); th.textContent = h; hr.appendChild(th); }); hd.appendChild(hr); tb.appendChild(hd);
+    const bd = mk('tbody'); Object.entries(byK).sort((a, z) => tot(z[1]) - tot(a[1])).forEach(([k, v]) => { const tr = mk('tr'); [names[k] || k, P().pct(tot(v))].forEach((x, i) => { const td = mk('td', i ? '' : 'l'); td.textContent = x; tr.appendChild(td); }); bd.appendChild(tr); });
+    tb.appendChild(bd); tw.appendChild(tb); det.append(sm, tw); el.appendChild(det);
   });
 
   dash.draw('stmethod', (el) => { const t = ST(); el.replaceChildren(); if (!t) return; const lc = t.leverage_check || [];
@@ -1990,7 +2001,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     add('tqqq', 'TQQQ', () => { const e = EN(), t = TQ(); if (!e || !e.now || e.now.tqqq_price == null) return null; const pk = t && t.best_eligible && t.rules[t.best_eligible[0]], tin = pk && pk.now ? pk.now.in_market : null;
       return `$${d3.format(',.2f')(e.now.tqqq_price)}, ${e.now.zone ? 'a ' + e.now.zone.toLowerCase() + ' price for its history' : 'no price zone'}` + (pk && tin != null ? `; the best-tested way to own it, ${pk.name}, ${tin ? 'holds ' + d3.format('.0f')(pk.now.tqqq_pct) + '% TQQQ' : 'is out, in T-bills'}` : '') + '.'; });
     add('ahead', 'Outlook', () => { const f = FW(); if (!f) return null; const o = fwOpt('SPY'), t = (f.trend || {}).SPY, bits = [];
-      if (o && o.m1) bits.push(`options price SPY ${pm(o.m1.move_pct)} by ${dShort(o.m1.expiry)}`); if (t) bits.push(`the trend rule is ${t.state === 'in' ? 'in' : 'out, in T-bills'} for SPY`);
+      if (o && o.m1) bits.push(`options price SPY ${pm(o.m1.move_pct)} by ${dShort(o.m1.expiry)}`); if (t) { const tn = trendNow(t, 'SPY'); bits.push(`the trend rule is ${t.state === 'in' ? 'in' : 'out, in T-bills'} for SPY` + (tn && tn.flips ? `, but a ${dShort(tn.end)} close at today's price would switch it ${tn.above ? 'in' : 'out'} (${d3.format('.1f')(Math.abs(tn.gap))}% ${tn.above ? 'above' : 'below'} its line)` : tn && Math.abs(tn.gap) < 2 ? ` (${d3.format('.1f')(Math.abs(tn.gap))}% from its switch line)` : '')); }
       if (f.recession) bits.push(`recession odds ${d3.format('.0f')(f.recession.prob_pct)}%`); return bits.length ? bits.join('; ').replace(/^./, (c) => c.toUpperCase()) + '.' : null; });
     add('ratings', 'Stock ratings', () => { const r = RT(), e = EDGE(); if (!r) return null; const et = e ? Object.values(e.s).filter((v) => v.third === 1).length : null, sh = r.rows.filter((x) => x.short.rating === 'Strong').length;
       return (et != null ? `${et} stocks on the long-term list (earnings backed by cash, the one tested edge)` : 'Long-term list not available') + `; ${sh} pass every short-term check (a screen, untested).`; });
