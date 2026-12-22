@@ -7,8 +7,9 @@ jobs:
     steps:
       - name: Which data sources answer from a GitHub runner
         run: |
+          set +e
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
-          p() { printf '%-28s ' "$1"; curl -s -o /tmp/b -w '%{http_code} %{time_total}s ' -m 20 -A "$UA" "${@:2}"; head -c 160 /tmp/b | tr '\n\r' '  '; echo; }
+          p() { printf '%-28s ' "$1"; curl -s -o /tmp/b -w "%{http_code} %{time_total}s " -m 20 -A "$UA" "${@:2}" || true; head -c 160 /tmp/b | tr '\n\r' '  '; echo; }
           p fred-graph "https://fred.stlouisfed.org/graph/fredgraph.csv?id=ICSA"
           p fred-api "https://api.stlouisfed.org/fred/series/observations?series_id=ICSA&file_type=json"
           p alfred "https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=ICSA"
