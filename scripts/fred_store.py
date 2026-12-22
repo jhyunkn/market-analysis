@@ -1,7 +1,10 @@
 """One place every builder gets FRED series from, so a FRED outage never empties a dataset.
 
-Order: (1) a copy fetched in the last few hours; (2) FRED itself; (3) for Treasury rates, the US Treasury's own daily
-files (home.treasury.gov) and the New York Fed's fed funds rate, the sources FRED republishes, merged onto the last good copy; (4) the last good copy as is.
+Order: (1) a copy fetched in the last few hours; (2) FRED itself, through its API when FRED_API_KEY is set (the API answers
+GitHub's servers; the fredgraph CSV stopped answering them in December 2026), else the CSV; (3) the sources FRED republishes,
+merged onto the last good copy: the US Treasury's daily rate files, the New York Fed's fed funds rate, BLS (CPI, jobs)
+and the University of Michigan (sentiment); the Chicago Fed's own NFCI file stopped in April 2026, so NFCI needs FRED; for credit spreads, an estimate from
+bond-fund prices, labelled as such; (4) the last good copy as is.
 The last good copy lives in .cache/fred (kept between workflow runs by actions/cache) and, the first time, in the
 committed seed config/fred_seed/<ID>.json.gz. Every lookup is noted in data/rates_status.json (last date, source) so the
 page can say which inputs are behind.
@@ -75,7 +78,30 @@ DOWN = STORE / "_fred_down"  # once FRED fails, skip it for 30 minutes (all step
 DOWN_MINUTES = 30
 
 
+def _fred_api(series: str) -> dict[str, float] | None:
+    """FRED's official API (api.stlouisfed.org). It answers GitHub's servers when the fredgraph CSV does not; it needs a
+    free key in the FRED_API_KEY environment variable (a repository secret)."""
+    key = os.environ.get("FRED_API_KEY", "").strip()
+    if not key:
+        return None
+    text = _get(f"https://api.stlouisfed.org/fred/series/observations?series_id={series}&api_key={key}&file_type=json", timeout=20)
+    try:
+        obs = json.loads(text)["observations"] if text else []
+    except (ValueError, KeyError):
+        return None
+    out = {}
+    for o in obs:
+        try:
+            out[o["date"]] = float(o["value"])
+        except (KeyError, ValueError):
+            continue
+    return out or None
+
+
 def _fred(series: str) -> dict[str, float] | None:
+    via_api = _fred_api(series)
+    if via_api:
+        return via_api
     if DOWN.exists() and time.time() - DOWN.stat().st_mtime < DOWN_MINUTES * 60:
         return None
     text = _get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}", timeout=15)
@@ -141,6 +167,49 @@ def _treasury_monthly_bill(since: str) -> dict[str, float]:
     return {f"{m}-01": round(sum(v) / len(v), 2) for m, v in by_month.items() if f"{m}-01" >= since}
 
 
+# Monthly and weekly series that their publishers post as plain files or a keyless API. FRED republishes the same numbers.
+BLS = {"CPIAUCSL": "CUSR0000SA0", "CPILFESL": "CUSR0000SA0L1E", "UNRATE": "LNS14000000", "PAYEMS": "CES0000000001"}
+_BLS: dict[str, dict[str, float]] = {}
+
+
+def _bls(series: str, since: str) -> dict[str, float]:
+    """All four BLS series in one request (unregistered use allows 25 requests a day; the 4-hour store keeps us far below)."""
+    with _LOCK:
+        if not _BLS:
+            body = json.dumps({"seriesid": list(BLS.values()), "startyear": str(max(int(since[:4]), dt.date.today().year - 9)), "endyear": str(dt.date.today().year)}).encode()
+            try:
+                req = urllib.request.Request("https://api.bls.gov/publicAPI/v2/timeseries/data/", data=body, headers={"Content-Type": "application/json", "User-Agent": "market-analysis-refresh"})
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    res = json.load(r)
+                for sr in (res.get("Results") or {}).get("series") or []:
+                    _BLS[sr["seriesID"]] = {f"{d['year']}-{d['period'][1:]}-01": float(d["value"]) for d in sr.get("data") or []
+                                            if d.get("period", "").startswith("M") and d["period"] != "M13" and d.get("value") not in (None, "-", "")}
+            except Exception as exc:  # noqa: BLE001
+                print(f"  BLS unavailable: {exc}")
+                _BLS["_failed"] = {}
+    return {d: v for d, v in _BLS.get(BLS[series], {}).items() if d >= since}
+
+
+MONTHS = {m: i for i, m in enumerate(["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], 1)}
+
+
+def _umich(since: str) -> dict[str, float]:
+    text = _get("https://www.sca.isr.umich.edu/files/tbmics.csv")
+    out = {}
+    for row in csv.DictReader(io.StringIO(text or "")):
+        try:
+            d = f"{int(row['YYYY'])}-{MONTHS[row['Month'].strip()]:02d}-01"
+            if d >= since:
+                out[d] = float(row["ICS_ALL"])
+        except (KeyError, ValueError):
+            continue
+    return out
+
+
+DIRECT = {**{k: ("BLS", lambda s, since: _bls(s, since)) for k in BLS},
+          "UMCSENT": ("University of Michigan", lambda s, since: _umich(since))}
+
+
 # Credit spreads exist only on FRED (ICE and Moody's license them there). When the official figure is old, it is carried
 # forward from bond-fund prices, clearly labelled as an estimate and never saved over the official copy: a fund's total
 # return over Treasuries of the same duration (IEF, about 7.2 years) is its spread carry minus duration times the spread change.
@@ -186,7 +255,7 @@ def _note_locked(series: str, values: dict[str, float], source: str, official: s
                                            "checked_at": dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")}
     if official:
         st["series"][series]["official_last"] = official
-    st["meta"] = {"generator": "scripts/fred_store.py", "sources": ["FRED (St. Louis Fed)", "US Treasury daily rate files (backup for Treasury yields and bills)", "New York Fed (backup for the fed funds rate)"]}
+    st["meta"] = {"generator": "scripts/fred_store.py", "sources": ["FRED (St. Louis Fed)", "US Treasury daily rate files (backup for Treasury yields and bills)", "New York Fed (backup for the fed funds rate)", "BLS and University of Michigan (backups for CPI, jobs and sentiment)"]}
     STATUS.parent.mkdir(parents=True, exist_ok=True)
     tmp = STATUS.with_suffix(".tmp")
     tmp.write_text(json.dumps(st, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
@@ -216,6 +285,20 @@ def get(series: str) -> dict[str, float]:
             _save(series, values, "New York Fed" if series in NYFED else "Treasury")
             print(f"FRED {series} unavailable; {'New York Fed' if series in NYFED else 'Treasury'} backup through {max(add)}")
             _note(series, values, "New York Fed" if series in NYFED else "Treasury")
+            return values
+    if series in DIRECT:
+        name, fn = DIRECT[series]
+        since = (max(values) if values else "1990-01-01")[:7] + "-01"
+        try:
+            add = fn(series, since)
+        except Exception as exc:  # noqa: BLE001
+            print(f"  {name} backup for {series} failed: {exc}")
+            add = {}
+        if add and (not values or max(add) >= max(values)):
+            values = {**values, **add}
+            _save(series, values, name)
+            print(f"FRED {series} unavailable; {name} backup through {max(add)}")
+            _note(series, values, name)
             return values
     if values and series in ESTIMATE and (dt.date.today() - dt.date.fromisoformat(max(values))).days > 3:
         try:

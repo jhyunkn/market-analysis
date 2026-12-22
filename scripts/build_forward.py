@@ -39,6 +39,9 @@ import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yahoo  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 CACHE = ROOT / ".cache" / "market-data"
@@ -113,6 +116,40 @@ def chain(sym: str, etf: bool) -> dict[dt.date, list[tuple[float, float, float]]
     return out
 
 
+def yahoo_chain(sym: str, e: dict) -> dict[dt.date, list[tuple[float, float, float]]]:
+    """The same near-the-money rows from Yahoo Finance, used while Nasdaq does not answer. Only the expiries the reads need
+    are fetched: nearest to 1 and 3 months, and the ones either side of the next earnings report."""
+    first = yahoo.options(sym)
+    if not first:
+        return {}
+    spot = yahoo.raw((first.get("quote") or {}).get("regularMarketPrice"))
+    day = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).date()  # noqa: E731
+    exps = sorted(x for x in (day(t) for t in first.get("expirationDates") or []) if TODAY < x <= TODAY + dt.timedelta(days=130))
+    if not exps or not spot:
+        return {}
+    near = lambda target, lo: min((x for x in exps if (x - TODAY).days >= lo), key=lambda x: abs((x - TODAY).days - target), default=None)  # noqa: E731
+    want = {near(30, 14), near(91, 60)}
+    if e.get("date") and dt.date.fromisoformat(e["date"]) >= TODAY:
+        ed = dt.date.fromisoformat(e["date"])
+        first_hit = ed + dt.timedelta(days=1) if "after" in (e.get("timing") or "") else ed
+        want.add(next((x for x in exps if x >= first_hit), None))
+        want.add(next((x for x in reversed(exps) if x < first_hit and (x - TODAY).days >= 2), None))
+    out: dict[dt.date, list] = {}
+    for x in sorted(w for w in want if w):
+        ts = int(dt.datetime(x.year, x.month, x.day, tzinfo=dt.timezone.utc).timestamp())
+        res = first if ((first.get("options") or [{}])[0].get("expirationDate") == ts) else yahoo.options(sym, ts)
+        o = ((res or {}).get("options") or [{}])[0]
+        calls = {c["strike"]: c for c in o.get("calls") or [] if abs(c.get("strike", 0) / spot - 1) <= 0.25}
+        for p in o.get("puts") or []:
+            c = calls.get(p.get("strike"))
+            if not c:
+                continue
+            cm, pm = mid(c.get("bid"), c.get("ask")), mid(p.get("bid"), p.get("ask"))
+            if cm is not None and pm is not None:
+                out.setdefault(x, []).append((float(p["strike"]), cm, pm))
+    return out
+
+
 def expiry_read(rows: list[tuple[float, float, float]], exp: dt.date) -> dict | None:
     rows = sorted(rows)
     if len(rows) < 3:
@@ -146,7 +183,7 @@ def trading_days(a: dt.date, b: dt.date) -> int:
 
 def options_for(u: dict, summ: dict, earn: dict) -> dict | None:
     sym = u["symbol"]
-    ch = chain(sym, u["group"] in ETF_GROUPS)
+    ch = chain(sym, u["group"] in ETF_GROUPS) if yahoo.nasdaq_alive() else yahoo_chain(sym, earn.get(sym) or {})
     reads = {e: expiry_read(rows, e) for e, rows in ch.items()}
     reads = {e: r for e, r in reads.items() if r}
     if not reads:
@@ -366,7 +403,8 @@ def main() -> int:
         if len(options) < 0.6 * len(universe):
             print(f"::warning::options data for only {len(options)} symbols; keeping the previous file")
             return 0
-        row = {**prev_row, "options": sorted(options, key=lambda o: o["symbol"]), "options_at": NOW.replace(microsecond=0).isoformat().replace("+00:00", "Z")}
+        stamp = NOW.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        row = {**prev_row, "options": sorted(({**o, "at": stamp} for o in options), key=lambda o: o["symbol"]), "options_at": stamp}
         meta = json.loads(prev_path.read_text())["meta"] if prev_path.exists() else {}
         meta["generated_at"] = row["options_at"]
         tmp = DATA / "forward.json.tmp"
@@ -394,10 +432,12 @@ def main() -> int:
     if prev_row:  # symbols not read this time keep their last read, marked with when it was taken
         got = {o["symbol"] for o in options}
         options += [{**o, "at": o.get("at") or prev_row.get("options_at")} for o in prev_row.get("options", []) if o["symbol"] not in got]
-    payload = {"rows": [{"asof": TODAY.isoformat(), "options_at": NOW.replace(microsecond=0).isoformat().replace("+00:00", "Z"), "options": sorted(options, key=lambda o: o["symbol"]), "trend": trend, "trend_track": track,
+    ats = sorted(o["at"] for o in options if o.get("at"))
+    options_at = ats[len(ats) // 2] if ats else None  # when most chains were read, not when this file was built
+    payload = {"rows": [{"asof": TODAY.isoformat(), "options_at": options_at, "options": sorted(options, key=lambda o: o["symbol"]), "trend": trend, "trend_track": track,
                          "recession": rec, "gdpnow": gdp, "scorecard": score}],
                "meta": {"generated_at": NOW.replace(microsecond=0).isoformat().replace("+00:00", "Z"), "generator": "scripts/build_forward.py",
-                        "sources": ["Nasdaq public option chains (bid/ask midpoints)", "Yahoo Finance adjusted prices (via the build cache)",
+                        "sources": ["Nasdaq public option chains, or Yahoo Finance's when Nasdaq does not answer (bid/ask midpoints)", "Yahoo Finance adjusted prices (via the build cache)",
                                     "FRED T10Y3M, TB3MS, GDPNOW"], "method": __doc__.split("Method", 1)[1].strip()}}
     tmp = DATA / "forward.json.tmp"
     tmp.write_text(json.dumps(payload, separators=(",", ":"), allow_nan=False), encoding="utf-8")

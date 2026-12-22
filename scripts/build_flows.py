@@ -21,6 +21,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sec_facts  # noqa: E402
 import sec_form4  # noqa: E402
+import yahoo  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "flows.json"
@@ -208,6 +209,12 @@ def earnings_history(sym: str) -> list[dict]:
     return out
 
 
+def yahoo_earnings(sym: str) -> list[dict]:
+    """The same four quarters from Yahoo Finance, used while Nasdaq does not answer."""
+    s = yahoo.summary(sym, ["earnings"])
+    return yahoo.earnings_rows(s)[:4] if s else []
+
+
 def main() -> int:
     force = "--force" in sys.argv
     prev: dict[str, dict] = {}
@@ -244,7 +251,7 @@ def main() -> int:
         inst = institutions(nsym) if nasdaq_ok else None
         inst = inst or old.get("institutions")
         sh = shorts(sym, (inst or {}).get("shares_out_m"), today)
-        eh = (earnings_history(nsym) if nasdaq_ok else None) or old.get("earnings_hist")
+        eh = (earnings_history(nsym) if nasdaq_ok else yahoo_earnings(sym)) or old.get("earnings_hist")
         return {"symbol": sym, "group": u.get("group"), "price": prices.get(sym), "insiders": ins, "institutions": inst, "short": sh, "earnings_hist": eh, "_fresh": got}
 
     todo = [u for u in universe if u.get("group") not in SKIP_GROUPS and not u["symbol"].endswith("-USD")]

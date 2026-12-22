@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import random
 import sys
 import unittest
@@ -324,6 +325,68 @@ class FredOutage(unittest.TestCase):
         self.assertEqual((st["official_last"], st["last"]), ("2026-12-10", "2026-12-18"))
         self.assertIn("estimate", st["source"])
         self.assertFalse((FS.STORE / "BAMLH0A0HYM2.json").exists())  # the estimate never replaces the official copy
+
+
+class SourcesThatAnswerGitHub(unittest.TestCase):
+    """Dec 21 2026: FRED's CSV and Nasdaq's API both stopped answering GitHub's servers; claims, sentiment, CPI and jobs
+    froze for weeks while the page still looked current, and analyst targets and option ranges stopped at Dec 17."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = Path(tempfile.mkdtemp())
+        self.saved = (FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._bls, FS._umich, FS._get, dict(os.environ))
+        FS.STORE, FS.SEED, FS.STATUS = self.tmp / "store", self.tmp / "seed", self.tmp / "rates_status.json"
+        FS.DOWN = FS.STORE / "_fred_down"
+        FS.SEED.mkdir(parents=True)
+        import gzip
+        (FS.SEED / "UNRATE.json.gz").write_bytes(gzip.compress(json.dumps({"2026-09-01": 4.2, "2026-10-01": 4.1}).encode()))
+
+    def tearDown(self):
+        FS.STORE, FS.SEED, FS.STATUS, FS.DOWN, FS._fred, FS._bls, FS._umich, FS._get, env = self.saved
+        os.environ.clear(); os.environ.update(env)
+
+    def test_bls_fills_jobs_when_fred_is_down(self):
+        FS._fred = lambda series: None
+        FS._bls = lambda series, since: {"2026-10-01": 4.1, "2026-11-01": 4.0}
+        v = FS.get("UNRATE")
+        self.assertEqual((v["2026-09-01"], v["2026-11-01"]), (4.2, 4.0))  # history kept, new month added
+        self.assertEqual(json.loads(FS.STATUS.read_text())["series"]["UNRATE"]["source"], "BLS")
+
+    def test_an_older_backup_never_replaces_newer_data(self):
+        FS._fred = lambda series: None
+        FS._bls = lambda series, since: {"2026-08-01": 4.3}
+        self.assertEqual(max(FS.get("UNRATE")), "2026-10-01")
+
+    def test_fred_api_used_when_key_is_set(self):
+        os.environ["FRED_API_KEY"] = "k"
+        seen = []
+        FS._get = lambda url, timeout=20, tries=2: seen.append(url) or json.dumps({"observations": [{"date": "2026-12-12", "value": "181000"}, {"date": "2026-12-05", "value": "."}]})
+        self.assertEqual(FS._fred_api("ICSA"), {"2026-12-12": 181000.0})
+        self.assertIn("api.stlouisfed.org", seen[0])
+        del os.environ["FRED_API_KEY"]
+        self.assertIsNone(FS._fred_api("ICSA"))
+
+    def test_yahoo_estimates_match_the_nasdaq_shape(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import yahoo
+        s = {"earnings": {"earningsChart": {"quarterly": [
+                {"reportedDate": {"raw": 1793664000}, "periodEndDate": {"raw": 1790726400}, "actual": {"raw": 2.1}, "estimate": {"raw": 2.0}, "surprisePct": "5.0"},
+                {"reportedDate": {"raw": 1785369600}, "periodEndDate": {"raw": 1782777600}, "actual": {"raw": 2.0}, "estimate": {"raw": 1.9}, "surprisePct": "5.3"}]}},
+             "earningsTrend": {"trend": [{"period": "0y", "earningsEstimate": {"avg": {"raw": 9.4}}, "epsTrend": {"current": {"raw": 9.4}, "30daysAgo": {"raw": 9.3}}, "epsRevisions": {"upLast30days": {"raw": 8}, "downLast30days": {"raw": 3}}},
+                                         {"period": "+1y", "earningsEstimate": {"avg": {"raw": 10.6}}, "epsRevisions": {"upLast30days": {"raw": 5}, "downLast30days": {"raw": 1}}}]},
+             "defaultKeyStatistics": {"pegRatio": {"raw": 1.8}}}
+        f = yahoo.estimates(s)
+        self.assertEqual(f["surprises"][0], {"date": "11/03/2026", "pct": 5.0})  # newest first, Nasdaq's MM/DD/YYYY
+        self.assertEqual((f["eps_fy"], f["fy_up"], f["fy_down"], f["peg"]), ([9.4, 10.6], [8, 5], [3, 1], 1.8))
+        self.assertAlmostEqual(f["est_1m_pct"], 1.08)
+        self.assertEqual(yahoo.earnings_rows(s)[0]["quarter"], "Sep 2026")
+
+    def test_options_timestamp_is_when_chains_were_read(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import tempfile, validate_extra
+        d = Path(tempfile.mkdtemp())
+        (d / "forward.json").write_text(json.dumps({"rows": [{"options_at": "2026-12-21T23:10:00Z", "options": [{"at": "2026-12-17T13:18:18Z"}] * 3}]}))
+        self.assertTrue(any("options_at" in p for p in validate_extra.check_consistency(d)))
 
 
 class InsiderTradesFromSec(unittest.TestCase):

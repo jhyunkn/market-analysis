@@ -32,6 +32,10 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      # FRED's official API answers GitHub's servers (its fredgraph CSV stopped in Dec 2026). Free key; optional:
+      # without it, the Treasury, New York Fed, BLS and Michigan backups still run and the rest keep their last copy.
+      FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

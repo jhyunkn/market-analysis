@@ -46,6 +46,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sec_facts  # noqa: E402
+import yahoo  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -83,6 +84,9 @@ def fetch(sym: str) -> dict:
     """Fundamentals from Nasdaq's public pages; any piece that fails is left out."""
     s = urllib.parse.quote(sym.replace("-", "."))  # Nasdaq writes class shares with a dot (BRK.B)
     f: dict = {"fetched": TODAY.isoformat()}
+    if not yahoo.nasdaq_alive():  # Nasdaq blocks us: estimates, revisions, surprises and PEG from Yahoo; statements stay as last read (SEC is the backup)
+        y = yahoo.summary(sym, ["earnings", "earningsTrend", "defaultKeyStatistics"])
+        return {**f, **yahoo.estimates(y), "source": "yahoo"} if y else f
     fi = get(f"https://api.nasdaq.com/api/company/{s}/financials?frequency=1")
     try:
         d = fi["data"]
@@ -183,7 +187,10 @@ def main() -> int:
             if len(f) > 1:
                 old = prev.get(s, {})
                 # a partial failure never erases good data: keep the old statements and their date, so it is retried next run
-                fund[s] = {**old, **f, "fetched": old["fetched"]} if old.get("revenue") and not f.get("revenue") else f
+                if f.get("source") == "yahoo":  # fresh estimates on top of the statements read earlier
+                    fund[s] = {**old, **f}
+                else:
+                    fund[s] = {**old, **f, "fetched": old["fetched"]} if old.get("revenue") and not f.get("revenue") else f
     got = sum(1 for s in stale if fund.get(s, {}).get("fetched") == TODAY.isoformat())
     # Backup: statements from SEC filings for stocks whose Nasdaq statements still failed (needs SEC_CONTACT).
     sec_used = []
@@ -353,7 +360,7 @@ def main() -> int:
                                        "log": {"started": ents[0]["d"] if ents else None, "entries": len(ents), "graded": summary}, "changes": changes,
                                        "edge": {"rule": edge_rule, "name": edge_name} if edge_rule else None,
                                        "method": __doc__.split("\n", 2)[2].strip(),
-                                       "sources": ["Nasdaq public company and analyst data (financials, earnings surprises, estimates, PEG)", "this dashboard's prices, trend and analyst data"]}}
+                                       "sources": ["Nasdaq public company and analyst data (financials, earnings surprises, estimates, PEG), with Yahoo Finance as the backup for estimates, surprises and PEG", "this dashboard's prices, trend and analyst data"]}}
     tmp = DATA / "ratings.json.tmp"
     tmp.write_text(json.dumps(payload, separators=(",", ":"), allow_nan=False))
     os.replace(tmp, DATA / "ratings.json")

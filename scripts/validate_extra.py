@@ -365,6 +365,13 @@ def check_consistency(data_dir: Path | None = None) -> list[str]:
             if d and (ref - day(d)).days > 4:
                 out.append(f"{label} ends {d[:10]} but the market data is from {ref}: an old price would sit next to new ones")
 
+    # Dec 21 2026: the Outlook said "option prices as of" the build time while every chain was four days old
+    fw = load("forward")
+    if fw:
+        r0 = fw["rows"][0]; ats = sorted(o["at"] for o in r0.get("options") or [] if o.get("at"))
+        if ats and r0.get("options_at") and day(r0["options_at"]) > day(ats[len(ats) // 2]):
+            out.append(f"forward: options_at {r0['options_at'][:10]} is newer than when most chains were read ({ats[len(ats) // 2][:10]})")
+
     # 2. the same figure from two builders
     if lab and st:
         h, s0 = lab["rows"][0]["rules"]["hold"], st["rows"][0]
