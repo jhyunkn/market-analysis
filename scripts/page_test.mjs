@@ -45,6 +45,8 @@ if (items) {
   if (!/Long-term rating/i.test(await text('[data-draw=olrate]'))) problems.push('clicking a rated stock did not show its rating card');
 }
 
+// Dec 22 2026: the "Add to a stock?" card was blank until a search, so the reader could not find it; it must list stocks up front
+if (!(await page.locator('#addcard .addchip').count()) && !/No stock|Loading/.test(await text('#addcard'))) problems.push('the "Add to a stock?" card shows no stocks before a search');
 // Contradictions found in the Dec 13 2026 review: each check reads what a visitor sees, not the data behind it.
 const tq = await text('[data-draw=enzone]');
 if (/yes/i.test(tq.split('\n')[1] || tq) && /Timing:.*is out/.test(tq)) problems.push('TQQQ price card says "yes" while the trend rule it cites is out');

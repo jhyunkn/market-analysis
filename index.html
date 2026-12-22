@@ -229,6 +229,10 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 .pwr .addyours { margin: 8px 0; font-size: var(--cds-font-size-caption); max-width: 80ch; }
 .pwr .addmore { margin: 6px 0; font-size: var(--cds-font-size-caption); } .pwr .addmore summary { cursor: pointer; color: var(--color-fg-muted); }
 .pwr .addlink { display: inline-block; margin-top: 4px; font-weight: 600; }
+.pwr .addintro { margin: 6px 0 8px; max-width: 80ch; }
+.pwr .addchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; } .pwr .addchips .sub { margin: 0 4px 0 0; }
+.pwr .addchip { font: inherit; font-size: 13px; font-weight: 600; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
+.pwr .addchip:hover { border-color: var(--color-fg); } .pwr .addchip:focus-visible { outline: 2px solid var(--chart-1); outline-offset: 2px; }
 .pwr .olverdict p { margin: 6px 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.4; }
 .pwr .olcycle { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 10px 14px; margin: 0 0 var(--cds-gap-md); }
 .pwr .olcycle h3 { margin: 0 0 4px; }
@@ -541,15 +545,15 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   <div class="topbar" id="searchbox">
     <div class="qrow" role="search"><label for="q" class="vh">Search a stock</label><input id="q" class="qinput" type="search" list="qlist" placeholder="Should I add to a stock? Type NVDA, Apple…" aria-keyshortcuts="/" title="Press / to search" autocomplete="off" spellcheck="false"><button type="button" id="qgo" class="qgo">Show</button></div>
     <datalist id="qlist" data-draw="qlist" data-source="outlook_summary"></datalist>
-    <nav class="jump" aria-label="Sections"><a href="#summary"><b>Today</b></a><a href="#strategy"><b>Strategy lab</b></a><a href="#tqqq"><b>TQQQ</b></a><a href="#ahead"><b>Outlook</b></a><a href="#ratings"><b>Stock ratings</b></a><a href="#century"><b>Long view</b></a><span class="navsep">·</span><a href="#drivers">Market background</a><a href="#fan">One stock</a><a href="#olboardbox">All stocks</a><a href="#about">About</a></nav>
+    <nav class="jump" aria-label="Sections"><a href="#summary"><b>Today</b></a><a href="#addcard"><b>Add to a stock?</b></a><a href="#strategy"><b>Strategy lab</b></a><a href="#tqqq"><b>TQQQ</b></a><a href="#ahead"><b>Outlook</b></a><a href="#ratings"><b>Stock ratings</b></a><a href="#century"><b>Long view</b></a><span class="navsep">·</span><a href="#drivers">Market background</a><a href="#fan">One stock</a><a href="#olboardbox">All stocks</a><a href="#about">About</a></nav>
     <p class="sub qmsg" id="qmsg" hidden></p>
   </div>
   <div class="tabpage" id="outlook" role="main">
     <section id="summary" class="card">
       <h2>Today in brief <span class="statuschip" data-draw="statuschip" data-source="health outlook_summary live"></span></h2>
       <div class="statusline" id="topstale" data-draw="topstale" data-source="health market outlook_summary live" role="status"></div>
-      <div class="brief" data-draw="brief" data-source="health tqqq_entry tqqq_lab market states_log strategies valuation"></div>
       <div class="addcard" id="addcard" data-draw="addcard" data-source="outlook_summary ratings candidates_backtest live" role="region" aria-label="Should I add to a stock?"></div>
+      <div class="brief" data-draw="brief" data-source="health tqqq_entry tqqq_lab market states_log strategies valuation"></div>
       <div class="livestrip" data-draw="livestrip" data-source="live"></div>
       <h3 class="subh glancehead">The research, at a glance <span class="sub">each line is today's reading; tap one for the full section</span></h3>
       <div class="glance" data-draw="glance" data-source="health strategies tqqq_entry tqqq_lab forward outlook_summary ratings candidates_backtest valuation cycles macro_regime market flows"></div>
@@ -2316,7 +2320,12 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const h = mk('h3', 'subh addh'); h.textContent = 'Add to a stock?'; el.appendChild(h);
     if (!rows.length) { const p = mk('p', 'sub'); p.textContent = 'Loading…'; el.appendChild(p); return; }
     const c = addPick && rows.find((r) => r.symbol === addPick);
-    if (!c) { const p = mk('p', 'sub'); p.textContent = 'Type a stock you own or are thinking about in the search box at the top. You get one answer here (Add, Wait or Don’t add), the reasons, and what would change it.'; el.appendChild(p); return; }
+    const all = rows.filter((r) => !r.pinned).map((r) => ({ r, v: addVerdict(r) }));
+    const chips = (list, label) => { if (!list.length) return null; const d = mk('div', 'addchips'), l = mk('span', 'sub'); l.textContent = label + ' '; d.appendChild(l);
+      list.forEach(({ r }) => { const bt = mk('button', 'addchip'); bt.type = 'button'; bt.textContent = r.symbol; bt.title = P().tn(r.symbol); bt.addEventListener('click', () => showAdd(r.symbol)); d.appendChild(bt); }); return d; };
+    const adds = all.filter((x) => x.v.kind === 'add'), waits = all.filter((x) => x.v.kind === 'wait');
+    if (!c) { const p = mk('p', 'addintro'); p.textContent = 'Pick a stock below, or type any ticker in the search box at the very top and press Show. You get one answer (Add, Wait or Don\u2019t add), the reasons, and what would change it.'; el.appendChild(p);
+      [chips(adds, `Checks favour adding now (${adds.length}):`), chips(waits, `Good stock, wrong moment: wait (${waits.length}):`)].forEach((x) => x && el.appendChild(x)); return; }
     const v = addVerdict(c), box = mk('div', 'addans ' + v.kind);
     const nm = mk('small'); nm.textContent = P().tn(c.symbol) + ' · ' + fmtp(v.px);
     const b = mk('b'); b.textContent = v.head; const nx = mk('p', 'addnext'); nx.textContent = v.next;
@@ -2330,7 +2339,9 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     more.append(sm, ul2, caveat);
     const link = mk('a', 'addlink'); link.href = '#fan'; link.textContent = 'Full research on ' + c.symbol + ': chart, ranges, bottom zones, filings →';
     link.addEventListener('click', (e) => { e.preventDefault(); choose(c.symbol); document.getElementById('fan')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
-    el.append(box, yours, more, link); });
+    const others = mk('details', 'addmore'), os = mk('summary'); os.textContent = `Other stocks: ${adds.length} the checks favour now, ${waits.length} to wait on`;
+    others.appendChild(os); [chips(adds, 'Add:'), chips(waits, 'Wait:')].forEach((x) => x && others.appendChild(x));
+    el.append(box, yours, more, link, others); });
 
   // Crypto only: where past cycles bottomed, applied to this cycle's peak. Built in build_data.crypto_cycle.
   dash.draw('olcycle', (el) => { el.replaceChildren(); el.hidden = true; const c = cur(); if (!c || !c.cycle) return; el.hidden = false;
