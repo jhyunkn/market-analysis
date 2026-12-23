@@ -162,9 +162,13 @@ def fetch_symbol(symbol: str, start: dt.date, tag: str = "") -> dict[dt.date, fl
             rm_t, rm_p = meta.get("regularMarketTime"), meta.get("regularMarketPrice")
             reg_end = ((meta.get("currentTradingPeriod") or {}).get("regular") or {}).get("end")
             META_CLOSE.pop(symbol, None)
-            if rm_t and rm_p and reg_end and rm_t >= reg_end and prices:
-                day = dt.datetime.fromtimestamp(rm_t, ZoneInfo("America/New_York")).date()
-                if day > max(prices) and day.weekday() < 5:
+            if rm_t and rm_p and prices:
+                et = ZoneInfo("America/New_York")
+                day = dt.datetime.fromtimestamp(rm_t, et).date()
+                # The session is over when the quote is stamped at or after the close, or once it is past 4:20 PM ET on
+                # that day: in the evening Yahoo may already list the next session as "current", so reg_end alone missed it.
+                over = (reg_end and rm_t >= reg_end) or dt.datetime.now(et) >= dt.datetime.combine(day, dt.time(16, 20), et)
+                if over and day > max(prices) and day.weekday() < 5:
                     prices[day] = float(rm_p)
                     META_CLOSE[symbol] = (day, float(rm_p), meta.get("regularMarketDayHigh"), meta.get("regularMarketDayLow"), meta.get("regularMarketVolume"))
             # During the trading day Yahoo returns today's unfinished bar; the analysis uses completed closes only

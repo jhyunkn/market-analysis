@@ -76,6 +76,7 @@ def r(x, n=1):
 def main() -> int:
     try:
         spx = B.fetch_symbol("^GSPC", dt.date(1950, 1, 1), "_long1950")
+        spx.update(B.fetch_symbol("^GSPC", dt.date(1990, 1, 1)))  # the long series can lag a session; the main one is checked against the close
         series = {
             "vix": B.fetch_symbol("^VIX", dt.date(1990, 1, 1), "_hist"),
             "vix3m": B.fetch_symbol("^VIX3M", dt.date(2006, 1, 1), "_hist"),

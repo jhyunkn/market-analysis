@@ -444,3 +444,34 @@ class InputAges(unittest.TestCase):
         self.assertFalse(ins["gdpnow"]["ok"])                   # missing counts as behind, never silently dropped
         self.assertTrue(ins["analysts"]["ok"] and ins["options"]["ok"] and ins["insiders"]["ok"] and ins["13f"]["ok"])
         self.assertIn("regime", ins["credit"]["panels"])
+
+
+class EveningCloseFromHeader(unittest.TestCase):
+    """Dec 22 2026: in the evening Yahoo's long S&P series lacked the day's close and its header already listed the
+    next session as current, so the header close was not added; two panels fell a session behind."""
+
+    def test_close_added_when_header_points_at_next_session(self):
+        import io, tempfile
+        from unittest import mock
+        from zoneinfo import ZoneInfo
+        et = ZoneInfo("America/New_York")
+        day = dt.date(2026, 12, 22)
+        days = [day - dt.timedelta(days=i) for i in range(1, 400) if (day - dt.timedelta(days=i)).weekday() < 5]
+        ts = [int(dt.datetime.combine(d, dt.time(9, 30), et).timestamp()) for d in sorted(days)]
+        close_t = int(dt.datetime.combine(day, dt.time(16, 0), et).timestamp())
+        nxt = dt.date(2026, 12, 23)
+        body = {"chart": {"result": [{"timestamp": ts, "indicators": {"quote": [{"close": [100.0] * len(ts)}], "adjclose": [{"adjclose": [100.0] * len(ts)}]},
+                "meta": {"regularMarketTime": close_t, "regularMarketPrice": 101.0,
+                         "currentTradingPeriod": {"regular": {"start": int(dt.datetime.combine(nxt, dt.time(9, 30), et).timestamp()), "end": int(dt.datetime.combine(nxt, dt.time(16, 0), et).timestamp())}}}}]}}
+        evening = dt.datetime.combine(day, dt.time(19, 34), et)
+
+        class FakeDT(dt.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return evening.astimezone(tz) if tz else evening.replace(tzinfo=None)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(B, "CACHE", Path(tmp)), \
+                mock.patch.object(B.dt, "datetime", FakeDT), \
+                mock.patch.object(B.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(json.dumps(body).encode())):
+            prices = B.fetch_symbol("^TEST", dt.date(2025, 1, 1), "_long")
+        self.assertEqual(max(prices), day)
+        self.assertEqual(prices[day], 101.0)
