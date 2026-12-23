@@ -105,6 +105,10 @@ try {
 const phone = await load(390);
 const over = await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 if (over > 1) problems.push(`page is ${over}px wider than a 390px phone screen`);
+// Dec 22 2026: the TQQQ chart's phone legend spilled out of its fixed-height box and printed over the links below it
+for (const w of [phone, page]) { const spill = await w.evaluate(() => [...document.querySelectorAll('.chart')].filter((c) => c.offsetParent).flatMap((c) => { const cb = c.getBoundingClientRect();
+  return [...c.children].filter((k) => !k.classList.contains('tip') && getComputedStyle(k).position !== 'absolute' && k.getBoundingClientRect().height && k.getBoundingClientRect().bottom > cb.bottom + 2).map(() => c.dataset.draw); }));
+  if (spill.length) problems.push(`chart content spills out of its box onto the text below: ${[...new Set(spill)].join(', ')}`); }
 
 // Acceptance tests for Today in brief, on the real data files with only the dates and one rule flag changed:
 //  - missed-refresh day: the contribution is still sized, the extra-buy card refuses a verdict and names the stale input, nothing is logged

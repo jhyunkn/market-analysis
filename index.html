@@ -238,6 +238,8 @@ body { margin: 0; background: var(--color-bg); color: var(--color-fg); font: 14p
 .pwr .addlink { display: inline-block; margin-top: 4px; font-weight: 600; }
 .pwr .addintro { margin: 6px 0 8px; max-width: 80ch; }
 .pwr .addchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; } .pwr .addchips .sub { margin: 0 4px 0 0; }
+.pwr .chartkey { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; } .pwr .chartkey span { display: inline-flex; align-items: center; gap: 5px; } .pwr .chartkey i { display: inline-block; width: 16px; }
+.pwr .addchip.addall { font-weight: 500; color: var(--color-fg-muted); border-style: dashed; }
 .pwr .addchip { font: inherit; font-size: 13px; font-weight: 600; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
 .pwr .addchip:hover { border-color: var(--color-fg); } .pwr .addchip:focus-visible { outline: 2px solid var(--chart-1); outline-offset: 2px; }
 .pwr .olverdict p { margin: 6px 0 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.4; }
@@ -455,6 +457,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
 .pwr .stc .sth { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .pwr .stc .sth > b { font-family: inherit; font-size: 15px; font-weight: 600; }
 .pwr .stc .stbig b { font-size: 20px; } .pwr .stc .stbig span, .pwr .stc > span { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.45; }
 .pwr .stc ul.planchecks b { font-family: inherit; font-size: inherit; line-height: inherit; font-weight: 600; }
+.pwr .stbeat > .stsolo { grid-column: 1 / -1; } .pwr .stbeat > .stsolo > * { max-width: 780px; } .pwr .stbeat > .stsolo > .sth { max-width: none; } .pwr .stbeat > .stsolo .chips { flex-direction: row; }
 .pwr .stbeat .stpinh { grid-column: 1 / -1; margin: 10px 0 0; } .pwr .stbeat > details.stmore { grid-column: 1 / -1; }
 .pwr .stc .chips { display: flex; flex-wrap: wrap; gap: 4px; } .pwr .stc .stnow { font-size: var(--cds-font-size-caption); line-height: 1.45; } .pwr .stc .stnow b { font-family: inherit; font-size: inherit; font-weight: 600; } .pwr .stc .warnt { color: var(--color-warn); }
 
@@ -550,7 +553,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   </header>
   <div class="pwr" style="margin-top: 14px">
   <div class="topbar" id="searchbox">
-    <div class="qrow" role="search"><label for="q" class="vh">Search a stock</label><input id="q" class="qinput" type="search" list="qlist" placeholder="Should I add to a stock? Type NVDA, Apple…" aria-keyshortcuts="/" title="Press / to search" autocomplete="off" spellcheck="false"><button type="button" id="qgo" class="qgo">Show</button></div>
+    <div class="qrow" role="search"><label for="q" class="vh">Search a stock</label><input id="q" class="qinput" type="search" list="qlist" placeholder="Add to a stock? Type NVDA, Apple…" aria-keyshortcuts="/" title="Press / to search" autocomplete="off" spellcheck="false"><button type="button" id="qgo" class="qgo">Show</button></div>
     <datalist id="qlist" data-draw="qlist" data-source="outlook_summary"></datalist>
     <nav class="jump" aria-label="Sections"><a href="#summary"><b>Today</b></a><a href="#addcard"><b>Add to a stock?</b></a><a href="#strategy"><b>Strategy lab</b></a><a href="#tqqq"><b>TQQQ</b></a><a href="#ahead"><b>Outlook</b></a><a href="#ratings"><b>Stock ratings</b></a><a href="#century"><b>Long view</b></a><span class="navsep">·</span><a href="#drivers">Market background</a><a href="#fan">One stock</a><a href="#olboardbox">All stocks</a><a href="#about">About</a></nav>
     <p class="sub qmsg" id="qmsg" hidden></p>
@@ -601,7 +604,6 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <div id="tqbuy" data-draw="enzone" data-source="tqqq_entry tqqq_lab"></div>
       <details class="nums"><summary>Price levels to watch below today, and its 1-year range</summary><div class="track" data-draw="enprice" data-source="tqqq_entry"></div></details>
       <div class="mline" data-draw="tqread" data-source="tqqq_lab">—</div>
-      <div class="track" data-draw="tqnow" data-source="tqqq_lab"></div>
       <h3 class="subh">The strategy, step by step</h3>
       <div class="tqplan" data-draw="tqplan" data-source="tqqq_lab tqqq_entry" role="region" aria-label="The best-tested TQQQ strategy as a step-by-step plan">—</div>
       <details class="nums"><summary>Is today's price a low one? What TQQQ did next, from days like today</summary>
@@ -665,8 +667,9 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
       <div class="chart cychart" data-draw="cychart" data-source="cycles"></div>
       <h3 class="subh">The 7 past months most like today, and what followed (after inflation; each from a different episode)</h3>
       <div class="tablewrap"><table class="fwdtrend" data-draw="cyanalogs" data-source="cycles"></table></div>
-      <h3 class="subh">Every bear market since 1871 (a fall of 20% or more)</h3>
-      <div class="tablewrap"><table class="fwdtrend" data-draw="cybears" data-source="cycles"></table></div>
+      <details class="nums"><summary>Every bear market since 1871 (a fall of 20% or more), with what the market looked like going in</summary>
+        <div class="tablewrap"><table class="fwdtrend" data-draw="cybears" data-source="cycles"></table></div>
+      </details>
       <details class="info"><summary>How to read</summary><p>Monthly data from Robert Shiller (S&amp;P 500 price, dividends, earnings, inflation and the 10-year rate since 1871), Moody's Baa corporate bond yield since 1919, the Fed funds rate since 1954 and NBER recession dates, all recomputed every build. <b>Like today</b> compares 7 readings fixed in advance: valuation (CAPE), the 10-year rate and its change over a year, inflation, the gap between corporate and Treasury yields (credit stress), the S&amp;P's change over a year, and its distance below its high. Each is measured against its own history, and the closest past months from separate episodes are listed. <b>Graded:</b> from 1950, each quarter was matched using only the data known then, and the analogs' median result was compared with simply assuming the average past return. <b>Bear markets</b> run from a high to the low, ending once prices win back half the loss; before 1950 they use monthly averages (so the true lows were deeper), after 1950 daily closes. History shows the range of what has happened; it does not say which of those happens next. Not investment advice.</p></details>
     </section>
     <div class="bggroup closed" id="bgmarket">
@@ -1508,7 +1511,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('stbeat', (el) => {
     const t = ST(); el.replaceChildren(); if (!t) return;
     const cs = contenders(t), full = cs.filter((x) => x.beats_spy), rest = cs.filter((x) => !x.beats_spy);
-    (full.length ? full : cs.slice(0, 1)).forEach((x) => el.appendChild(stCard(t, x)));
+    const lead = full.length ? full : cs.slice(0, 1); lead.forEach((x) => { const cd = stCard(t, x); if (lead.length === 1) cd.classList.add('stsolo'); el.appendChild(cd); });
     const more = full.length ? rest : cs.slice(1);
     const pins = PIN.map((k) => t.strategies.find((x) => x.key === k)).filter(Boolean);
     if (pins.length) { const h = mk('h3', 'subh stpinh'); h.textContent = "TQQQ strategies: the daily 200-day trend, Laoer's infinite buying method and plain holding, tested the same way"; el.appendChild(h); pins.forEach((x) => el.appendChild(stCard(t, x))); }
@@ -1723,10 +1726,10 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
   dash.draw('tqwin', (el) => { const t = TQ(); el.replaceChildren(); if (!t) return; const row = mk('div', 'ctrow'), lab = mk('span', 'sub'); lab.textContent = 'Period:'; row.appendChild(lab);
     [['rebuilt', `Since ${yr(t.start)} (rebuilt before ${yr(t.launch)}; the best rule is judged here)`], ['real', `Since launch (${yr(t.launch)}, real fund)`]].forEach(([k, txt]) => { const b = mk('button', 'drvbtn'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-pressed', String(tqWin === k)); b.onclick = () => { tqWin = k; ['tqwin', 'tqchart', 'entable', 'ennote'].forEach((x) => dash.draw(x)); }; row.appendChild(b); });
     el.appendChild(row); });
-  dash.draw('tqchart', (el) => { const t = TQ(); el.replaceChildren(); if (!t || el.clientWidth < 120) return;
+  dash.draw('tqchart', (el) => { const t = TQ(); el.replaceChildren(); el.style.height = ''; if (!t || el.clientWidth < 120) return;
     const pick = tqPick || t.best || 'd200', keys = [...new Set([pick, 'hold', 'qqq', 'spy'])], C = { hold: 'var(--chart-2)', qqq: 'var(--cds-chart-muted)', spy: 'var(--cds-chart-muted)' };
     const ser = keys.map((k) => ({ k, col: k === pick ? 'var(--chart-1)' : C[k], dash: k === 'spy' ? '4 3' : null, pts: (t.curves[k] || {})[tqWin] || [] })).filter((x) => x.pts.length).map((x) => ({ ...x, pts: x.pts.map(([d, v]) => ({ d: new Date(d + 'T00:00:00Z'), v })) }));
-    const W = el.clientWidth, H = el.clientHeight || 300, compact = W < 560, mg = { t: 12, r: compact ? 12 : 150, b: 24, l: 48 }, all = ser.flatMap((x) => x.pts);
+    const W = el.clientWidth, compact = W < 560, H = el.clientHeight || 280, mg = { t: 12, r: compact ? 12 : 210, b: 24, l: 48 }, all = ser.flatMap((x) => x.pts);
     const xs = d3.scaleUtc(d3.extent(all, (p) => p.d), [mg.l, W - mg.r]), ys = d3.scaleLog([Math.max(1e-4, d3.min(all, (p) => p.v)) * 0.9, d3.max(all, (p) => p.v) * 1.1], [H - mg.b, mg.t]);
     const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `Growth of one dollar, ${tqWin === 'real' ? 'since TQQQ launched' : 'since 1999'}: ${ser.map((x) => t.rules[x.k].name).join(', ')}`);
     svg.append('g').attr('transform', `translate(0,${H - mg.b})`).call(d3.axisBottom(xs).ticks(Math.max(3, Math.floor(W / 110))).tickSizeOuter(0));
@@ -1736,7 +1739,7 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     ser.slice().reverse().forEach((x) => svg.append('path').datum(x.pts).attr('d', line).attr('fill', 'none').attr('stroke', x.col).attr('stroke-width', x.k === pick ? 2.4 : 1.6).attr('stroke-dasharray', x.dash));
     if (!compact) { let prev = -1e9; ser.map((x) => ({ x, y: ys(x.pts[x.pts.length - 1].v) })).sort((a, b) => a.y - b.y).forEach(({ x, y }) => { const yy = Math.max(y, prev + 13); prev = yy; const lp = x.pts[x.pts.length - 1];
       svg.append('text').attr('x', W - mg.r + 6).attr('y', yy).attr('dy', '0.35em').attr('font-size', 11).attr('font-weight', x.k === pick ? 700 : 500).attr('fill', 'var(--color-fg)').text(`${{ hold: 'Hold TQQQ', qqq: 'QQQ', spy: 'SPY' }[x.k] || t.rules[x.k].name.replace(' quarterly rebalancing', '')} $${lp.v < 10 ? d3.format('.2f')(lp.v) : d3.format(',.0f')(lp.v)}`); }); }
-    else { const lg = mk('p', 'sub'); lg.textContent = ser.map((x) => `${x.k === pick ? '■ ' : x.k === 'hold' ? '■ ' : x.k === 'spy' ? '┄ ' : '— '}${t.rules[x.k].name}`).join(' · '); el.appendChild(lg); }
+    else { el.style.height = 'auto'; const lg = mk('p', 'sub chartkey'); ser.forEach((x) => { const it = mk('span'), sw = mk('i'); sw.style.borderTop = `${x.k === pick ? 3 : 2}px ${x.dash ? 'dashed' : 'solid'} ${x.col}`; it.append(sw, `${{ hold: 'Hold TQQQ', qqq: 'QQQ', spy: 'SPY' }[x.k] || t.rules[x.k].name}`); lg.appendChild(it); }); el.appendChild(lg); }
     const tip = P().tip(el), cross = svg.append('line').attr('stroke', 'var(--color-fg-muted)').attr('stroke-dasharray', '3 3').attr('y1', mg.t).attr('y2', H - mg.b).style('opacity', 0), bis = d3.bisector((p) => p.d).center;
     svg.append('rect').attr('x', mg.l).attr('y', mg.t).attr('width', Math.max(0, W - mg.l - mg.r)).attr('height', H - mg.t - mg.b).attr('fill', 'transparent')
       .on('mousemove', (ev) => { const [mx, my] = d3.pointer(ev), at = xs.invert(mx), p0 = ser[0].pts[bis(ser[0].pts, at)]; if (!p0) return; cross.attr('x1', xs(p0.d)).attr('x2', xs(p0.d)).style('opacity', 1);
@@ -2330,9 +2333,11 @@ span:has(> #olsel) { display: inline-flex; align-items: center; min-width: 0; ma
     const all = rows.filter((r) => !r.pinned).map((r) => ({ r, v: addVerdict(r) }));
     const chips = (list, label) => { if (!list.length) return null; const d = mk('div', 'addchips'), l = mk('span', 'sub'); l.textContent = label + ' '; d.appendChild(l);
       list.forEach(({ r }) => { const bt = mk('button', 'addchip'); bt.type = 'button'; bt.textContent = r.symbol; bt.title = P().tn(r.symbol); bt.addEventListener('click', () => showAdd(r.symbol)); d.appendChild(bt); }); return d; };
-    const adds = all.filter((x) => x.v.kind === 'add'), waits = all.filter((x) => x.v.kind === 'wait');
+    const byNet = (a, b) => b.v.s.net - a.v.s.net || a.r.symbol.localeCompare(b.r.symbol), adds = all.filter((x) => x.v.kind === 'add').sort(byNet), waits = all.filter((x) => x.v.kind === 'wait').sort(byNet);
     if (!c) { const p = mk('p', 'addintro'); p.textContent = 'Pick a stock below, or type any ticker in the search box at the very top and press Show. You get one answer (Add, Wait or Don\u2019t add), the reasons, and what would change it.'; el.appendChild(p);
-      [chips(adds, `Checks favour adding now (${adds.length}):`), chips(waits, `Good stock, wrong moment: wait (${waits.length}):`)].forEach((x) => x && el.appendChild(x)); return; }
+      const TOP = 12, top = chips(adds.slice(0, TOP), adds.length > TOP ? `Checks favour adding now, strongest first (${TOP} of ${adds.length}):` : `Checks favour adding now (${adds.length}):`);
+      if (top && adds.length > TOP) { const mb = mk('button', 'addchip addall'); mb.type = 'button'; mb.textContent = `+ ${adds.length - TOP} more`; mb.addEventListener('click', () => { mb.remove(); adds.slice(TOP).forEach(({ r }) => { const bt = mk('button', 'addchip'); bt.type = 'button'; bt.textContent = r.symbol; bt.title = P().tn(r.symbol); bt.addEventListener('click', () => showAdd(r.symbol)); top.appendChild(bt); }); }); top.appendChild(mb); }
+      [top, chips(waits, `Good stock, wrong moment: wait (${waits.length}):`)].forEach((x) => x && el.appendChild(x)); return; }
     const v = addVerdict(c), box = mk('div', 'addans ' + v.kind);
     const nm = mk('small'); nm.textContent = P().tn(c.symbol) + ' · ' + fmtp(v.px);
     const b = mk('b'); b.textContent = v.head; const nx = mk('p', 'addnext'); nx.textContent = v.next;
