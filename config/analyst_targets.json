@@ -1770,9 +1770,9 @@
       "source": "yahoo"
     },
     "APH": {
-      "mean": 105.21,
+      "mean": 109.68,
       "low": 85.0,
-      "high": 130.0,
+      "high": 170.0,
       "analysts": 19,
       "buy_pct": 89,
       "buy": 17,
@@ -1858,7 +1858,7 @@
           "sell": 0
         }
       ],
-      "last_changed": "2026-12-15",
+      "last_changed": "2026-12-24",
       "as_of": "2026-12-24",
       "source": "yahoo"
     },
@@ -2049,9 +2049,9 @@
       "source": "yahoo"
     },
     "ASML": {
-      "mean": 1970.61,
-      "low": 828.4858,
-      "high": 2814.9124,
+      "mean": 1970.4,
+      "low": 828.3971,
+      "high": 2814.6108,
       "analysts": 41,
       "buy_pct": 93,
       "buy": 38,
@@ -2328,7 +2328,7 @@
       "source": "yahoo"
     },
     "AXON": {
-      "mean": 521.85,
+      "mean": 520.85,
       "low": 380.0,
       "high": 700.0,
       "analysts": 22,
@@ -4041,9 +4041,9 @@
       "source": "yahoo"
     },
     "CCJ": {
-      "mean": 114.23,
-      "low": 81.71912,
-      "high": 168.00583,
+      "mean": 114.19,
+      "low": 81.686646,
+      "high": 167.93909,
       "analysts": 21,
       "buy_pct": 90,
       "buy": 19,
@@ -4971,13 +4971,13 @@
       "source": "yahoo"
     },
     "COIN": {
-      "mean": 172.36,
+      "mean": 169.02,
       "low": 85.0,
       "high": 280.0,
       "analysts": 39,
-      "buy_pct": 69,
-      "buy": 27,
-      "hold": 10,
+      "buy_pct": 67,
+      "buy": 26,
+      "hold": 11,
       "sell": 2,
       "history": [
         {
@@ -5054,12 +5054,12 @@
         },
         {
           "date": "2026-12-01",
-          "buy": 27,
-          "hold": 10,
+          "buy": 26,
+          "hold": 11,
           "sell": 2
         }
       ],
-      "last_changed": "2026-12-13",
+      "last_changed": "2026-12-24",
       "as_of": "2026-12-24",
       "source": "yahoo"
     },
@@ -9228,7 +9228,7 @@
       "source": "yahoo"
     },
     "HLT": {
-      "mean": 378.96,
+      "mean": 379.7,
       "low": 275.0,
       "high": 434.0,
       "analysts": 29,
@@ -9414,7 +9414,7 @@
       "source": "yahoo"
     },
     "HOOD": {
-      "mean": 115.91,
+      "mean": 115.81,
       "low": 59.0,
       "high": 170.0,
       "analysts": 34,
@@ -11298,12 +11298,12 @@
       "source": "yahoo"
     },
     "LYFT": {
-      "mean": 19.19,
+      "mean": 18.94,
       "low": 7.0,
       "high": 30.0,
-      "analysts": 44,
-      "buy_pct": 30,
-      "buy": 13,
+      "analysts": 43,
+      "buy_pct": 28,
+      "buy": 12,
       "hold": 28,
       "sell": 3,
       "history": [
@@ -11327,12 +11327,12 @@
         },
         {
           "date": "2026-12-01",
-          "buy": 13,
+          "buy": 12,
           "hold": 28,
           "sell": 3
         }
       ],
-      "last_changed": null,
+      "last_changed": "2026-12-24",
       "as_of": "2026-12-24",
       "source": "yahoo"
     },
@@ -13530,8 +13530,8 @@
       "analysts": 36,
       "buy_pct": 78,
       "buy": 28,
-      "hold": 6,
-      "sell": 2,
+      "hold": 5,
+      "sell": 3,
       "history": [
         {
           "date": "2025-12-01",
@@ -13608,8 +13608,8 @@
         {
           "date": "2026-12-01",
           "buy": 28,
-          "hold": 6,
-          "sell": 2
+          "hold": 5,
+          "sell": 3
         }
       ],
       "last_changed": "2026-12-16",
@@ -14067,9 +14067,9 @@
       "source": "yahoo"
     },
     "NVO": {
-      "mean": 44.95,
-      "low": 38.42091,
-      "high": 62.434013,
+      "mean": 45.08,
+      "low": 38.421844,
+      "high": 62.43553,
       "analysts": 14,
       "buy_pct": 21,
       "buy": 3,
@@ -17574,9 +17574,9 @@
       "source": "yahoo"
     },
     "SPOT": {
-      "mean": 642.53,
-      "low": 439.01254,
-      "high": 752.4901,
+      "mean": 642.39,
+      "low": 438.91855,
+      "high": 752.3289,
       "analysts": 43,
       "buy_pct": 77,
       "buy": 33,
@@ -19398,7 +19398,7 @@
       "source": "yahoo"
     },
     "V": {
-      "mean": 460.55,
+      "mean": 462.66,
       "low": 358.0,
       "high": 500.0,
       "analysts": 42,
