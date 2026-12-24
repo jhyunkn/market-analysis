@@ -2049,9 +2049,9 @@
       "source": "yahoo"
     },
     "ASML": {
-      "mean": 1970.4,
-      "low": 828.3971,
-      "high": 2814.6108,
+      "mean": 1969.98,
+      "low": 828.2197,
+      "high": 2814.0083,
       "analysts": 41,
       "buy_pct": 93,
       "buy": 38,
@@ -4041,9 +4041,9 @@
       "source": "yahoo"
     },
     "CCJ": {
-      "mean": 114.19,
-      "low": 81.686646,
-      "high": 167.93909,
+      "mean": 114.26,
+      "low": 81.73792,
+      "high": 168.0445,
       "analysts": 21,
       "buy_pct": 90,
       "buy": 19,
@@ -5436,12 +5436,12 @@
       "source": "yahoo"
     },
     "CRM": {
-      "mean": 244.93,
+      "mean": 240.59,
       "low": 145.0,
-      "high": 475.0,
-      "analysts": 55,
-      "buy_pct": 75,
-      "buy": 41,
+      "high": 325.0,
+      "analysts": 54,
+      "buy_pct": 74,
+      "buy": 40,
       "hold": 12,
       "sell": 2,
       "history": [
@@ -5519,12 +5519,12 @@
         },
         {
           "date": "2026-12-01",
-          "buy": 41,
+          "buy": 40,
           "hold": 12,
           "sell": 2
         }
       ],
-      "last_changed": "2026-12-16",
+      "last_changed": "2026-12-24",
       "as_of": "2026-12-24",
       "source": "yahoo"
     },
@@ -10164,7 +10164,7 @@
       "source": "yahoo"
     },
     "ISRG": {
-      "mean": 487.85,
+      "mean": 488.62,
       "low": 324.0,
       "high": 685.0,
       "analysts": 36,
@@ -11430,7 +11430,7 @@
       "source": "yahoo"
     },
     "MAR": {
-      "mean": 426.65,
+      "mean": 428.19,
       "low": 302.0,
       "high": 479.0,
       "analysts": 29,
@@ -13260,7 +13260,7 @@
       "source": "yahoo"
     },
     "NCLH": {
-      "mean": 19.62,
+      "mean": 19.71,
       "low": 13.0,
       "high": 26.0,
       "analysts": 26,
@@ -13842,12 +13842,12 @@
       "source": "yahoo"
     },
     "NOW": {
-      "mean": 147.17,
+      "mean": 147.78,
       "low": 70.0,
       "high": 266.0,
-      "analysts": 49,
+      "analysts": 48,
       "buy_pct": 92,
-      "buy": 45,
+      "buy": 44,
       "hold": 2,
       "sell": 2,
       "history": [
@@ -13925,7 +13925,7 @@
         },
         {
           "date": "2026-12-01",
-          "buy": 45,
+          "buy": 44,
           "hold": 2,
           "sell": 2
         }
@@ -14068,8 +14068,8 @@
     },
     "NVO": {
       "mean": 45.08,
-      "low": 38.421844,
-      "high": 62.43553,
+      "low": 38.42272,
+      "high": 62.436962,
       "analysts": 14,
       "buy_pct": 21,
       "buy": 3,
@@ -16032,7 +16032,7 @@
       "source": "yahoo"
     },
     "REGN": {
-      "mean": 1043.35,
+      "mean": 1043.98,
       "low": 812.0,
       "high": 1290.0,
       "analysts": 29,
@@ -17574,9 +17574,9 @@
       "source": "yahoo"
     },
     "SPOT": {
-      "mean": 642.39,
-      "low": 438.91855,
-      "high": 752.3289,
+      "mean": 642.18,
+      "low": 438.77756,
+      "high": 752.0873,
       "analysts": 43,
       "buy_pct": 77,
       "buy": 33,
@@ -18774,8 +18774,8 @@
       "analysts": 36,
       "buy_pct": 14,
       "buy": 5,
-      "hold": 23,
-      "sell": 8,
+      "hold": 22,
+      "sell": 9,
       "history": [
         {
           "date": "2025-12-01",
@@ -18852,8 +18852,8 @@
         {
           "date": "2026-12-01",
           "buy": 5,
-          "hold": 23,
-          "sell": 8
+          "hold": 22,
+          "sell": 9
         }
       ],
       "last_changed": "2026-12-23",
