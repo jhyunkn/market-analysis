@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-20",
+ "fetched": "2026-12-27",
  "source": "Wikipedia: List of S&P 500 companies",
  "members": [
   {
@@ -79,12 +79,6 @@
    "name": "Albemarle Corporation",
    "sector": "Materials",
    "industry": "Specialty Chemicals"
-  },
-  {
-   "symbol": "ARE",
-   "name": "Alexandria Real Estate Equities",
-   "sector": "Real Estate",
-   "industry": "Office REITs"
   },
   {
    "symbol": "ALGN",
@@ -583,6 +577,12 @@
    "name": "Charter Communications",
    "sector": "Communication Services",
    "industry": "Cable & Satellite"
+  },
+  {
+   "symbol": "LNG",
+   "name": "Cheniere Energy",
+   "sector": "Energy",
+   "industry": "Oil & Gas Storage & Transportation"
   },
   {
    "symbol": "CVX",
@@ -1923,12 +1923,6 @@
    "industry": "Investment Banking & Brokerage"
   },
   {
-   "symbol": "MOS",
-   "name": "Mosaic Company (The)",
-   "sector": "Materials",
-   "industry": "Fertilizers & Agricultural Chemicals"
-  },
-  {
    "symbol": "MSI",
    "name": "Motorola Solutions",
    "sector": "Information Technology",
@@ -2365,6 +2359,12 @@
    "name": "Rockwell Automation",
    "sector": "Industrials",
    "industry": "Electrical Components & Equipment"
+  },
+  {
+   "symbol": "ROIV",
+   "name": "Roivant Sciences",
+   "sector": "Health Care",
+   "industry": "Biotechnology"
   },
   {
    "symbol": "ROL",
