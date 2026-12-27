@@ -4041,9 +4041,9 @@
       "source": "yahoo"
     },
     "CCJ": {
-      "mean": 115.12,
-      "low": 81.72652,
-      "high": 175.0101,
+      "mean": 115.11,
+      "low": 81.72082,
+      "high": 174.9979,
       "analysts": 21,
       "buy_pct": 90,
       "buy": 19,
