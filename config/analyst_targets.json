@@ -2049,9 +2049,9 @@
       "source": "yahoo"
     },
     "ASML": {
-      "mean": 1969.26,
-      "low": 827.86523,
-      "high": 2812.8037,
+      "mean": 1961.06,
+      "low": 825.48016,
+      "high": 2804.7002,
       "analysts": 41,
       "buy_pct": 93,
       "buy": 38,
@@ -4041,9 +4041,9 @@
       "source": "yahoo"
     },
     "CCJ": {
-      "mean": 115.11,
-      "low": 81.72082,
-      "high": 174.9979,
+      "mean": 114.87,
+      "low": 81.55024,
+      "high": 174.63261,
       "analysts": 21,
       "buy_pct": 90,
       "buy": 19,
@@ -12159,7 +12159,7 @@
       "source": "yahoo"
     },
     "MO": {
-      "mean": 74.86,
+      "mean": 75.43,
       "low": 59.0,
       "high": 88.0,
       "analysts": 10,
@@ -12247,7 +12247,7 @@
           "sell": 1
         }
       ],
-      "last_changed": "2026-12-04",
+      "last_changed": "2026-12-28",
       "as_of": "2026-12-28",
       "source": "yahoo"
     },
@@ -14067,9 +14067,9 @@
       "source": "yahoo"
     },
     "NVO": {
-      "mean": 45.04,
-      "low": 38.393024,
-      "high": 62.388702,
+      "mean": 44.9,
+      "low": 38.27402,
+      "high": 62.195324,
       "analysts": 14,
       "buy_pct": 21,
       "buy": 3,
@@ -17574,9 +17574,9 @@
       "source": "yahoo"
     },
     "SPOT": {
-      "mean": 642.05,
-      "low": 438.68365,
-      "high": 751.92633,
+      "mean": 640.13,
+      "low": 437.37305,
+      "high": 749.6799,
       "analysts": 43,
       "buy_pct": 77,
       "buy": 33,
@@ -17838,13 +17838,13 @@
       "source": "yahoo"
     },
     "SYK": {
-      "mean": 339.86,
+      "mean": 339.87,
       "low": 265.0,
       "high": 410.0,
       "analysts": 31,
-      "buy_pct": 71,
-      "buy": 22,
-      "hold": 7,
+      "buy_pct": 74,
+      "buy": 23,
+      "hold": 6,
       "sell": 2,
       "history": [
         {
@@ -17921,8 +17921,8 @@
         },
         {
           "date": "2026-12-01",
-          "buy": 22,
-          "hold": 7,
+          "buy": 23,
+          "hold": 6,
           "sell": 2
         }
       ],
