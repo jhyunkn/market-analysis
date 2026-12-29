@@ -2049,9 +2049,9 @@
       "source": "yahoo"
     },
     "ASML": {
-      "mean": 1961.48,
-      "low": 825.6563,
-      "high": 2805.2986,
+      "mean": 1962.74,
+      "low": 826.1854,
+      "high": 2807.0964,
       "analysts": 41,
       "buy_pct": 93,
       "buy": 38,
@@ -4041,9 +4041,9 @@
       "source": "yahoo"
     },
     "CCJ": {
-      "mean": 115.03,
-      "low": 81.66103,
-      "high": 174.86987,
+      "mean": 115.08,
+      "low": 81.69804,
+      "high": 174.94911,
       "analysts": 21,
       "buy_pct": 90,
       "buy": 19,
@@ -14067,9 +14067,9 @@
       "source": "yahoo"
     },
     "NVO": {
-      "mean": 44.91,
-      "low": 38.28298,
-      "high": 62.209885,
+      "mean": 44.95,
+      "low": 38.319027,
+      "high": 62.268456,
       "analysts": 14,
       "buy_pct": 21,
       "buy": 3,
@@ -17574,9 +17574,9 @@
       "source": "yahoo"
     },
     "SPOT": {
-      "mean": 640.33,
-      "low": 437.5131,
-      "high": 749.9199,
+      "mean": 640.74,
+      "low": 437.7935,
+      "high": 750.4005,
       "analysts": 43,
       "buy_pct": 77,
       "buy": 33,
