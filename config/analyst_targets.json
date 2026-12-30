@@ -2049,9 +2049,9 @@
       "source": "yahoo"
     },
     "ASML": {
-      "mean": 1953.77,
-      "low": 822.4088,
-      "high": 2794.2646,
+      "mean": 1951.07,
+      "low": 821.2739,
+      "high": 2790.4087,
       "analysts": 41,
       "buy_pct": 93,
       "buy": 38,
@@ -4041,9 +4041,9 @@
       "source": "yahoo"
     },
     "CCJ": {
-      "mean": 114.5,
-      "low": 81.28498,
-      "high": 174.06459,
+      "mean": 114.57,
+      "low": 81.34027,
+      "high": 174.18298,
       "analysts": 21,
       "buy_pct": 90,
       "buy": 19,
@@ -8457,8 +8457,8 @@
       "analysts": 29,
       "buy_pct": 76,
       "buy": 22,
-      "hold": 7,
-      "sell": 0,
+      "hold": 6,
+      "sell": 1,
       "history": [
         {
           "date": "2025-12-01",
@@ -8535,8 +8535,8 @@
         {
           "date": "2026-12-01",
           "buy": 22,
-          "hold": 7,
-          "sell": 0
+          "hold": 6,
+          "sell": 1
         }
       ],
       "last_changed": "2026-12-15",
@@ -13974,7 +13974,7 @@
       "source": "yahoo"
     },
     "NVDA": {
-      "mean": 233.39,
+      "mean": 231.9,
       "low": 135.0,
       "high": 360.0,
       "analysts": 65,
@@ -14062,14 +14062,14 @@
           "sell": 2
         }
       ],
-      "last_changed": "2026-12-24",
+      "last_changed": "2026-12-30",
       "as_of": "2026-12-30",
       "source": "yahoo"
     },
     "NVO": {
-      "mean": 44.73,
-      "low": 38.123543,
-      "high": 61.950794,
+      "mean": 44.67,
+      "low": 38.072567,
+      "high": 61.867958,
       "analysts": 14,
       "buy_pct": 21,
       "buy": 3,
@@ -14556,13 +14556,13 @@
       "source": "yahoo"
     },
     "PANW": {
-      "mean": 436.18,
+      "mean": 436.87,
       "low": 190.0,
       "high": 560.0,
       "analysts": 57,
-      "buy_pct": 79,
-      "buy": 45,
-      "hold": 10,
+      "buy_pct": 77,
+      "buy": 44,
+      "hold": 11,
       "sell": 2,
       "history": [
         {
@@ -14639,8 +14639,8 @@
         },
         {
           "date": "2026-12-01",
-          "buy": 45,
-          "hold": 10,
+          "buy": 44,
+          "hold": 11,
           "sell": 2
         }
       ],
@@ -16719,7 +16719,7 @@
       "source": "yahoo"
     },
     "SHOP": {
-      "mean": 177.72,
+      "mean": 177.92,
       "low": 120.0,
       "high": 220.0,
       "analysts": 56,
@@ -17574,9 +17574,9 @@
       "source": "yahoo"
     },
     "SPOT": {
-      "mean": 637.54,
-      "low": 435.60684,
-      "high": 746.6525,
+      "mean": 636.8,
+      "low": 435.0982,
+      "high": 745.7807,
       "analysts": 43,
       "buy_pct": 77,
       "buy": 33,
