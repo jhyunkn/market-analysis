@@ -10989,13 +10989,13 @@
       "source": "yahoo"
     },
     "LMT": {
-      "mean": 665.25,
+      "mean": 665.92,
       "low": 498.0,
       "high": 765.0,
-      "analysts": 26,
-      "buy_pct": 54,
+      "analysts": 27,
+      "buy_pct": 52,
       "buy": 14,
-      "hold": 11,
+      "hold": 12,
       "sell": 1,
       "history": [
         {
@@ -11073,7 +11073,7 @@
         {
           "date": "2027-01-01",
           "buy": 14,
-          "hold": 11,
+          "hold": 12,
           "sell": 1
         }
       ],
@@ -11956,9 +11956,9 @@
       "low": 95.0,
       "high": 121.0,
       "analysts": 31,
-      "buy_pct": 71,
-      "buy": 22,
-      "hold": 9,
+      "buy_pct": 74,
+      "buy": 23,
+      "hold": 8,
       "sell": 0,
       "history": [
         {
@@ -12035,8 +12035,8 @@
         },
         {
           "date": "2027-01-01",
-          "buy": 22,
-          "hold": 9,
+          "buy": 23,
+          "hold": 8,
           "sell": 0
         }
       ],
@@ -17340,12 +17340,12 @@
       "source": "yahoo"
     },
     "SNDK": {
-      "mean": 220.45,
+      "mean": 215.83,
       "low": 85.0,
       "high": 375.0,
-      "analysts": 25,
-      "buy_pct": 84,
-      "buy": 21,
+      "analysts": 26,
+      "buy_pct": 85,
+      "buy": 22,
       "hold": 4,
       "sell": 0,
       "history": [
@@ -17423,12 +17423,12 @@
         },
         {
           "date": "2027-01-01",
-          "buy": 21,
+          "buy": 22,
           "hold": 4,
           "sell": 0
         }
       ],
-      "last_changed": "2026-12-16",
+      "last_changed": "2027-01-01",
       "as_of": "2027-01-01",
       "source": "yahoo"
     },
